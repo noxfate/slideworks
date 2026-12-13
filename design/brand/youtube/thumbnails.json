@@ -1,0 +1,6 @@
+[
+  {"file": "thumb-demo-phone-remote", "type": "demo", "lines": ["Run the", "talk from", "your phone"], "hl": 2, "phone": "remote"},
+  {"file": "thumb-howto-live-poll", "type": "howto", "lines": ["Poll the room", "as you talk"], "bars": [["Yes", 72], ["Not yet", 28]]},
+  {"file": "thumb-whats-new", "type": "new", "title": ["What’s", "new"], "month": "December 2026", "items": ["Live subtitles", "Slide translations", "Custom templates"]},
+  {"file": "short-any-questions", "type": "short", "lines": ["Questions", "without the", "hands up"], "hl": 0, "phone": "qa"}
+]

@@ -1,9 +1,10 @@
 # Design
 
-Mockups and design decisions, with one folder per Feature.
+Mockups and design decisions, with one folder per Feature, and the YouTube channel art in `brand/youtube/`.
 
 | Folder | Feature | Status |
 |---|---|---|
+| [`brand/youtube/`](brand/youtube/) | The YouTube channel: profile picture, banner, thumbnails, end screen and channel text | In use; `render.mjs` draws every image |
 | [`sw-1-foundation/`](sw-1-foundation/) | SW-1 Foundation: agent-built web decks over MCP | Mockups reviewed, decisions D3–D9 settled, built on the SW-1 branch |
 | [`sw-2-templates-palettes/`](sw-2-templates-palettes/) | SW-2 Templates and palettes (also covers SW-15 Wada palettes; its SW-50 sketch is replaced by `sw-50-custom-templates/`) | Built (SW-2's sections; Wada palettes and uploaded templates are still to come) |
 | [`sw-4-presenter/`](sw-4-presenter/) | SW-4 Presenter view and phone remote (SW-7 merged in) | Built (decisions D1–D6 settled, plan decisions D7–D17 as built; the user guide is [`docs/presenting.md`](../docs/presenting.md)) |
