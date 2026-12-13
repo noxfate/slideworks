@@ -17,7 +17,9 @@
 
 SlideWorks is a web app for slide decks that your AI agent builds and the whole room can join from their phones.
 
-<a href="https://youtu.be/rzPm8daG6kY"><img src="design/video/intro.jpg" alt="Play the SlideWorks video on YouTube, 1 minute 7 seconds" width="100%"></a>
+https://github.com/user-attachments/assets/734d7cf1-d778-493d-a434-f69ccbf6f6e2
+
+[Watch it on YouTube](https://youtu.be/rzPm8daG6kY)
 
 You ask an agent such as Claude Code or Cursor for a deck, and it builds one over MCP from ready-made slides: titles, charts, tables, timelines, polls and more. The deck opens from a link. You present it in the browser, with notes and a timer in a second window or on your phone.
 
