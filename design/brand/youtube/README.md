@@ -43,7 +43,7 @@ node design/brand/youtube/render.mjs thumb        # draws every image with "thum
 Settled on 2026-12-13 in a Lavish review.
 
 - **Banner:** three guests’ phones on cobalt, showing a poll, the question list and a live slide with reactions. On a phone, YouTube crops it to the headline and the first phone and a half.
-- **Logo:** the app store icon (a slide with a yellow live dot) on everything. slideworks.app and the GitHub avatar use a different mark, two stacked slides.
+- **Logo:** the app store icon (a slide with a yellow live dot) on everything. The [brand kit](../README.md) has it at every standard size.
 - **Colour by type:** demos are dark, how-tos are cobalt and release videos are light, so each kind is easy to spot in a list.
 
 The phone screens in `img/` are pictures of the mock-ups on slideworks.app and show sample data.
