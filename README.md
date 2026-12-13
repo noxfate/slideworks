@@ -1,10 +1,8 @@
 <p align="center">
-  <a href="https://slideworks.app">
-    <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="design/brand/logo/lockup-dark.svg">
-      <img src="design/brand/logo/lockup-light.svg" alt="SlideWorks" height="72">
-    </picture>
-  </a>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="design/brand/logo/lockup-dark.svg">
+    <img src="design/brand/logo/lockup-light.svg" alt="SlideWorks" height="72">
+  </picture>
 </p>
 
 <p align="center">
@@ -30,7 +28,7 @@ Guests scan a QR code or type a six-digit code, with no app and no account. They
 - ask questions, upvote other people's and send reactions
 - read translated slides, and live subtitles of what you say, in their own language
 
-It is open source under the [MIT licence](LICENSE), and you run it on your own server.
+SlideWorks is open source under the [MIT licence](LICENSE), and anyone can run it on their own infrastructure. [THANKS.md](THANKS.md) lists the projects that inspired it.
 
 ## Links
 
@@ -74,22 +72,34 @@ That account is never an admin. To work on the admin pages, create a Google OAut
 
 ## Work on it
 
-Create a branch, make your change and open a pull request to `main`. Run the tests for the part you changed first, from the repository root. CI runs everything.
+Create a branch, make your change and open a pull request to `main`. Run the tests for the part you changed first:
 
 ```bash
-dotnet test src/SlideWorks.WebApi.Tests --filter "FullyQualifiedName~Polls"   # server, one area
-pnpm --dir src/SlideWorks.Client test                                         # web app; CI also runs lint, format:check and build
-pnpm --dir src/SlideWorks.Core.Client run check                               # the code the web and phone apps share
+dotnet test src/SlideWorks.WebApi.Tests --filter "FullyQualifiedName~Polls"    # server, one area
+pnpm --dir src/SlideWorks.Client test                                          # web app; CI also runs lint, format:check and build
+pnpm --dir src/SlideWorks.Core.Client run check                                # the code the web and phone apps share
 ```
 
-The tests that drive a browser, and how to redraw their screenshots, are in [docs/browser-tests.md](docs/browser-tests.md).
+[AGENTS.md](AGENTS.md) has the project layout and the coding rules, for people as well as coding agents. The [docs](docs) folder explains how each feature works, and [design](design) holds the [brand kit](design/brand/README.md) and the mock-ups.
 
-[AGENTS.md](AGENTS.md) has the project layout and the house rules, for people as well as coding agents. [design](design) holds the designs and the [brand kit](design/brand/README.md). These pages explain how the parts work:
+### Tests that need extra setup
 
-- [Presenting](docs/presenting.md), [the audience](docs/audience.md) and [live speech](docs/live-speech.md)
-- [Looks](docs/looks.md), [templates](docs/templates.md) and [layouts](docs/layouts.md)
-- [Realtime](docs/realtime.md), and [previews and share cards](docs/previews.md)
+The server tests use SQLite unless you ask for something else. These need a little more:
 
-## Thanks
+| Tests | What to set up |
+|---|---|
+| PostgreSQL | Start Docker and set `SLIDEWORKS_TEST_DB=postgres`. To use a server you already run, also set `SLIDEWORKS_TEST_POSTGRES` to its Npgsql connection string |
+| Live updates across several servers | The same, plus `SLIDEWORKS_TEST_REDIS=on` |
+| The whole app in a browser | Build the web app and install Chromium, as in [docs/browser-tests.md](docs/browser-tests.md#acceptance-tests) |
 
-The projects that inspired SlideWorks are listed in [THANKS.md](THANKS.md).
+[docs/testing.md](docs/testing.md) has the rest of the options.
+
+### Component tests and screenshots
+
+`pnpm --dir src/SlideWorks.Client run test-ct` runs the web app's Playwright component tests. The screenshot checks will probably fail on your machine even when nothing changed, because your fonts differ from the ones in CI's container. If you change how a component looks, redraw its screenshots in that container:
+
+```bash
+cd src
+docker run --rm -v "$PWD":/work -w /work mcr.microsoft.com/playwright:v1.62.0-resolute \
+  bash -c "corepack enable && pnpm install --frozen-lockfile --filter slide-works-client... && pnpm --dir SlideWorks.Client exec playwright test -c playwright-ct.config.ts --update-snapshots=all"
+```
