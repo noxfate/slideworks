@@ -1,5 +1,6 @@
 // The SlideWorks app mark: a slide with a second slide peeking out behind it and a "live" dot.
 // Drawn on a 1024 canvas; every shape sits inside the 626 px safe circle Android's adaptive icons keep.
+// design/brand/build/build.py draws the brand kit from this file too: run it after a change here.
 window.SW = window.SW || {};
 window.SW.mark = function mark(variant, size) {
   const front = { x: 262, y: 380, w: 500, h: 312, r: 44 };
@@ -17,6 +18,8 @@ window.SW.mark = function mark(variant, size) {
   const circle = (fill) => `<circle cx="${dot.cx}" cy="${dot.cy}" r="${dot.r}" fill="${fill}"/>`;
   // iOS icons have no safe-zone circle, so the mark can be bigger there.
   const grow = (shapes) => `<g transform="translate(512 512) scale(1.35) translate(-512 -512)">${shapes}</g>`;
+  // The logo tile isn't cropped at all, so it is bigger again.
+  const fillTile = (shapes) => `<g transform="translate(512 512) scale(1.6) translate(-512 -512)">${shapes}</g>`;
   let defs = '', body = '', viewBox = '0 0 1024 1024';
   if (variant === 'light') {
     defs = gradient;
@@ -40,6 +43,18 @@ window.SW.mark = function mark(variant, size) {
     const dark = variant === 'splash-dark';
     viewBox = '202 252 620 520';
     body = `${rect(back, `fill="${dark ? '#5b7cff' : '#2f5bea'}" fill-opacity="${dark ? 0.7 : 0.35}"`)}${rect(front, `fill="${dark ? '#fff' : '#2f5bea'}"`)}${barRects(dark ? ['#2f5bea', '#cbd5f5', '#cbd5f5'] : ['#fff', '#b9c8f8', '#b9c8f8'])}${circle('#fcd34d')}`;
+  } else if (variant === 'mark' || variant === 'mark-dark') {
+    // The logo: the icon as a rounded tile, with the slide bigger because nothing crops it.
+    const dark = variant === 'mark-dark';
+    defs = dark ? gradient.replace('#3d6bf5', '#7f9cff').replace('#1e3a8a', '#4f74f5') : gradient;
+    body = `<rect width="1024" height="1024" rx="230" fill="url(#g)"/>${fillTile(dark
+      ? `${rect(back, 'fill="#0b1020" fill-opacity="0.5"')}${rect(front, 'fill="#0b1020"')}${barRects(['#a5b8ff', '#4a5578', '#4a5578'])}${circle('#fcd34d')}`
+      : `${rect(back, 'fill="#fff" fill-opacity="0.45"')}${rect(front, 'fill="#fff"')}${barRects(['#2f5bea', '#cbd5f5', '#cbd5f5'])}${circle('#fcd34d')}`)}`;
+  } else if (variant === 'mark-mono') {
+    // One colour: both slides cut out of the tile, with the bars, the dot and a line between the slides left in.
+    const line = { ...front, x: front.x - 16, y: front.y - 16, w: front.w + 32, h: front.h + 32, r: front.r + 16 };
+    defs = `<mask id="k" maskUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1024"><rect width="1024" height="1024" fill="#fff"/>${fillTile(`${rect(back, 'fill="#000"')}${rect(line, 'fill="#fff"')}${rect(front, 'fill="#000"')}${barRects(['#fff', '#fff', '#fff'])}${circle('#fff')}`)}</mask>`;
+    body = '<rect width="1024" height="1024" rx="230" fill="currentColor" mask="url(#k)"/>';
   } else throw new Error('unknown mark variant ' + variant);
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${viewBox}" width="${size}" height="${size}"><defs>${defs}</defs>${body}</svg>`;
 };
