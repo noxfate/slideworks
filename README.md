@@ -28,7 +28,7 @@ Guests scan a QR code or type a six-digit code, with no app and no account. They
 - ask questions, upvote other people's and send reactions
 - read translated slides, and live subtitles of what you say, in their own language
 
-SlideWorks is open source under the [MIT licence](LICENSE), and anyone can run it on their own infrastructure. [THANKS.md](THANKS.md) lists the projects that inspired it.
+SlideWorks is open source under the [MIT licence](LICENSE), and anyone can run it on their own infrastructure.
 
 ## Links
 
@@ -103,3 +103,7 @@ cd src
 docker run --rm -v "$PWD":/work -w /work mcr.microsoft.com/playwright:v1.62.0-resolute \
   bash -c "corepack enable && pnpm install --frozen-lockfile --filter slide-works-client... && pnpm --dir SlideWorks.Client exec playwright test -c playwright-ct.config.ts --update-snapshots=all"
 ```
+
+## Thanks
+
+The projects that inspired SlideWorks are listed in [THANKS.md](THANKS.md).
