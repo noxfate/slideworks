@@ -93,10 +93,10 @@ public static class McpWireCases
 
         // Templates
         ["create_template"] = Plain(_ => """{"name":"Offsite","from":"workshop","manifest":{"purpose":"Offsites."}}"""),
-        ["get_template"] = Plain(c => Json(new { template = c.Template })),
-        ["update_template"] = Plain(c => Json(new { template = c.Template, manifest = new { purpose = "Changed." } })),
-        ["upload_asset"] = Plain(c => Json(new { template = c.Template, kind = "font", filename = "brand-sans.woff2" })),
-        ["publish_template"] = Plain(c => Json(new { template = c.Template })),
+        ["get_template"] = Plain(async c => Json(new { template = await c.TemplateAsync() })),
+        ["update_template"] = Plain(async c => Json(new { template = await c.TemplateAsync(), manifest = new { purpose = "Changed." } })),
+        ["upload_asset"] = Plain(async c => Json(new { template = await c.TemplateAsync(), kind = "font", filename = "brand-sans.woff2" })),
+        ["publish_template"] = Plain(async c => Json(new { template = await c.TemplateAsync() })),
 
         // Playbooks: the cases that name a playbook make one first and use the id it answers.
         ["create_playbook"] = Plain(_ => Json(new { name = "Wire playbook", shortName = "wire-playbook", purpose = "Checks the wire.", prompt = "Build the deck.", inputs = new[] { new { name = "sprint", description = "The sprint", required = true, example = "Sprint 10" } } })),
@@ -104,6 +104,14 @@ public static class McpWireCases
         ["get_playbook"] = Plain(async c => Json(new { playbook = await MadePlaybookAsync(c) })),
         ["update_playbook"] = Plain(async c => Json(new { playbook = await MadePlaybookAsync(c), purpose = "Changed." })),
         ["delete_playbook"] = Plain(async c => Json(new { playbook = await MadePlaybookAsync(c) })),
+
+        // Pages: the cases that name a page make one first and use the id it answers.
+        ["create_page"] = Plain(_ => Json(new { name = "Wire page", shortName = "wire-page", purpose = "Checks the wire.", text = "Say it plainly." })),
+        ["list_pages"] = Plain(_ => "{}"),
+        ["get_page"] = Plain(async c => Json(new { page = await MadePageAsync(c) })),
+        ["try_page"] = Plain(async c => Json(new { page = await MadePageAsync(c) })),
+        ["update_page"] = Plain(async c => Json(new { page = await MadePageAsync(c), purpose = "Changed." })),
+        ["delete_page"] = Plain(async c => Json(new { page = await MadePageAsync(c) })),
     };
 
     // What an agent does before it names a playbook: creates one, and the tool under test uses the id that answers.
@@ -118,6 +126,19 @@ public static class McpWireCases
             inputs = Array.Empty<object>(),
         });
         return made.GetProperty("playbook").GetString()!;
+    }
+
+    // What an agent does before it names a page: creates one, and the tool under test uses the id that answers.
+    private static async Task<string> MadePageAsync(McpWireContext context)
+    {
+        var made = await context.SetUpAsync("create_page", new
+        {
+            name = "Wire page",
+            shortName = "wire-" + Guid.NewGuid().ToString("N")[..8],
+            purpose = "Checks the wire.",
+            text = "Say it plainly.",
+        });
+        return made.GetProperty("page").GetProperty("id").GetString()!;
     }
 
     // add_slides answers a success object even when a slide was left out; each entry says ok and, if not, why.
