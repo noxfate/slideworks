@@ -29,6 +29,10 @@ public sealed class FakePages : IPageQueries, IPageCommands
     // What Delete answers: every live playbook with a part on the page, the owner's own included (C6). From the sample's usedIn.
     public int MissingIn { get; set; } = PageScreenShapes.Sample<PageEditorView>(PageScreenShapes.EDITOR_FILE) is { UsedIn: var used } ? used.Yours.Count + used.Others : 0;
 
+    // When set, SetVisibilityAsync throws it (and records nothing) while every other method still answers: the second step of a
+    // create or update failing after the first succeeded. Put it back to null when the test is done.
+    public Exception? SetVisibilityFailure { get; set; }
+
     public PageScope? LastScope { get; private set; }
 
     public string? LastQuery { get; private set; }
@@ -99,6 +103,11 @@ public sealed class FakePages : IPageQueries, IPageCommands
 
     public Task<PageVisibilityView> SetVisibilityAsync(ICurrentActor actor, string id, Visibility visibility, bool confirm)
     {
+        if (SetVisibilityFailure != null)
+        {
+            throw SetVisibilityFailure;
+        }
+
         LastVisibility = visibility;
         LastConfirm = confirm;
         return Task.FromResult(Answer("SetVisibility", id, VisibilityAnswer));

@@ -7,7 +7,8 @@ using SlideWorks.WebApi.Tests.Mcp;
 namespace SlideWorks.WebApi.Tests.Support.ApiOnly;
 
 // The state every wire case draws on, made through the public tools and routes only: a deck of five slides (1 quote,
-// 2 poll, 3 word cloud, 4 open text, 5 Q&A) taken live by its owner, and a draft template.
+// 2 poll, 3 word cloud, 4 open text, 5 Q&A) taken live by its owner, and, for the cases that name one, a draft template made
+// on first use (a user may own 50 templates and every case seeds its own state, so making one per case ran out).
 public sealed class McpWireContext
 {
     public const int POLL_SLIDE = 2;
@@ -17,17 +18,29 @@ public sealed class McpWireContext
     private readonly McpTestClient _agent;
     private readonly WebApplicationFactory<ApiMarker> _factory;
 
-    private McpWireContext(McpTestClient agent, WebApplicationFactory<ApiMarker> factory, string deck, string template)
+    private string? _template;
+
+    private McpWireContext(McpTestClient agent, WebApplicationFactory<ApiMarker> factory, string deck)
     {
         _agent = agent;
         _factory = factory;
         Deck = deck;
-        Template = template;
     }
 
     public string Deck { get; }
 
-    public string Template { get; }
+    // A draft template the owner has, made on the first call.
+    public async Task<string> TemplateAsync()
+    {
+        if (_template == null)
+        {
+            var (isError, template) = await _agent.CallToolAsync("create_template", new { name = "Kickoff", from = "workshop" });
+            isError.ShouldBeFalse(template.ToString());
+            _template = template.GetProperty("template").GetString()!;
+        }
+
+        return _template;
+    }
 
     public static async Task<McpWireContext> SeedAsync(WebApplicationFactory<ApiMarker> factory, HttpClient owner, McpTestClient agent)
     {
@@ -40,9 +53,7 @@ public sealed class McpWireContext
         using var live = await owner.PostAsync($"/api/decks/{deck}/live", null);
         live.EnsureSuccessStatusCode();
 
-        var (isError, template) = await agent.CallToolAsync("create_template", new { name = "Kickoff", from = "workshop" });
-        isError.ShouldBeFalse(template.ToString());
-        return new McpWireContext(agent, factory, deck, template.GetProperty("template").GetString()!);
+        return new McpWireContext(agent, factory, deck);
     }
 
     // Runs another tool first, as an agent would before the tool under test; fails the case if that tool errors.
