@@ -1,7 +1,9 @@
+using System.Text.RegularExpressions;
+
 namespace SlideWorks.AcceptanceTests.Pages;
 
 // One page's editor at /playbooks/pages/{id}, or /playbooks/pages/new.
-public sealed class PageEditorPage(IPage page)
+public sealed partial class PageEditorPage(IPage page)
 {
     public const string NEW_PATH = "/playbooks/pages/new";
 
@@ -62,6 +64,12 @@ public sealed class PageEditorPage(IPage page)
     public ILocator ConfirmButton => page.GetByTestId("page-visibility-confirm");
 
     public ILocator CancelButton => page.GetByTestId("page-visibility-cancel");
+
+    // The URL a new page's save lands on; the id is the `id` group.
+    public static Regex SavedUrl() => SAVED_URL();
+
+    [GeneratedRegex(@"/playbooks/pages/(?<id>(?!new$)[^/?#]+)$")]
+    private static partial Regex SAVED_URL();
 
     public static string PathOf(string id) => $"/playbooks/pages/{id}";
 
