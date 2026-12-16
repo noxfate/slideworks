@@ -1,0 +1,81 @@
+import { PARTS_TEST_IDS } from './testIds';
+import type { PagePart } from './partsModel';
+
+export type PartRowProps = {
+  index: number;
+  last: boolean;
+  part: PagePart;
+  readOnly: boolean;
+  onMove(by: -1 | 1): void;
+  onRemove(): void;
+  onView(): void;
+};
+
+// A page in the parts list: its name, who owns it and how long it is, with View, move and Remove.
+export function PartRow({ index, last, part, readOnly, onMove, onRemove, onView }: PartRowProps) {
+  const meta = [
+    part.shortName,
+    part.owner === null ? 'Yours' : `by ${part.owner}`,
+    part.visibility === null ? null : part.visibility === 'public' ? 'Public' : 'Private',
+    part.length === null ? null : `${part.length.toLocaleString('en-US')} characters`,
+  ]
+    .filter((bit) => bit !== null)
+    .join(' · ');
+  return (
+    <li data-testid={PARTS_TEST_IDS.part} className="panel flex items-center gap-2 p-3">
+      <span className="text-meta text-ink-muted">{index + 1}</span>
+      <div className="grid">
+        <b data-testid={PARTS_TEST_IDS.partName} className="text-ink">
+          {part.name}
+        </b>
+        <span data-testid={PARTS_TEST_IDS.partMeta} className="text-meta text-ink-muted">
+          {meta}
+        </span>
+      </div>
+      <span className="ml-auto flex gap-1">
+        <button
+          type="button"
+          data-testid={PARTS_TEST_IDS.view}
+          className="btn-ghost"
+          aria-label={`View ${part.name}`}
+          onClick={onView}
+        >
+          View
+        </button>
+        {!readOnly && (
+          <>
+            <button
+              type="button"
+              data-testid={PARTS_TEST_IDS.moveUp}
+              className="btn-ghost"
+              aria-label={`Move ${part.name} up`}
+              disabled={index === 0}
+              onClick={() => onMove(-1)}
+            >
+              ↑
+            </button>
+            <button
+              type="button"
+              data-testid={PARTS_TEST_IDS.moveDown}
+              className="btn-ghost"
+              aria-label={`Move ${part.name} down`}
+              disabled={last}
+              onClick={() => onMove(1)}
+            >
+              ↓
+            </button>
+            <button
+              type="button"
+              data-testid={PARTS_TEST_IDS.remove}
+              className="btn-ghost"
+              aria-label={`Remove ${part.name}`}
+              onClick={onRemove}
+            >
+              Remove
+            </button>
+          </>
+        )}
+      </span>
+    </li>
+  );
+}

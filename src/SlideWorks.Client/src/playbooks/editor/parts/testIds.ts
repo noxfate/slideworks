@@ -1,0 +1,25 @@
+// The test ids of the playbook editor's parts list, length meter and "What the agent reads" panel. The own text's textarea
+// keeps PLAYBOOKS_TEST_IDS.prompt.
+export const PARTS_TEST_IDS = {
+  editor: 'playbook-parts',
+  part: 'playbook-part',
+  partName: 'playbook-part-name',
+  partMeta: 'playbook-part-meta',
+  moveUp: 'playbook-part-up',
+  moveDown: 'playbook-part-down',
+  remove: 'playbook-part-remove',
+  view: 'playbook-part-view',
+  missing: 'playbook-part-missing',
+  findAnother: 'playbook-part-find-another',
+  add: 'playbook-parts-add',
+  addOwn: 'playbook-parts-add-own',
+  addHint: 'playbook-parts-add-hint',
+  meter: 'playbook-parts-meter',
+  meterNote: 'playbook-parts-meter-note',
+  joined: 'playbook-joined',
+  joinedText: 'playbook-joined-text',
+  joinedCounts: 'playbook-joined-counts',
+  joinedStale: 'playbook-joined-stale',
+  joinedError: 'playbook-joined-error',
+  joinedRetry: 'playbook-joined-retry',
+} as const;
