@@ -1,4 +1,5 @@
 using SlideWorks.WebApi.Features.Decks;
+using SlideWorks.WebApi.Features.Pages;
 using SlideWorks.WebApi.Infrastructure.Identity;
 
 namespace SlideWorks.WebApi.Features.Playbooks.Data;
@@ -29,7 +30,10 @@ public class PlaybookRecord
     // A JSON array of {name, description, required, example}, zero to 25 items.
     public string InputsJson { get; set; } = "[]";
 
+    // SW-1405's sharing level. Kept for a later cleanup (D14): nothing reads it, new rows write Private. Visibility is the rule.
     public DeckSharing Access { get; set; }
+
+    public Visibility Visibility { get; set; }
 
     // Starts at 1; goes up by 1 on every save.
     public long Revision { get; set; } = 1;

@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
 using SlideWorks.WebApi.Features.Decks;
+using SlideWorks.WebApi.Features.Pages;
 using SlideWorks.WebApi.Features.Playbooks;
 using SlideWorks.WebApi.Infrastructure;
 using SlideWorks.WebApi.Tests.Support;
@@ -304,8 +305,7 @@ public class PlaybooksTests : ApiTestFixture
     private async Task<string> SharedWithAlexAsync(string? shortName = null, string name = "Shared playbook", string? template = null)
     {
         var id = await PlaybookRowSeed.PlaybookAsync(Factory, TestUser.Sam, shortName ?? ShortName(), name: name, template: template,
-            inputs: [new PlaybookSeedInput("sprint", "The sprint", true, "Sprint 10")], access: DeckSharing.Named);
-        await PlaybookRowSeed.ViewerAsync(Factory, id, TestUser.Alex.Email);
+            inputs: [new PlaybookSeedInput("sprint", "The sprint", true, "Sprint 10")], visibility: Visibility.Public);
         return id;
     }
 

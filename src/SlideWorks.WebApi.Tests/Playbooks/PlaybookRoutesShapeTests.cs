@@ -28,12 +28,9 @@ public class PlaybookRoutesShapeTests : ApiTestFixture
     protected override Action<IServiceCollection>? ConfigureTestServices => services =>
     {
         FakePlaybooks.Register(services);
-        FakePlaybookSharing.Register(services);
     };
 
     private FakePlaybooks Playbooks => Factory.Services.GetRequiredService<FakePlaybooks>();
-
-    private FakePlaybookSharing Sharing => Factory.Services.GetRequiredService<FakePlaybookSharing>();
 
     [Test]
     public async Task GetPlaybooks_WhenCalled_ShouldMatchScreenSample()
@@ -62,37 +59,9 @@ public class PlaybookRoutesShapeTests : ApiTestFixture
         Playbooks.Calls().ShouldContain("Get pbk_routesget001");
     }
 
-    [Test]
-    public async Task GetSharing_WhenCalled_ShouldMatchScreenSample()
-    {
-        var response = await Client.GetAsync("/api/playbooks/pbk_routesshr001/sharing");
-
-        response.StatusCode.ShouldBe(HttpStatusCode.OK);
-        var body = await response.Content.ReadAsStringAsync();
-        JsonShape.AssertMatches(JsonDocument.Parse(body).RootElement, PlaybookScreenShapes.SHARING_FILE, PlaybookScreenShapes.Sharing);
-        body.ShouldContain("\"level\":\"named\"", Case.Sensitive);
-        body.ShouldContain("\"canShareTemplate\":true", Case.Sensitive);
-        Sharing.Calls().ShouldContain("Get pbk_routesshr001");
-    }
-
-    [Test]
-    public async Task GetPublic_WhenSignedIn_ShouldMatchScreenSample()
-    {
-        var response = await Client.GetAsync("/api/playbooks/pbk_routespub001/public");
-
-        response.StatusCode.ShouldBe(HttpStatusCode.OK);
-        var view = await response.Content.ReadFromJsonAsync<JsonElement>();
-        JsonShape.AssertMatches(view, PlaybookScreenShapes.PUBLIC_FILE, PlaybookScreenShapes.Public);
-        view.GetProperty("inputs").EnumerateArray().Select(input => input.GetProperty("name").GetString()).ShouldBe(["sprint", "quarter", "team", "highlights"]);
-        Sharing.Calls().ShouldContain("Public pbk_routespub001 signedIn");
-    }
-
     // The playbook page needs a signed-in person (D26), unlike the template page.
     [TestCase("GET", "/api/playbooks")]
     [TestCase("GET", "/api/playbooks/pbk_signedout001")]
-    [TestCase("GET", "/api/playbooks/pbk_signedout001/sharing")]
-    [TestCase("GET", "/api/playbooks/pbk_signedout001/public")]
-    [TestCase("POST", "/api/playbooks/pbk_signedout001/use")]
     [TestCase("DELETE", "/api/playbooks/pbk_signedout001")]
     public async Task Call_WhenSignedOut_ShouldBe401(string method, string path)
     {
@@ -106,8 +75,6 @@ public class PlaybookRoutesShapeTests : ApiTestFixture
 
     [TestCase("/api/playbooks")]
     [TestCase("/api/playbooks/pbk_pending0001")]
-    [TestCase("/api/playbooks/pbk_pending0001/sharing")]
-    [TestCase("/api/playbooks/pbk_pending0001/public")]
     public async Task Get_WhenPending_ShouldBe403(string path)
     {
         using var pending = ClientFor(TestUser.NewPending());
@@ -182,25 +149,6 @@ public class PlaybookRoutesShapeTests : ApiTestFixture
     }
 
     [Test]
-    public async Task PutSharing_WhenCalled_ShouldHandTheLevelAndViewersToTheService()
-    {
-        var response = await Client.PutAsJsonAsync("/api/playbooks/pbk_routesset001/sharing", new { level = "named", viewers = new[] { "alex@team.example" } });
-
-        response.StatusCode.ShouldBe(HttpStatusCode.OK);
-        JsonShape.AssertMatches(await response.Content.ReadFromJsonAsync<JsonElement>(), PlaybookScreenShapes.SHARING_FILE, PlaybookScreenShapes.Sharing);
-        Sharing.Calls().ShouldContain("Set pbk_routesset001 Named alex@team.example");
-    }
-
-    [Test]
-    public async Task Use_WhenSignedIn_ShouldAnswer204()
-    {
-        var response = await Client.PostAsync("/api/playbooks/pbk_routesuse001/use", content: null);
-
-        response.StatusCode.ShouldBe(HttpStatusCode.NoContent);
-        Sharing.Calls().ShouldContain("Use pbk_routesuse001");
-    }
-
-    [Test]
     public async Task Update_WhenTheServiceRefuses_ShouldAnswer400WithTheCodeFieldAndMessage()
     {
         Playbooks.Refuse(new PlaybookRefusedException(PlaybookErrorCodes.SHORT_NAME_TAKEN, "shortName", "You already have a playbook called routes-form."));
@@ -235,5 +183,5 @@ public class PlaybookRoutesShapeTests : ApiTestFixture
         }
     }
 
-    private IEnumerable<string> Calls() => Playbooks.Calls().Concat(Sharing.Calls());
+    private IEnumerable<string> Calls() => Playbooks.Calls();
 }

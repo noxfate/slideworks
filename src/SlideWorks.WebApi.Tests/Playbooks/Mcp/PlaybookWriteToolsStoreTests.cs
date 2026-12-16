@@ -1,5 +1,5 @@
 using System.Text.Json;
-using SlideWorks.WebApi.Features.Decks;
+using SlideWorks.WebApi.Features.Pages;
 using SlideWorks.WebApi.Tests.Decks;
 using SlideWorks.WebApi.Tests.Mcp;
 using SlideWorks.WebApi.Tests.Support;
@@ -77,9 +77,7 @@ public class PlaybookWriteToolsStoreTests : ApiTestFixture
     public async Task DeletePlaybook_WhenShortNameAmbiguous_ShouldRefuseWithCandidatesAndKeepBoth()
     {
         var mine = await PlaybookRowSeed.PlaybookAsync(Factory, TestUser.Sam, "store-del-twin", name: "Sam twin");
-        var theirs = await PlaybookRowSeed.PlaybookAsync(Factory, TestUser.Alex, "store-del-twin", name: "Alex twin");
-        await PlaybookRowSeed.ViewerAsync(Factory, theirs, TestUser.Sam.Email);
-        await PlaybookRowSeed.AccessAsync(Factory, theirs, DeckSharing.Named);
+        var theirs = await PlaybookRowSeed.PlaybookAsync(Factory, TestUser.Alex, "store-del-twin", name: "Alex twin", visibility: Visibility.Public);
 
         var result = await CallAsync(TestUser.Sam, "delete_playbook", """{"playbook":"store-del-twin"}""");
 
@@ -94,10 +92,7 @@ public class PlaybookWriteToolsStoreTests : ApiTestFixture
 
     private async Task<string> SharedWithAlexAsync(string shortName)
     {
-        var id = await PlaybookRowSeed.PlaybookAsync(Factory, TestUser.Sam, shortName);
-        await PlaybookRowSeed.ViewerAsync(Factory, id, TestUser.Alex.Email);
-        await PlaybookRowSeed.AccessAsync(Factory, id, DeckSharing.Named);
-        return id;
+        return await PlaybookRowSeed.PlaybookAsync(Factory, TestUser.Sam, shortName, visibility: Visibility.Public);
     }
 
     private async Task<string> ReadNameAsync(TestUser person, string id)
