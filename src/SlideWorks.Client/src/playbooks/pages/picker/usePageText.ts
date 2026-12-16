@@ -37,6 +37,8 @@ export function usePageText(id: string | null): PageText {
     );
     return () => {
       current = false;
+      // The next load starts from nothing, so an earlier answer for this id never shows while the new one is pending.
+      setState(null);
     };
   }, [id]);
   if (id === null) return { kind: 'idle' };

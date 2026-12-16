@@ -112,8 +112,10 @@ function OpenPicker({ playbookName, inPlaybook, onPick, onClose }: Omit<PagePick
     );
   };
 
+  // Add waits for the selected page's text: a page the person has not been able to read is not added.
+  const readable = selected !== null && preview.kind === 'loaded';
   const add = () => {
-    if (selected === null) return;
+    if (selected === null || !readable) return;
     onPick(selected);
     onClose();
   };
@@ -269,7 +271,7 @@ function OpenPicker({ playbookName, inPlaybook, onPick, onClose }: Omit<PagePick
               type="button"
               data-testid={PICKER_TEST_IDS.add}
               className="btn-primary"
-              disabled={selected === null}
+              disabled={!readable}
               onClick={add}
             >
               Add

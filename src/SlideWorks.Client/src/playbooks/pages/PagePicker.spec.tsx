@@ -173,4 +173,53 @@ test.describe('PagePicker', () => {
     await expect(page.getByTestId(PICKER_TEST_IDS.previewText)).toBeVisible();
     await expect(page.getByTestId('page-picker')).toHaveScreenshot('page-picker.png');
   });
+
+  test('add stays off while the page text loads and after it fails', async ({ mount, page }) => {
+    await stubPagesApi(page);
+    let release: () => void = () => {};
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    await page.route(`**/api/pages/${theirs[0].id}`, async (route) => {
+      await gate;
+      await route.fulfill({ status: 404, json: { error: 'not_found', message: 'Not found.' } });
+    });
+    await mount(
+      <PagePicker
+        open
+        playbookName="Sprint review"
+        inPlaybook={[]}
+        onPick={() => {}}
+        onClose={() => {}}
+      />,
+    );
+    await page.getByTestId(PICKER_TEST_IDS.row(theirs[0].id)).click();
+    await expect(page.getByTestId(PICKER_TEST_IDS.add)).toBeDisabled();
+    release();
+    await expect(page.getByTestId(PICKER_TEST_IDS.previewError)).toContainText(
+      "This page isn't there for you any more.",
+    );
+    await expect(page.getByTestId(PICKER_TEST_IDS.add)).toBeDisabled();
+  });
+
+  test('search waits 300 ms after the last key', async ({ mount, page }) => {
+    await page.clock.install();
+    const requests = await stubPagesApi(page);
+    await mount(
+      <PagePicker
+        open
+        playbookName="Sprint review"
+        inPlaybook={[]}
+        onPick={() => {}}
+        onClose={() => {}}
+      />,
+    );
+    const lists = () => requests.filter((r) => r.call === 'list');
+    await expect.poll(() => lists().length).toBe(1);
+    await page.getByTestId(PICKER_TEST_IDS.search).fill('inc');
+    await page.clock.runFor(299);
+    expect(lists()).toHaveLength(1);
+    await page.clock.runFor(1);
+    await expect
+      .poll(() => lists().map((r) => r.query))
+      .toEqual([{ scope: 'all' }, { scope: 'all', q: 'inc' }]);
+  });
 });

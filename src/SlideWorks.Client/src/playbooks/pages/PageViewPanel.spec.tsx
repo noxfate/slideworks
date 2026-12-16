@@ -36,4 +36,19 @@ test.describe('PageViewPanel', () => {
     await mount(<PageViewPanel pageId={null} onClose={() => {}} />);
     await expect(page.getByTestId('page-view-panel')).toHaveCount(0);
   });
+
+  test('view panel never shows an earlier answer while a reopened page loads', async ({
+    mount,
+    page,
+  }) => {
+    const gone = { status: 404, json: { error: 'not_found', message: 'Not found.' } };
+    await stubPagesApi(page, { get: [{ json: pageEditor }, gone] });
+    const component = await mount(<PageViewPanel pageId={pageEditor.id} onClose={() => {}} />);
+    await expect(page.getByTestId(PICKER_TEST_IDS.panelText)).toHaveText(pageEditor.text);
+    await component.update(<PageViewPanel pageId={null} onClose={() => {}} />);
+    await component.update(<PageViewPanel pageId={pageEditor.id} onClose={() => {}} />);
+    await expect(page.getByTestId(PICKER_TEST_IDS.panelText)).toHaveCount(0);
+    await expect(page.getByTestId(PICKER_TEST_IDS.panelGone)).toBeVisible();
+    await expect(page.getByTestId(PICKER_TEST_IDS.panelText)).toHaveCount(0);
+  });
 });
