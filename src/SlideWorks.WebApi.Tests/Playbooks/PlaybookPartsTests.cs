@@ -28,7 +28,8 @@ public class PlaybookPartsTests : ApiTestFixture
         KindsOf(saved).ShouldBe(["page", "prompt", "page"]);
         var again = await GetAsync(TestUser.Sam, id);
         again.GetProperty("parts").EnumerateArray().Select(p => p.GetProperty("pageId").GetString()).ShouldBe([first, null, second]);
-        var joined = (await JoinedAsync(TestUser.Sam, id)).GetProperty("text").GetString()!;
+        var joined = (await JoinedAsync(TestUser.Sam, id)).GetProperty("text").GetString();
+        joined.ShouldNotBeNull();
         joined.IndexOf("First text.", StringComparison.Ordinal).ShouldBeLessThan(joined.IndexOf("Own text.", StringComparison.Ordinal));
         joined.IndexOf("Own text.", StringComparison.Ordinal).ShouldBeLessThan(joined.IndexOf("Second text.", StringComparison.Ordinal));
         (await RowsAsync(id)).Select(r => r.Position).ShouldBe([0, 1, 2]);
@@ -140,7 +141,7 @@ public class PlaybookPartsTests : ApiTestFixture
         var page = await PageAsync(TestUser.Sam, "Renamed", name: "Old name");
         var id = await PlaybookAsync(TestUser.Sam);
         (await PutAsync(TestUser.Sam, id, [Page(page), Prompt()])).StatusCode.ShouldBe(HttpStatusCode.OK);
-        await SetPageAsync(page, name: "New name");
+        await PageRowSeed.EditAsync(Factory, page, name: "New name");
 
         (await PutAsync(TestUser.Sam, id, [Page(page), Prompt()], revision: 2)).StatusCode.ShouldBe(HttpStatusCode.OK);
 
@@ -253,7 +254,8 @@ public class PlaybookPartsTests : ApiTestFixture
             part.GetProperty("visibility").ValueKind.ShouldBe(JsonValueKind.Null);
             part.GetProperty("revision").ValueKind.ShouldBe(JsonValueKind.Null);
             part.GetProperty("length").ValueKind.ShouldBe(JsonValueKind.Null);
-            var joined = (await JoinedAsync(reader, id)).GetProperty("text").GetString()!;
+            var joined = (await JoinedAsync(reader, id)).GetProperty("text").GetString();
+        joined.ShouldNotBeNull();
             joined.ShouldContain("This part is missing: its owner made the page private on");
             joined.ShouldNotContain("Shared text.");
         }
@@ -272,7 +274,7 @@ public class PlaybookPartsTests : ApiTestFixture
 
         var after = await GetAsync(TestUser.Sam, id);
         after.GetProperty("parts")[0].GetProperty("missing").GetProperty("why").GetString().ShouldBe("deleted");
-        (await JoinedAsync(TestUser.Sam, id)).GetProperty("text").GetString()!.ShouldContain("its owner deleted the page on");
+        (await JoinedAsync(TestUser.Sam, id)).GetProperty("text").GetString().ShouldNotBeNull().ShouldContain("its owner deleted the page on");
     }
 
     [Test]
@@ -304,7 +306,7 @@ public class PlaybookPartsTests : ApiTestFixture
         part.GetProperty("missing").ValueKind.ShouldBe(JsonValueKind.Null);
         part.GetProperty("owner").ValueKind.ShouldBe(JsonValueKind.Null);
         part.GetProperty("visibility").GetString().ShouldBe("private");
-        (await JoinedAsync(TestUser.Sam, id)).GetProperty("text").GetString()!.ShouldContain("Mine only.");
+        (await JoinedAsync(TestUser.Sam, id)).GetProperty("text").GetString().ShouldNotBeNull().ShouldContain("Mine only.");
     }
 
     [Test]
@@ -348,7 +350,7 @@ public class PlaybookPartsTests : ApiTestFixture
         parts[2].GetProperty("pageId").GetString().ShouldBe(lost);
         parts[2].GetProperty("missing").GetProperty("why").GetString().ShouldBe("private");
         parts[2].GetProperty("name").GetString().ShouldBe("Dup lost");
-        (await RowsAsync(copy.GetProperty("id").GetString()!)).Select(r => r.Position).ShouldBe([0, 1, 2]);
+        (await RowsAsync(copy.GetProperty("id").GetString().ShouldNotBeNull())).Select(r => r.Position).ShouldBe([0, 1, 2]);
     }
 
     [Test]
@@ -357,11 +359,12 @@ public class PlaybookPartsTests : ApiTestFixture
         var page = await PageAsync(TestUser.Mira, "Live-text", text: "Before the edit.", visibility: Visibility.Public);
         var id = await PlaybookAsync(TestUser.Sam);
         (await PutAsync(TestUser.Sam, id, [Page(page), Prompt()])).StatusCode.ShouldBe(HttpStatusCode.OK);
-        (await JoinedAsync(TestUser.Sam, id)).GetProperty("text").GetString()!.ShouldContain("Before the edit.");
+        (await JoinedAsync(TestUser.Sam, id)).GetProperty("text").GetString().ShouldNotBeNull().ShouldContain("Before the edit.");
 
-        await SetPageAsync(page, text: "After the edit.", revision: 2);
+        await PageRowSeed.EditAsync(Factory, page, text: "After the edit.");
 
-        var text = (await JoinedAsync(TestUser.Sam, id)).GetProperty("text").GetString()!;
+        var text = (await JoinedAsync(TestUser.Sam, id)).GetProperty("text").GetString();
+        text.ShouldNotBeNull();
         text.ShouldContain("After the edit.");
         text.ShouldNotContain("Before the edit.");
         text.ShouldContain("revision 2");
@@ -418,17 +421,5 @@ public class PlaybookPartsTests : ApiTestFixture
     {
         await using var scope = Factory.Services.CreateAsyncScope();
         return await scope.ServiceProvider.GetRequiredService<AppDbContext>().Pages.AsNoTracking().SingleAsync(p => p.Id == pageId);
-    }
-
-    // PageRowSeed has no edit, and the page routes are not on this branch. TODO: use PUT /api/pages/{id} once the page store lands.
-    private async Task SetPageAsync(string pageId, string? name = null, string? text = null, long? revision = null)
-    {
-        await using var scope = Factory.Services.CreateAsyncScope();
-        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-        var page = await db.Pages.SingleAsync(p => p.Id == pageId);
-        page.Name = name ?? page.Name;
-        page.Text = text ?? page.Text;
-        page.Revision = revision ?? page.Revision;
-        await db.SaveChangesAsync();
     }
 }

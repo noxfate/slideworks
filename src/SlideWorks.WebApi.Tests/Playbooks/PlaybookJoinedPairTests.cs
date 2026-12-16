@@ -54,7 +54,8 @@ public class PlaybookJoinedPairTests : ApiTestFixture
         missing.ShouldBe(expectedMissing);
         joined.GetProperty("missing").GetInt32().ShouldBe(missing);
         joined.GetProperty("parts").GetInt32().ShouldBe(parts.Count);
-        var text = joined.GetProperty("text").GetString()!;
+        var text = joined.GetProperty("text").GetString();
+        text.ShouldNotBeNull();
         joined.GetProperty("length").GetInt32().ShouldBe(text.Length);
         text.ShouldContain("Sam's page text.");
         text.ShouldContain("The playbook's own text.");

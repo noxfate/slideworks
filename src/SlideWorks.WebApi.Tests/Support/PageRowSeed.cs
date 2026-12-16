@@ -65,4 +65,17 @@ public static class PageRowSeed
         page.DeletedAt = scope.ServiceProvider.GetRequiredService<TimeProvider>().GetUtcNow();
         await db.SaveChangesAsync();
     }
+
+    // An edit by the owner, as the real store makes one: new text and/or name, Revision up by 1, UpdatedAt from the app clock.
+    public static async Task EditAsync(WebApplicationFactory<ApiMarker> factory, string pageId, string? name = null, string? text = null)
+    {
+        await using var scope = factory.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var page = await db.Pages.SingleAsync(p => p.Id == pageId);
+        page.Name = name ?? page.Name;
+        page.Text = text ?? page.Text;
+        page.Revision++;
+        page.UpdatedAt = scope.ServiceProvider.GetRequiredService<TimeProvider>().GetUtcNow();
+        await db.SaveChangesAsync();
+    }
 }

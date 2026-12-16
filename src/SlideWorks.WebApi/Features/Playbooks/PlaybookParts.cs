@@ -150,7 +150,7 @@ public sealed class PlaybookParts(AppDbContext db, IPageAccess pageAccess, IDisp
             orderby part.Position
             select new ReadRow(
                 part.Kind, part.PageId, part.PageName, page.ShortName, page.Name, (Guid?)page.OwnerId, owner.Name, (Visibility?)page.Visibility,
-                (long?)page.Revision, page.Text, page.DeletedAt, page.VisibilityChangedAt, (DateTimeOffset?)page.CreatedAt)).ToListAsync();
+                (long?)page.Revision, page.Text, page.DeletedAt, page.VisibilityChangedAt)).ToListAsync();
         if (rows.Count == 0)
         {
             return [OwnText(prompt)];
@@ -169,9 +169,12 @@ public sealed class PlaybookParts(AppDbContext db, IPageAccess pageAccess, IDisp
             return new ResolvedPart(PlaybookPartKind.Page, row.PageId, row.ShortName, row.Name, row.OwnerId, ownerName, row.Visibility, row.Revision, row.Text, null);
         }
         var deleted = row.DeletedAt is not null;
-        var since = row.DeletedAt ?? row.VisibilityChangedAt ?? row.CreatedAt ?? clock.GetUtcNow();
+        var since = row.DeletedAt ?? row.VisibilityChangedAt
+            ?? throw new InvalidOperationException($"Page {row.PageId} is missing for the reader but has neither DeletedAt nor VisibilityChangedAt.");
+        var name = row.PageName
+            ?? throw new InvalidOperationException($"Part of page {row.PageId} has no stored PageName, so a missing part can't say what it was.");
         return new ResolvedPart(
-            PlaybookPartKind.Page, row.PageId, row.ShortName, row.PageName ?? row.Name, row.OwnerId, ownerName, null, null, null,
+            PlaybookPartKind.Page, row.PageId, row.ShortName, name, row.OwnerId, ownerName, null, null, null,
             new ResolvedPartMissing(deleted ? "deleted" : "private", dates.Format(since)));
     }
 
@@ -198,5 +201,5 @@ public sealed class PlaybookParts(AppDbContext db, IPageAccess pageAccess, IDisp
 
     private sealed record ReadRow(
         PlaybookPartKind Kind, string? PageId, string? PageName, string? ShortName, string? Name, Guid? OwnerId, string? OwnerName,
-        Visibility? Visibility, long? Revision, string? Text, DateTimeOffset? DeletedAt, DateTimeOffset? VisibilityChangedAt, DateTimeOffset? CreatedAt);
+        Visibility? Visibility, long? Revision, string? Text, DateTimeOffset? DeletedAt, DateTimeOffset? VisibilityChangedAt);
 }
