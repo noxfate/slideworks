@@ -23,7 +23,7 @@ const visibilityBodies = (requests: { call: string; body: unknown }[]) =>
 test.describe('PageVisibilitySwitch', () => {
   test('making it public names the server', async ({ mount, page }) => {
     const requests = await stubPagesApi(page, {
-      get: [{ json: privatePage }, { json: publicPage }],
+      get: [{ json: privatePage }, { json: privatePage }, { json: publicPage }],
       visibility: [
         answer({ visibility: 'public' }),
         answer({ visibility: 'public', applied: true }),
@@ -55,7 +55,7 @@ test.describe('PageVisibilitySwitch', () => {
     page,
   }) => {
     const requests = await stubPagesApi(page, {
-      get: [{ json: publicPage }, { json: privatePage }],
+      get: [{ json: publicPage }, { json: publicPage }, { json: privatePage }],
       visibility: [
         answer({
           othersLosing: 1,
@@ -98,7 +98,7 @@ test.describe('PageVisibilitySwitch', () => {
       purpose: 'Changed by someone',
     };
     const requests = await stubPagesApi(page, {
-      get: [{ json: publicPage }, { json: newer }],
+      get: [{ json: publicPage }, { json: publicPage }, { json: newer }],
       visibility: [answer({}), answer({ applied: true })],
       save: {
         status: 409,
@@ -129,9 +129,45 @@ test.describe('PageVisibilitySwitch', () => {
     );
   });
 
+  test('the dialog counts from a re-read, not from when the editor opened', async ({
+    mount,
+    page,
+  }) => {
+    const alexAdded = { ...publicPage, usedIn: { yours: [], others: 1 } };
+    const requests = await stubPagesApi(page, {
+      get: [{ json: { ...publicPage, usedIn: { yours: [], others: 0 } } }, { json: alexAdded }],
+      visibility: answer({ othersLosing: 1 }),
+    });
+    await mount(<PageEditorHarness />, at);
+    await page.getByLabel('What it is for').fill('Unsaved edit');
+    await page.getByTestId(PAGE_EDITOR_TEST_IDS.visibilityPrivate).click();
+
+    await expect(page.getByRole('dialog')).toContainText(
+      "It's in 1 playbook. 1 by other people lose it: the part shows as missing there, and their runs skip it.",
+    );
+    await expect(page.getByLabel('What it is for')).toHaveValue('Unsaved edit');
+    expect(requests.filter((request) => request.call === 'get')).toHaveLength(2);
+  });
+
+  test('a failed re-read shows the server sentence and opens no dialog', async ({
+    mount,
+    page,
+  }) => {
+    const message = 'That page is gone.';
+    await stubPagesApi(page, {
+      get: [{ json: publicPage }, { status: 404, json: { error: 'not_found', message } }],
+      visibility: answer({ othersLosing: 1 }),
+    });
+    await mount(<PageEditorHarness />, at);
+    await page.getByTestId(PAGE_EDITOR_TEST_IDS.visibilityPrivate).click();
+
+    await expect(page.getByTestId(PAGE_EDITOR_TEST_IDS.visibilityError)).toHaveText(message);
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+  });
+
   test('making it private with no other use applies without a dialog', async ({ mount, page }) => {
     const requests = await stubPagesApi(page, {
-      get: [{ json: publicPage }, { json: privatePage }],
+      get: [{ json: publicPage }, { json: publicPage }, { json: privatePage }],
       visibility: [answer({}), answer({ applied: true })],
     });
     await mount(<PageEditorHarness />, at);

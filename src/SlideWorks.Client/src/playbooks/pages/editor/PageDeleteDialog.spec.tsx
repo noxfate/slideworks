@@ -42,6 +42,20 @@ test.describe('PageDeleteDialog', () => {
     );
   });
 
+  test('delete counts from a re-read, not from when the editor opened', async ({ mount, page }) => {
+    await stubPagesApi(page, {
+      get: [
+        { json: { ...pageEditor, usedIn: { yours: [], others: 0 } } },
+        { json: { ...pageEditor, usedIn: { yours: [], others: 1 } } },
+      ],
+    });
+    await mount(<PageEditorHarness />, at);
+    await openDelete(page);
+    await expect(page.getByRole('dialog')).toContainText(
+      "It's in 1 playbook. The part shows as missing there, and their runs skip it.",
+    );
+  });
+
   test('a page in no playbook has no line about missing parts', async ({ mount, page }) => {
     await stubPagesApi(page, {
       get: { json: { ...pageEditor, usedIn: { yours: [], others: 0 } } },
