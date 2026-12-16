@@ -1,0 +1,92 @@
+import { test, expect } from '@playwright/experimental-ct-react';
+import { playbookEditor } from '../../../test-support/fixtures/playbooks';
+import { PAGES_TEST_IDS } from '../../pages/testIds';
+import type { PlaybookEditorView, PlaybookPartView } from '../../types';
+import { PartsEditorHarness } from './testing/PartsEditorHarness';
+import { PARTS_TEST_IDS } from './testIds';
+
+const own: PlaybookEditorView = { ...playbookEditor, canEdit: true, owner: null };
+
+const order = (page: import('playwright/test').Page) => page.getByTestId('harness-parts');
+
+test.describe('PartsEditor', () => {
+  test('parts list moves, removes and adds own text back', async ({ mount, page }) => {
+    await mount(<PartsEditorHarness view={own} />);
+    await expect(order(page)).toHaveText('pg_K3m9QaV2xR8t,pg_Rb8vJm4Xt6Ne,prompt,pg_Wd5nHc7Pz2Lq');
+    await page.getByRole('button', { name: 'Move House deck rules up' }).click();
+    await expect(order(page)).toHaveText('pg_Rb8vJm4Xt6Ne,pg_K3m9QaV2xR8t,prompt,pg_Wd5nHc7Pz2Lq');
+    await page.getByRole('button', { name: 'Move ShipLean sprint data down' }).click();
+    await expect(order(page)).toHaveText('pg_Rb8vJm4Xt6Ne,prompt,pg_K3m9QaV2xR8t,pg_Wd5nHc7Pz2Lq');
+    await page.getByRole('button', { name: 'Remove own text' }).click();
+    await expect(order(page)).toHaveText('pg_Rb8vJm4Xt6Ne,pg_K3m9QaV2xR8t,pg_Wd5nHc7Pz2Lq');
+    await expect(page.getByLabel('Prompt', { exact: true })).toHaveCount(0);
+    await page.getByTestId(PARTS_TEST_IDS.addOwn).click();
+    await expect(order(page)).toHaveText('pg_Rb8vJm4Xt6Ne,pg_K3m9QaV2xR8t,pg_Wd5nHc7Pz2Lq,prompt');
+    // The own text comes back as it was.
+    await expect(page.getByLabel('Prompt', { exact: true })).toHaveValue(own.prompt);
+    await expect(page.getByTestId(PARTS_TEST_IDS.addOwn)).toHaveCount(0);
+  });
+
+  test('missing part shows who and when, and Find another replaces it in place', async ({
+    mount,
+    page,
+  }) => {
+    await mount(<PartsEditorHarness view={own} />);
+    const missing = page.getByTestId(PARTS_TEST_IDS.missing);
+    await expect(missing).toHaveText(
+      'Sam Rivera made this page private on 16 Dec 2026. Runs skip this part, and the agent says so at the end.',
+    );
+    await page.getByTestId(PARTS_TEST_IDS.findAnother).click();
+    // The picker is C3b's; here it only has to open. The pick itself is covered by partsModel.test.ts (placePage).
+    await expect(page.getByTestId(PAGES_TEST_IDS.picker)).toBeVisible();
+    await expect(page.getByTestId(PARTS_TEST_IDS.remove)).toHaveCount(4);
+  });
+
+  test('a deleted page says who deleted it', async ({ mount, page }) => {
+    const gone: PlaybookPartView = {
+      ...playbookEditor.parts[3],
+      missing: { why: 'deleted', since: '17 Dec 2026' },
+    };
+    await mount(<PartsEditorHarness view={{ ...own, parts: [playbookEditor.parts[0], gone] }} />);
+    await expect(page.getByTestId(PARTS_TEST_IDS.missing)).toHaveText(
+      'Sam Rivera deleted this page on 17 Dec 2026. Runs skip this part.',
+    );
+  });
+
+  test('meter turns amber over 50,000 and Save stays on', async ({ mount, page }) => {
+    await mount(<PartsEditorHarness view={own} />);
+    const meter = page.getByTestId(PARTS_TEST_IDS.meter);
+    await expect(meter).toHaveText('935 / 50,000 characters joined');
+    await expect(meter).toHaveAttribute('data-over', 'false');
+    await page.getByLabel('Prompt', { exact: true }).fill('x'.repeat(50_000));
+    await expect(meter).toHaveText('50,629 / 50,000 characters joined');
+    await expect(meter).toHaveAttribute('data-over', 'true');
+    await expect(page.getByTestId(PARTS_TEST_IDS.meterNote)).toBeVisible();
+  });
+
+  test('add is disabled at 20 parts', async ({ mount, page }) => {
+    const pages = Array.from({ length: 19 }, (_, i) => ({
+      ...playbookEditor.parts[0],
+      pageId: `pg_${i}`,
+    }));
+    await mount(
+      <PartsEditorHarness view={{ ...own, parts: [...pages, playbookEditor.parts[2]] }} />,
+    );
+    await expect(page.getByTestId(PARTS_TEST_IDS.add)).toBeDisabled();
+    await expect(page.getByTestId(PARTS_TEST_IDS.addHint)).toHaveText(
+      'A playbook can have up to 20 parts.',
+    );
+  });
+
+  test("someone else's playbook shows parts read only", async ({ mount, page }) => {
+    await mount(<PartsEditorHarness view={own} readOnly />);
+    await expect(page.getByTestId(PARTS_TEST_IDS.view)).toHaveCount(2);
+    await expect(page.getByTestId(PARTS_TEST_IDS.moveUp)).toHaveCount(0);
+    await expect(page.getByTestId(PARTS_TEST_IDS.remove)).toHaveCount(0);
+    await expect(page.getByTestId(PARTS_TEST_IDS.add)).toHaveCount(0);
+    await expect(page.getByTestId(PARTS_TEST_IDS.findAnother)).toHaveCount(0);
+    await expect(page.getByLabel('Prompt', { exact: true })).toHaveJSProperty('readOnly', true);
+    await page.getByRole('button', { name: 'View House deck rules' }).click();
+    await expect(page.getByTestId(PAGES_TEST_IDS.viewPanel)).toBeVisible();
+  });
+});

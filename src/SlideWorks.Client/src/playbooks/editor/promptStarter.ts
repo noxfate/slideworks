@@ -16,7 +16,6 @@ export const PROMPT_STARTER = `## Who it's for
 - …
 `;
 
-export const PROMPT_LIMIT = 50_000;
 export const PURPOSE_LIMIT = 160;
 export const NAME_LIMIT = 80;
 export const SHORT_NAME_LIMIT = 40;

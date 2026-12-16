@@ -66,4 +66,17 @@ describe('runSave', () => {
       failure: { status: 400, error: 'short_name_taken', field: 'shortName', message: 'Taken.' },
     });
   });
+
+  it('sends the parts and makePagesPublic as given', async () => {
+    const sent = answers([200, playbookEditor]);
+    const parts = [{ kind: 'page' as const, pageId: 'pg_1' }, { kind: 'prompt' as const }];
+    await runSave('pbk_1', 7, { ...write, parts, makePagesPublic: true });
+    expect(sent()[0].body).toEqual({ ...write, parts, makePagesPublic: true, revision: 7 });
+  });
+
+  it('hands a private_pages refusal over as its own outcome, not a failure', async () => {
+    const message = 'It uses 1 private page, Notes.';
+    answers([400, { error: 'private_pages', message }]);
+    expect(await runSave('pbk_1', 7, write)).toEqual({ kind: 'privatePages', message });
+  });
 });
