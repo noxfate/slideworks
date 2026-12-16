@@ -12,6 +12,8 @@ export const JOINED_LIMIT = 50_000;
 // A part of the draft: a page (kept with what the list shows of it) or the playbook's own text, whose text is the form's.
 export type PagePart = {
   kind: 'page';
+  // Unique within the draft and stable while it is edited; the page id is not, since a page may appear twice.
+  key: string;
   pageId: string;
   shortName: string;
   name: string;
@@ -22,20 +24,22 @@ export type PagePart = {
   length: number | null;
   missing: PlaybookPartMissing | null;
 };
-export type DraftPart = PagePart | { kind: 'prompt' };
+export type DraftPart = PagePart | { kind: 'prompt'; key: string };
 
-const OWN_TEXT: DraftPart = { kind: 'prompt' };
+let counter = 0;
+export const newPartKey = () => `part-${++counter}`;
 
 // The draft's parts for a view; a playbook with no part rows (a new one) is its own text alone.
 export function draftPartsOf(view: PlaybookEditorView): DraftPart[] {
-  if (view.parts.length === 0) return [OWN_TEXT];
+  if (view.parts.length === 0) return [{ kind: 'prompt', key: newPartKey() }];
   return view.parts.map((part) => fromView(part));
 }
 
 function fromView(part: PlaybookPartView): DraftPart {
-  if (part.kind === 'prompt' || part.pageId === null) return OWN_TEXT;
+  if (part.kind === 'prompt' || part.pageId === null) return { kind: 'prompt', key: newPartKey() };
   return {
     kind: 'page',
+    key: newPartKey(),
     pageId: part.pageId,
     shortName: part.shortName ?? '',
     name: part.name ?? '',
@@ -47,7 +51,7 @@ function fromView(part: PlaybookPartView): DraftPart {
   };
 }
 
-export const partKey = (part: DraftPart) => (part.kind === 'page' ? part.pageId : 'prompt');
+export const partKey = (part: DraftPart) => part.key;
 
 export const hasOwnText = (parts: DraftPart[]) => parts.some((part) => part.kind === 'prompt');
 
@@ -72,14 +76,13 @@ export function joinedLength(parts: DraftPart[], ownText: string): number {
 export const partsSignature = (parts: DraftPart[], ownText: string) =>
   JSON.stringify([writeParts(parts), hasOwnText(parts) ? ownText : '']);
 
-// Where a picked page goes: at the end (Add), or in place of the part at `replace` (Find another page…). A page already in
-// the list is not added twice.
+// Where a picked page goes: at the end (Add), or in place of the part at `replace` (Find another page…). A page may be in
+// the list more than once (C3).
 export function placePage(
   parts: DraftPart[],
   target: 'add' | { replace: number },
   page: PagePart,
 ): DraftPart[] {
-  if (pageIdsOf(parts).includes(page.pageId)) return parts;
   if (target === 'add') return [...parts, page];
   return parts.map((part, index) => (index === target.replace ? page : part));
 }

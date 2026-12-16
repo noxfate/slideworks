@@ -22,8 +22,9 @@ test.describe('PartsEditor', () => {
     await expect(page.getByLabel('Prompt', { exact: true })).toHaveCount(0);
     await page.getByTestId(PARTS_TEST_IDS.addOwn).click();
     await expect(order(page)).toHaveText('pg_Rb8vJm4Xt6Ne,pg_K3m9QaV2xR8t,pg_Wd5nHc7Pz2Lq,prompt');
-    // The own text comes back as it was.
-    await expect(page.getByLabel('Prompt', { exact: true })).toHaveValue(own.prompt);
+    // The own text comes back as an empty block, and takes focus.
+    await expect(page.getByLabel('Prompt', { exact: true })).toHaveValue('');
+    await expect(page.getByLabel('Prompt', { exact: true })).toBeFocused();
     await expect(page.getByTestId(PARTS_TEST_IDS.addOwn)).toHaveCount(0);
   });
 
@@ -88,5 +89,51 @@ test.describe('PartsEditor', () => {
     await expect(page.getByLabel('Prompt', { exact: true })).toHaveJSProperty('readOnly', true);
     await page.getByRole('button', { name: 'View House deck rules' }).click();
     await expect(page.getByTestId(PAGES_TEST_IDS.viewPanel)).toBeVisible();
+  });
+
+  test('shows each page as Private or Public', async ({ mount, page }) => {
+    const privatePage: PlaybookPartView = { ...playbookEditor.parts[1], visibility: 'private' };
+    await mount(
+      <PartsEditorHarness view={{ ...own, parts: [playbookEditor.parts[0], privatePage] }} />,
+    );
+    const meta = page.getByTestId(PARTS_TEST_IDS.partMeta);
+    await expect(meta.nth(0)).toContainText('Public');
+    await expect(meta.nth(1)).toContainText('Private');
+  });
+
+  test('names each Find another page button by its part', async ({ mount, page }) => {
+    const other: PlaybookPartView = {
+      ...playbookEditor.parts[3],
+      pageId: 'pg_other',
+      name: 'Other voice',
+    };
+    await mount(<PartsEditorHarness view={{ ...own, parts: [playbookEditor.parts[3], other] }} />);
+    await expect(
+      page.getByRole('button', { name: 'Find another page… for Stakeholder voice' }),
+    ).toHaveCount(1);
+    await expect(
+      page.getByRole('button', { name: 'Find another page… for Other voice' }),
+    ).toHaveCount(1);
+  });
+
+  test('a page can be in the list twice', async ({ mount, page }) => {
+    const twice = [playbookEditor.parts[0], playbookEditor.parts[0]];
+    await mount(<PartsEditorHarness view={{ ...own, parts: twice }} />);
+    await expect(page.getByTestId(PARTS_TEST_IDS.part)).toHaveCount(2);
+  });
+
+  test('Remove moves focus to the next row, then to Add when none is left', async ({
+    mount,
+    page,
+  }) => {
+    await mount(
+      <PartsEditorHarness
+        view={{ ...own, parts: [playbookEditor.parts[0], playbookEditor.parts[1]] }}
+      />,
+    );
+    await page.getByRole('button', { name: 'Remove ShipLean sprint data' }).click();
+    await expect(page.getByRole('button', { name: 'View House deck rules' })).toBeFocused();
+    await page.getByRole('button', { name: 'Remove House deck rules' }).click();
+    await expect(page.getByTestId(PARTS_TEST_IDS.add)).toBeFocused();
   });
 });

@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { PagePicker } from '../../pages/PagePicker';
 import { PageViewPanel } from '../../pages/PageViewPanel';
 import type { PageRowView } from '../../pages/types';
@@ -11,6 +11,7 @@ import {
   hasOwnText,
   joinedLength,
   movePart,
+  newPartKey,
   pageIdsOf,
   partKey,
   placePage,
@@ -36,8 +37,12 @@ const FULL_TEXT = 'A playbook can have up to 20 parts.';
 // Where the picker's pick goes: at the end (Add), or in place of a missing part.
 type PickTarget = { replace: number } | 'add' | null;
 
+// Where focus goes once a button that held it is gone: a row (by index), the Add button or the new own-text textarea.
+type FocusNext = { row: number } | 'add' | 'ownText' | null;
+
 const asPart = (row: PageRowView): PagePart => ({
   kind: 'page',
+  key: newPartKey(),
   pageId: row.id,
   shortName: row.shortName,
   name: row.name,
@@ -61,9 +66,31 @@ export function PartsEditor({
 }: PartsEditorProps) {
   const [target, setTarget] = useState<PickTarget>(null);
   const [viewing, setViewing] = useState<string | null>(null);
+  const focusNext = useRef<FocusNext>(null);
+  const list = useRef<HTMLOListElement>(null);
+  const addButton = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    const wanted = focusNext.current;
+    if (wanted === null) return;
+    focusNext.current = null;
+    const rows = list.current?.children ?? [];
+    const target =
+      wanted === 'add'
+        ? addButton.current
+        : wanted === 'ownText'
+          ? list.current?.querySelector<HTMLElement>('textarea')
+          : rows[wanted.row]?.querySelector<HTMLElement>('textarea, button:not(:disabled)');
+    (target ?? addButton.current)?.focus();
+  }, [parts]);
 
   const move = (index: number, by: -1 | 1) => onParts(movePart(parts, index, by));
-  const remove = (index: number) => onParts(parts.filter((_, i) => i !== index));
+  const remove = (index: number) => {
+    // Taking the own text out clears it: adding it back starts an empty block.
+    if (parts[index].kind === 'prompt') onOwnText('');
+    onParts(parts.filter((_, i) => i !== index));
+    focusNext.current = parts.length > 1 ? { row: Math.min(index, parts.length - 2) } : 'add';
+  };
   const pick = (row: PageRowView) => {
     if (target !== null) onParts(placePage(parts, target, asPart(row)));
     setTarget(null);
@@ -73,7 +100,7 @@ export function PartsEditor({
   return (
     <section data-testid={PARTS_TEST_IDS.editor} className="grid gap-2">
       <span className={LABEL}>Prompt</span>
-      <ol className="grid gap-2">
+      <ol ref={list} className="grid gap-2">
         {parts.map((part, index) => {
           const common = {
             index,
@@ -115,6 +142,7 @@ export function PartsEditor({
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
+            ref={addButton}
             data-testid={PARTS_TEST_IDS.add}
             className="btn-ghost"
             disabled={full}
@@ -133,7 +161,10 @@ export function PartsEditor({
               data-testid={PARTS_TEST_IDS.addOwn}
               className="btn-ghost"
               disabled={full}
-              onClick={() => onParts([...parts, { kind: 'prompt' }])}
+              onClick={() => {
+                onParts([...parts, { kind: 'prompt', key: newPartKey() }]);
+                focusNext.current = 'ownText';
+              }}
             >
               + Add this playbook&apos;s own text
             </button>

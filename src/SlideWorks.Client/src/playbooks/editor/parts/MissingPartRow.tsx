@@ -70,6 +70,7 @@ export function MissingPartRow({
             type="button"
             data-testid={PARTS_TEST_IDS.findAnother}
             className="btn-ghost"
+            aria-label={`Find another page… for ${part.name}`}
             onClick={onFindAnother}
           >
             Find another page…

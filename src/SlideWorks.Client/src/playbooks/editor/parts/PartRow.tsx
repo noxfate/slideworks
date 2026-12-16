@@ -16,6 +16,7 @@ export function PartRow({ index, last, part, readOnly, onMove, onRemove, onView 
   const meta = [
     part.shortName,
     part.owner === null ? 'Yours' : `by ${part.owner}`,
+    part.visibility === null ? null : part.visibility === 'public' ? 'Public' : 'Private',
     part.length === null ? null : `${part.length.toLocaleString('en-US')} characters`,
   ]
     .filter((bit) => bit !== null)
