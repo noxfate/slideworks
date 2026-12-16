@@ -87,7 +87,7 @@ public sealed class Playbooks(
         var seen = await access.FindVisibleAsync(actor, id) ?? throw NotFound(id);
         if (!access.CanEdit(actor, seen))
         {
-            throw NotOwner();
+            throw PlaybookRefusedException.NotOwner();
         }
         // FindVisibleAsync does not track, so the row to change is loaded again.
         var record = await db.Playbooks.SingleOrDefaultAsync(p => p.Id == id && p.DeletedAt == null) ?? throw NotFound(id);
@@ -126,7 +126,7 @@ public sealed class Playbooks(
         var seen = await access.FindVisibleAsync(actor, id) ?? throw NotFound(id);
         if (!access.CanEdit(actor, seen))
         {
-            throw NotOwner();
+            throw PlaybookRefusedException.NotOwner();
         }
         var record = await db.Playbooks.SingleOrDefaultAsync(p => p.Id == id && p.DeletedAt == null) ?? throw NotFound(id);
         record.DeletedAt = clock.GetUtcNow();
@@ -306,9 +306,6 @@ public sealed class Playbooks(
     private static List<PlaybookInput> ReadInputs(string json) => JsonSerializer.Deserialize<List<PlaybookInput>>(json, JSON) ?? [];
 
     private static NotFoundException NotFound(string id) => new($"No playbook {id}.");
-
-    private static PlaybookRefusedException NotOwner()
-        => new(PlaybookErrorCodes.NOT_OWNER, null, "Only the owner can change this playbook. Duplicate it to make your own copy.");
 
     private static PlaybookRefusedException Taken(string shortName)
         => new(PlaybookErrorCodes.SHORT_NAME_TAKEN, "shortName", $"You already have a playbook called {shortName}.");
