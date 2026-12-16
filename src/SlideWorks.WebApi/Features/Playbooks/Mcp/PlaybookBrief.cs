@@ -24,7 +24,7 @@ public static class PlaybookBrief
 
         var text = new StringBuilder();
         text.Append($"# Playbook: {playbook.Name}  ({playbook.ShortName} · {playbook.Id} · revision {playbook.Revision})\n");
-        text.Append(input.Source == "yours" ? "Yours.\n" : $"By {playbook.Owner}, shared with you.\n");
+        text.Append(input.Source == "yours" ? "Yours.\n" : $"By {playbook.Owner}, public.\n");
         text.Append($"\n{playbook.Purpose}\n");
         text.Append("\n## How to run it\n\n");
         for (var i = 0; i < steps.Length; i++)
@@ -47,7 +47,7 @@ public static class PlaybookBrief
         }
 
         text.Append($"\n## Template\n\n{TemplateText(playbook.Template)}\n");
-        text.Append($"\n## Prompt\n\n{playbook.Prompt}\n");
+        text.Append($"\n## Prompt\n\n{PromptJoin.From(input.Parts)}\n");
         return (text.ToString(), steps);
     }
 

@@ -29,7 +29,7 @@ public class ListPlaybooksToolTests : ApiTestFixture
     }
 
     [Test]
-    public async Task ListPlaybooks_WhenCalled_ShouldListMineThenSharedWithTemplateRefAndInputNames()
+    public async Task ListPlaybooks_WhenCalled_ShouldListMineThenPublicWithTemplateRefAndInputNames()
     {
         await using var agent = await McpTestClient.ConnectAsAsync(Factory, TestUser.Sam, "Claude");
 
@@ -41,7 +41,7 @@ public class ListPlaybooksToolTests : ApiTestFixture
         for (var i = 0; i < entries.Count; i++)
         {
             entries[i].GetProperty("template").GetString().ShouldBe(expected[i].Template?.Ref);
-            entries[i].GetProperty("source").GetString().ShouldBe(expected[i].Owner == null ? "yours" : "shared");
+            entries[i].GetProperty("source").GetString().ShouldBe(expected[i].Owner == null ? "yours" : "public");
         }
         var inputs = entries[0].GetProperty("inputs").EnumerateArray().Select(i => (i.GetProperty("name").GetString()!, i.GetProperty("required").GetBoolean())).ToList();
         inputs.ShouldBe(Playbooks.Editor.Inputs.Select(i => (i.Name, i.Required)));

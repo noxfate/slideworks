@@ -15,7 +15,12 @@ namespace SlideWorks.WebApi.Tests.Playbooks.Mcp;
 [CancelAfter(60000)]
 public class PlaybookToolsSkeletonTests : ApiTestFixture
 {
-    protected override Action<IServiceCollection>? ConfigureTestServices => FakePlaybooks.Register;
+    protected override Action<IServiceCollection>? ConfigureTestServices => services =>
+    {
+        FakePlaybooks.Register(services);
+        FakePlaybookParts.Register(services);
+        FakePages.Register(services);
+    };
 
     private FakePlaybooks Playbooks => Factory.Services.GetRequiredService<FakePlaybooks>();
 
@@ -31,7 +36,7 @@ public class PlaybookToolsSkeletonTests : ApiTestFixture
             first.TryGetProperty(key, out _).ShouldBeTrue(key);
         }
         first.GetProperty("inputs")[0].GetProperty("required").ValueKind.ShouldBeOneOf(JsonValueKind.True, JsonValueKind.False);
-        structured.GetProperty("playbooks").EnumerateArray().Select(p => p.GetProperty("source").GetString()).ShouldBeSubsetOf(["yours", "shared"]);
+        structured.GetProperty("playbooks").EnumerateArray().Select(p => p.GetProperty("source").GetString()).ShouldBeSubsetOf(["yours", "public"]);
     }
 
     [Test]
@@ -132,7 +137,7 @@ public class PlaybookToolsSkeletonTests : ApiTestFixture
             """{"jsonrpc":"2.0","id":7,"method":"initialize","params":{"protocolVersion":"2025-03-26","capabilities":{},"clientInfo":{"name":"t","version":"1"}}}""");
 
         response.GetProperty("result").GetProperty("instructions").GetString().ShouldBe(
-            "When the person asks you to use a playbook, or names a kind of deck they make often, call list_playbooks, then get_playbook, and follow its 'How to run it' steps.");
+            "When the person asks you to use a playbook, or names a kind of deck they make often, call list_playbooks, then get_playbook, and follow its 'How to run it' steps. A playbook may pull in pages; call try_page to try one page on its own.");
     }
 
     [TestCase(null, "revision_stale", "This playbook changed after you opened it.", "revision_stale: This playbook changed after you opened it.")]

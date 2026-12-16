@@ -368,7 +368,7 @@ and fails when they drift.
 ## Playbook reads (SW-1405)
 
 **What it counts:** `get_playbook` calls that read one playbook, per week, split into the caller's own playbooks and ones
-shared with them. This Measure is read from Seq, not from the database: SlideWorks keeps no table of MCP tool calls and no
+shared with them (since SW-1430, `yours` or `public`). This Measure is read from Seq, not from the database: SlideWorks keeps no table of MCP tool calls and no
 run record for a playbook (D4), so each read logs one structured event, `PlaybookRead`, with `PlaybookId` and `Source`
 (`yours` or `shared`). Plan decision D21 amends D18's "MCP tool-call log", which does not exist. A short name that matched
 more than one playbook answers candidates and logs nothing, because nothing was read. Logs reach Seq only when
@@ -388,3 +388,47 @@ order by time desc
 **Keep in step:** the query reads the event name `PlaybookRead` and the `Source` and `PlaybookId` properties of the event
 in `GetPlaybookTool.cs`. It filters on the event name, not the message template, so rewording the message does not break
 it. `GetPlaybookToolTests` asserts the event's text and properties.
+
+## Page reuse (SW-1430)
+
+**What it measures (D12):** whether pages get reused across people. Two numbers, read weekly: how many public pages are
+used in someone else's playbook, and how many `get_playbook` reads joined another person's page. The target is set after
+two weeks of data.
+
+### Public pages used in someone else's playbook
+
+Counts each live public page once, when at least one live playbook owned by a different person has it as a part. A part
+whose page is private or deleted doesn't count, and neither does a playbook the page's own owner wrote. Run it on the
+database (both tiers; every name is double-quoted so Postgres doesn't fold it):
+
+```sql
+select count(distinct pg."Id") as pages, count(distinct pb."Id") as playbooks
+from "PlaybookParts" pt
+join "Pages" pg on pg."Id" = pt."PageId"
+join "Playbooks" pb on pb."Id" = pt."PlaybookId"
+where pg."Visibility" = 'Public'
+  and pg."DeletedAt" is null
+  and pb."DeletedAt" is null
+  and pb."OwnerId" <> pg."OwnerId"
+```
+
+`PageMeasuresSqlTests` runs this query as written on both database tiers and fails when it drifts.
+
+### Reads that joined another person's page
+
+This half is read from Seq, as the Playbook reads Measure above is. Each `get_playbook` read logs `PlaybookRead` with
+`PlaybookId`, `Source` and `OthersPages`: the number of joined, not missing, page parts whose page owner isn't the
+playbook's owner. Run it in Seq's SQL view, with the time range set to the weeks you want:
+
+```sql
+select count(*) as reads, count(distinct(PlaybookId)) as playbooks
+from stream
+where EventId.Name = 'PlaybookRead' and OthersPages > 0
+group by time(7d)
+order by time desc
+```
+
+**Keep in step:** the SQL reads the tables `Pages`, `PlaybookParts` and `Playbooks` and their `Id`, `PageId`, `PlaybookId`,
+`OwnerId`, `Visibility` and `DeletedAt` columns. The Seq query reads the event name `PlaybookRead` and the `OthersPages`
+property in `GetPlaybookTool.cs`. `GetPlaybookToolTests` asserts the event's properties. Not run against Seq yet: the
+conductor runs it before the pull request is ready.
