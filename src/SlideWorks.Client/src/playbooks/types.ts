@@ -2,9 +2,6 @@
 // Enums are camelCase strings and dates are pre-formatted strings.
 export type PlaybookVisibility = 'private' | 'public';
 
-// The old sharing levels: the share dialog and the link page still use them until they are deleted.
-export type PlaybookSharingLevel = 'private' | 'link' | 'named';
-
 export type PlaybookTemplateReason = 'notShared' | 'archived' | 'missing';
 
 export type PlaybookTemplateView = {
@@ -106,34 +103,6 @@ export type PlaybookWrite = {
 };
 
 export type PlaybookSaveRequest = PlaybookWrite & { revision: number };
-
-export type PlaybookSharingUpdate = { level: PlaybookSharingLevel; viewers?: string[] };
-
-export type PlaybookTemplateWarning = {
-  templateId: string;
-  templateName: string;
-  // The named viewers who cannot use the template.
-  people: string[];
-  // True only when the caller owns that template.
-  canShareTemplate: boolean;
-};
-
-export type PlaybookSharingView = {
-  level: PlaybookSharingLevel;
-  viewers: string[];
-  link: string;
-  templateWarning: PlaybookTemplateWarning | null;
-};
-
-export type PlaybookPublicView = {
-  id: string;
-  name: string;
-  owner: string;
-  purpose: string;
-  inputs: { name: string; required: boolean }[];
-  templateName: string | null;
-  prompt: string;
-};
 
 // A refused playbook call as the client hands it on: field is the form field the message belongs under, if any.
 export type PlaybookFailure = {

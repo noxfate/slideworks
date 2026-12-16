@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { duplicatePlaybook, listPlaybooks, playbookFailure } from './api';
+import { NoticeBanner } from './list/NoticeBanner';
 import { AgentBanner } from './list/AgentBanner';
 import { PlaybookTable } from './list/PlaybookTable';
 import { PlaybooksEmpty } from './list/PlaybooksEmpty';
@@ -56,19 +57,12 @@ export function PlaybooksPage() {
   const view = load.kind === 'loaded' ? load.view : null;
   const needle = search.trim().toLowerCase();
   const mine = view ? view.mine.filter((row) => matches(row, needle)) : [];
-  const shared = view ? view.public.filter((row) => matches(row, needle)) : [];
-  const total = view ? view.mine.length + view.public.length : 0;
+  const other = view ? view.public.filter((row) => matches(row, needle)) : [];
 
   return (
     <section data-testid={PLAYBOOKS_TEST_IDS.page} className="grid gap-5">
       <AgentBanner />
       <header className="flex flex-wrap items-center gap-3">
-        <h1 className="text-lg font-bold tracking-tight text-ink">Playbooks</h1>
-        {view && total > 0 && (
-          <span className="rounded-full bg-panel-2 px-2 py-0.5 font-mono text-xs text-ink-muted">
-            {total}
-          </span>
-        )}
         {view && (
           <div className="ml-auto flex flex-wrap items-center gap-3">
             <input
@@ -108,19 +102,20 @@ export function PlaybooksPage() {
       )}
 
       {view && view.mine.length === 0 && needle === '' && <PlaybooksEmpty />}
-      {view && needle !== '' && mine.length + shared.length === 0 && (
+      {view && needle !== '' && mine.length + other.length === 0 && (
         <p className="text-meta text-ink-muted">No playbooks match “{search.trim()}”.</p>
       )}
-      {view && mine.length + shared.length > 0 && (
+      {view && mine.length + other.length > 0 && (
         <PlaybookTable
           groups={[
             { kind: 'mine', label: 'Yours', rows: mine },
-            { kind: 'shared', label: 'Public', rows: shared },
+            { kind: 'public', label: 'Public', rows: other },
           ]}
           duplicating={duplicating}
           onDuplicate={(row) => void duplicate(row)}
         />
       )}
+      {view?.notice && <NoticeBanner notice={view.notice} />}
     </section>
   );
 }

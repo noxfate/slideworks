@@ -5,10 +5,7 @@ import type {
   PlaybookEditorView,
   PlaybookFailure,
   PlaybookJoinedView,
-  PlaybookPublicView,
   PlaybookSaveRequest,
-  PlaybookSharingUpdate,
-  PlaybookSharingView,
   PlaybookVisibility,
   PlaybookVisibilityView,
   PlaybookWrite,
@@ -36,12 +33,6 @@ export const setPlaybookVisibility = (
 // What the agent reads: the saved playbook's parts joined, for the person asking.
 export const getJoinedPrompt = (id: string) => api.get<PlaybookJoinedView>(`${of(id)}/joined`);
 export const dismissPlaybookNotice = () => api.post<void>(`${root}/notice/dismiss`);
-export const getPlaybookSharing = (id: string) => api.get<PlaybookSharingView>(`${of(id)}/sharing`);
-export const setPlaybookSharing = (id: string, update: PlaybookSharingUpdate) =>
-  api.put<PlaybookSharingView>(`${of(id)}/sharing`, update);
-export const getPlaybookPublic = (id: string) => api.get<PlaybookPublicView>(`${of(id)}/public`);
-// "Add to my playbooks": adds a playbook shared with the caller to their own list.
-export const usePlaybook = (id: string) => api.post<void>(`${of(id)}/use`);
 
 const UNREACHABLE = "Can't reach SlideWorks.";
 const NO_REASON = "That didn't work. Try again.";

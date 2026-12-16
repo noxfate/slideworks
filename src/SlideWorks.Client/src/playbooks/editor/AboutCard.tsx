@@ -1,12 +1,7 @@
 import { PLAYBOOKS_TEST_IDS } from '../testIds';
-import type {
-  PlaybookEditorView,
-  PlaybookSharingView,
-  PlaybookTemplateView,
-  PlaybookVisibility,
-} from '../types';
+import type { PlaybookEditorView, PlaybookTemplateView, PlaybookVisibility } from '../types';
 
-export type AboutCardProps = { view: PlaybookEditorView; sharing: PlaybookSharingView | null };
+export type AboutCardProps = { view: PlaybookEditorView };
 
 const VISIBILITY: Record<PlaybookVisibility, string> = { private: 'Private', public: 'Public' };
 
@@ -16,17 +11,8 @@ const REASON = {
   missing: 'it no longer exists',
 } as const;
 
-function sharedText(view: PlaybookEditorView) {
-  return VISIBILITY[view.visibility];
-}
-
-// The owner's warning (D10) from `sharing`; failing that, whoever is reading (owner or not) is told when they cannot use the template.
-function templateLine(view: PlaybookEditorView, sharing: PlaybookSharingView | null) {
-  const warning = sharing?.templateWarning;
-  if (warning) {
-    const people = warning.people.join(', ');
-    return `${people} can't use the template ${warning.templateName}.${warning.canShareTemplate ? '' : ' Ask its owner to share it.'}`;
-  }
+// Whoever is reading (owner or not) is told when they cannot use the template.
+function templateLine(view: PlaybookEditorView) {
   const template: PlaybookTemplateView | null = view.template;
   if (template !== null && !template.usable) {
     const why = template.reason === null ? '' : `: ${REASON[template.reason]}`;
@@ -35,10 +21,10 @@ function templateLine(view: PlaybookEditorView, sharing: PlaybookSharingView | n
   return null;
 }
 
-// The side card: who made it, when, how it is shared. `sharing` is null on a new or shared playbook.
-export function AboutCard({ view, sharing }: AboutCardProps) {
+// The side card: who made it, when, and whether it is Private or Public.
+export function AboutCard({ view }: AboutCardProps) {
   const saved = view.id !== '';
-  const warning = templateLine(view, sharing);
+  const warning = templateLine(view);
   return (
     <aside data-testid={PLAYBOOKS_TEST_IDS.aboutCard} data-playbook={view.id}>
       <h2 className="text-base font-bold text-ink">About this playbook</h2>
@@ -46,8 +32,8 @@ export function AboutCard({ view, sharing }: AboutCardProps) {
         <dl className="grid grid-cols-[auto_1fr] gap-x-3 text-meta">
           <dt className="text-ink-muted">Owner</dt>
           <dd>{view.owner ?? 'You'}</dd>
-          <dt className="text-ink-muted">Shared</dt>
-          <dd>{sharedText(view)}</dd>
+          <dt className="text-ink-muted">Visibility</dt>
+          <dd>{VISIBILITY[view.visibility]}</dd>
           <dt className="text-ink-muted">Created</dt>
           <dd>{view.created}</dd>
           <dt className="text-ink-muted">Last edit</dt>
@@ -64,8 +50,7 @@ export function AboutCard({ view, sharing }: AboutCardProps) {
         </p>
       )}
       <p className="text-meta text-ink-muted">
-        Changes reach everyone it&apos;s shared with the next time they run it. There are no
-        versions.
+        Changes reach everyone who can use it the next time they run it. There are no versions.
       </p>
     </aside>
   );

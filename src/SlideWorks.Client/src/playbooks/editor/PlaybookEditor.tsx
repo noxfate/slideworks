@@ -1,9 +1,8 @@
 import { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
-import { getPlaybook, getPlaybookSharing } from '../api';
-import { PlaybookShareDialog } from '../PlaybookShareDialog';
+import { getPlaybook } from '../api';
 import { PLAYBOOKS_TEST_IDS } from '../testIds';
-import type { PlaybookEditorView, PlaybookSharingView } from '../types';
+import type { PlaybookEditorView, PlaybookVisibility } from '../types';
 import { AboutCard } from './AboutCard';
 import { EditorHeader } from './EditorHeader';
 import { PlaybookForm } from './PlaybookForm';
@@ -37,14 +36,16 @@ export function PlaybookEditor() {
   return <LoadedEditor key={id} id={id} />;
 }
 
-// Loads the playbook into `view`, and its sharing into `sharing` only when the person can edit it, then lays the parts out by
-// the state table: new → form + about; own → all parts; shared → banner + read-only form + header without the menu + about
-// without sharing. Frozen: each part is one file owned by one task.
+// Loads the playbook into `view`, then lays the parts out by the state table: new → form + about; own → all parts;
+// someone else's public one → banner + read-only form + header without the switch or menu + about. The visibility is kept
+// beside `view` so that a switch doesn't replace the view and reset the form's draft; the visibility the server answered to the
+// last switch is kept over any view a save returns. Each part is one file owned by one task.
 function LoadedEditor({ id }: { id: string }) {
   const isNew = id === 'new';
   const [view, setView] = useState<PlaybookEditorView>(EMPTY);
-  const [sharing, setSharing] = useState<PlaybookSharingView | null>(null);
-  const [shareOpen, setShareOpen] = useState(false);
+  // What the last switch answered, or null before any. It wins over the view's own visibility: a save that was already
+  // running when the switch finished returns a view with the older value, and must not bring it back.
+  const [switched, setSwitched] = useState<PlaybookVisibility | null>(null);
   const [load, setLoad] = useState<Load>(isNew ? { kind: 'loaded' } : { kind: 'loading' });
 
   useEffect(() => {
@@ -53,11 +54,8 @@ function LoadedEditor({ id }: { id: string }) {
     void (async () => {
       try {
         const loaded = await getPlaybook(id);
-        // A sharing call that fails leaves `sharing` null; the playbook that loaded still shows.
-        const shared = loaded.canEdit ? await getPlaybookSharing(id).catch(() => null) : null;
         if (!live) return;
         setView(loaded);
-        setSharing(shared);
         setLoad({ kind: 'loaded' });
       } catch {
         if (live) setLoad({ kind: 'failed' });
@@ -78,22 +76,14 @@ function LoadedEditor({ id }: { id: string }) {
     );
   }
 
+  const current = { ...view, visibility: switched ?? view.visibility };
+
   return (
     <div data-testid={PLAYBOOKS_TEST_IDS.editor}>
-      {!isNew && <EditorHeader view={view} onShare={() => setShareOpen(true)} />}
+      {!isNew && <EditorHeader view={current} onVisibilityChanged={setSwitched} />}
       {!isNew && !view.canEdit && <ReadOnlyBanner view={view} />}
       <PlaybookForm view={view} isNew={isNew} onSaved={setView} />
-      <AboutCard view={view} sharing={sharing} />
-      {view.canEdit && !isNew && (
-        <PlaybookShareDialog
-          playbookId={view.id}
-          open={shareOpen}
-          onClose={(changed) => {
-            setShareOpen(false);
-            if (changed !== null) setSharing(changed);
-          }}
-        />
-      )}
+      <AboutCard view={current} />
     </div>
   );
 }
