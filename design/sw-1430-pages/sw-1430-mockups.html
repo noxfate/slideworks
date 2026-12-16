@@ -1,0 +1,1521 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SW-1430 mockups: Pages</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* =====================================================================
+   Review-page chrome: same light ledger as the SW-1 and SW-2 mockups
+   ===================================================================== */
+:root {
+  --bg: #f4f5f7; --surface: #ffffff; --surface-2: #f0f2f5; --line: #e2e5ea; --line-2: #d3d8e0;
+  --text: #1b2230; --muted: #5b6474; --faint: #8a93a3;
+  --accent: #2f5bea; --accent-soft: #e6ecfd; --accent-dark: #1e3a8a;
+  --ok: #18794e; --ok-soft: #e3f4ea; --warn: #b4580b; --warn-soft: #fdf0e1; --bad: #c0362c; --bad-soft: #fbe7e5;
+  --later: #7a5af8; --later-soft: #efeafe;
+  --mono: "IBM Plex Mono", ui-monospace, monospace;
+  --ui: "Inter", system-ui, sans-serif;
+  --raise: 0 1px 2px rgb(16 24 40 / .06), 0 6px 18px -8px rgb(16 24 40 / .16);
+}
+*, *::before, *::after { box-sizing: border-box; }
+html { background: var(--bg); }
+body { margin: 0; font: 400 14px/1.5 var(--ui); color: var(--text); background: var(--bg); -webkit-font-smoothing: antialiased; }
+main { max-width: 1240px; margin: 0 auto; padding: 32px 20px 80px; }
+h1, h2, h3, h4, p { margin: 0; }
+code, .mono { font-family: var(--mono); font-size: 12.5px; }
+a { color: var(--accent); }
+p, li, td, th, h1, h2, h3, h4 { overflow-wrap: anywhere; }
+
+.page-head { display: grid; gap: 10px; margin-bottom: 26px; }
+.eyebrow { font: 600 11px/1 var(--ui); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.page-head h1 { font: 700 28px/1.2 var(--ui); letter-spacing: -.01em; }
+.page-head p { color: var(--muted); max-width: 880px; font-size: 15px; }
+
+.toc { position: sticky; top: 0; z-index: 20; display: flex; gap: 4px; flex-wrap: wrap; padding: 8px 0; margin-bottom: 18px; background: color-mix(in srgb, var(--bg) 92%, transparent); backdrop-filter: blur(6px); border-bottom: 1px solid var(--line); }
+.toc a { text-decoration: none; color: var(--muted); font-weight: 500; font-size: 13px; padding: 5px 10px; border-radius: 6px; }
+.toc a:hover { background: var(--surface); color: var(--text); }
+
+section.block { margin: 46px 0 0; scroll-margin-top: 60px; }
+.sec-head { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-bottom: 6px; }
+.sec-head .n { font: 500 12px/1 var(--mono); color: var(--faint); }
+.sec-head h2 { font: 650 19px/1.3 var(--ui); font-weight: 650; }
+.sec-sub { margin: 0 0 16px; color: var(--muted); max-width: 920px; }
+h3.sub-h { font: 600 14px/1.3 var(--ui); margin: 26px 0 10px; }
+
+.pill { display: inline-flex; align-items: center; gap: 6px; padding: 2px 8px; border-radius: 999px; font: 500 12px/18px var(--ui); white-space: nowrap; }
+.pill.ok { background: var(--ok-soft); color: var(--ok); }
+.pill.warn { background: var(--warn-soft); color: var(--warn); }
+.pill.bad { background: var(--bad-soft); color: var(--bad); }
+.pill.acc { background: var(--accent-soft); color: var(--accent-dark); }
+.pill.grey { background: var(--surface-2); color: var(--muted); }
+.pill.later { background: var(--later-soft); color: var(--later); }
+
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; }
+.pad { padding: 16px 18px; }
+.grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.grid4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+@media (max-width: 980px) { .grid3, .grid4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 700px) { .grid2, .grid3, .grid4 { grid-template-columns: minmax(0, 1fr); } }
+.grid2 > *, .grid3 > *, .grid4 > * { min-width: 0; }
+.note { color: var(--muted); font-size: 12.5px; }
+.card h3 { font: 600 13.5px/1.3 var(--ui); margin-bottom: 8px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+ul.plain { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; }
+ul.plain li { position: relative; padding-left: 20px; }
+ul.plain li::before { content: ""; position: absolute; left: 2px; top: 7px; width: 8px; height: 8px; border-radius: 2px; background: var(--accent); }
+ul.plain.later li::before { background: var(--later); opacity: .6; }
+ul.plain.grey li::before { background: var(--faint); }
+ul.plain.yes li::before, ul.plain.no li::before { background: none; top: 0; left: 0; width: auto; height: auto; font-weight: 700; }
+ul.plain.yes li::before { content: "✓"; color: var(--ok); }
+ul.plain.no li::before { content: "✗"; color: var(--bad); }
+
+.diagram { padding: 18px; overflow-x: auto; }
+.diagram svg { width: 100%; min-width: 760px; height: auto; display: block; }
+.diagram text { font-family: var(--ui); }
+
+table.ledger { width: 100%; border-collapse: collapse; background: #fff; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; font-size: 13px; }
+.ledger th { text-align: left; font: 600 11px/1.2 var(--ui); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); background: var(--surface-2); padding: 9px 12px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.ledger td { padding: 8px 12px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+.ledger tr:last-child td { border-bottom: 0; }
+.ledger td.t { font-weight: 600; }
+.ledger td.t small, .ledger td small { display: block; font: 400 12px/1.35 var(--ui); color: var(--faint); }
+.ledger td code { color: var(--accent-dark); }
+.ledger tr.group td { background: #fafbfc; font: 600 11px/1.2 var(--ui); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); padding: 7px 12px; }
+.ledger.top td { vertical-align: top; }
+.table-wrap { overflow-x: auto; }
+
+/* app shell */
+.browser { border-radius: 12px; overflow: hidden; border: 1px solid var(--line-2); background: var(--surface); box-shadow: var(--raise); }
+.browser-bar { display: flex; align-items: center; gap: 10px; padding: 9px 12px; background: #e9ecf1; border-bottom: 1px solid var(--line-2); }
+.browser-bar .dots { display: flex; gap: 6px; }
+.browser-bar .dots i { width: 10px; height: 10px; border-radius: 50%; background: #c9ced7; display: block; }
+.browser-bar .url { flex: 1; min-width: 0; background: #fff; border-radius: 6px; padding: 4px 10px; font: 400 12px/1.4 var(--mono); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.browser-bar .url b { color: var(--text); font-weight: 500; }
+.app { background: #f6f7f9; font-size: 13px; position: relative; }
+.app-top { display: flex; align-items: center; gap: 14px; padding: 10px 18px; background: #fff; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+.logo { display: flex; align-items: center; gap: 8px; font: 700 14px/1 var(--ui); letter-spacing: -.01em; }
+.logo svg { width: 22px; height: 22px; }
+.app-top nav { display: flex; gap: 2px; }
+.app-top nav a { text-decoration: none; color: var(--muted); padding: 5px 10px; border-radius: 6px; font-weight: 500; }
+.app-top nav a.on { background: var(--surface-2); color: var(--text); }
+.sp { flex: 1; }
+.avatar { width: 26px; height: 26px; border-radius: 50%; background: #dfe6f7; color: var(--accent-dark); display: grid; place-items: center; font: 600 11px/1 var(--ui); flex: none; }
+.btn { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 6px; border: 1px solid var(--line-2); background: #fff; color: var(--text); font: 500 13px/1.2 var(--ui); cursor: pointer; white-space: nowrap; }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.btn.ghost { border-color: transparent; background: transparent; color: var(--muted); }
+.btn.sm { padding: 3px 9px; font-size: 12px; }
+.btn:disabled { opacity: .45; cursor: default; }
+.app-body { padding: 18px; }
+.app-h { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
+.app-h h3 { font: 650 18px/1.2 var(--ui); font-weight: 650; }
+.scrim { padding: 28px 18px; background: rgb(15 20 32 / .42); }
+.dlg { max-width: 760px; margin: 0 auto; background: #fff; border-radius: 12px; box-shadow: 0 20px 60px rgb(0 0 0 / .3); }
+.dlg.wide { max-width: 1040px; }
+.dlg-h { padding: 16px 20px 12px; border-bottom: 1px solid var(--line); display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.dlg-h h3 { font: 650 17px/1.2 var(--ui); font-weight: 650; }
+.dlg-b { padding: 18px 20px; display: grid; gap: 14px; }
+.dlg-f { padding: 12px 20px; border-top: 1px solid var(--line); display: flex; gap: 8px; justify-content: flex-end; align-items: center; flex-wrap: wrap; }
+.dlg-f .note { margin-right: auto; }
+.lbl { font: 600 11px/1 var(--ui); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); display: block; margin-bottom: 6px; }
+.inp, select.inp { width: 100%; min-width: 0; padding: 7px 10px; border: 1px solid var(--line-2); border-radius: 7px; font: 400 13px/1.3 var(--ui); background: #fff; color: var(--text); }
+.pick { display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; cursor: pointer; background: #fff; }
+.pick:has(input:checked) { border-color: var(--accent); background: #f6f8ff; box-shadow: 0 0 0 1px var(--accent); }
+.pick input { margin: 3px 0 0; accent-color: var(--accent); }
+.pick b { font-weight: 600; }
+.pick span { display: block; color: var(--muted); font-size: 12.5px; }
+.banner { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; padding: 9px 12px; border-radius: 8px; font-size: 13px; }
+.banner.warn { background: var(--warn-soft); color: #7a3d06; }
+.banner.bad { background: var(--bad-soft); color: #8a251e; }
+.banner.ok { background: var(--ok-soft); color: #0f5a39; }
+.banner.info { background: var(--accent-soft); color: var(--accent-dark); }
+
+/* =====================================================================
+   Mini slides: every size in cqw, so a slide scales with its box.
+   1920 px wide canvas, so 1 px = 0.0521cqw. Colours come from --t-* on
+   the nearest .look ancestor.
+   ===================================================================== */
+.look {
+  --t-paper: #F6FAF9; --t-card: #ffffff; --t-ink: #0F1F1E; --t-muted: #51625F; --t-grid: #DCE7E4;
+  --t-acc: #0F766E; --t-acc-soft: #D9F2EE; --t-on-acc: #ffffff;
+  --t-night: #0B1F1E; --t-night-ink: #F2FBF9; --t-glow: #14B8A6;
+  --t-dd: #C2410C; --t-good: #15803D; --t-bad: #B91C1C;
+  --t-acc2: #0EA5E9; --t-stage: #020617; --t-d1: #14B8A6; --t-d2: #0EA5E9; --t-d3: #6366F1; --t-d4: #F59E0B;
+  --t-head: "Sora", "Inter", sans-serif; --t-body: "Inter", sans-serif; --t-headw: 700; --t-track: -.02em; --t-radius: 8;
+}
+.look.cobalt {
+  --t-paper: #F7F8FB; --t-ink: #0F172A; --t-muted: #475569; --t-grid: #E2E8F0; --t-acc: #2F5BEA; --t-acc-soft: #E6ECFD;
+  --t-night: #0B1020; --t-night-ink: #F4F6FF; --t-glow: #4F6BFF; --t-dd: #C2410C; --t-acc2: #2F5BEA;
+  --t-head: "Plus Jakarta Sans", "Inter", sans-serif; --t-headw: 800; --t-track: -.025em; --t-radius: 16;
+}
+.sl { position: relative; container-type: inline-size; width: 100%; aspect-ratio: 16 / 9; overflow: hidden; border-radius: 6px; border: 1px solid var(--line); background: var(--t-paper); color: var(--t-ink); font-family: var(--t-body); }
+.sl * { margin: 0; }
+.sl.dark { background: radial-gradient(60cqw 38cqw at 88% 112%, color-mix(in srgb, var(--t-glow) 42%, transparent), transparent 62%), var(--t-night); color: var(--t-night-ink); border-color: transparent; }
+.sl .art { position: absolute; inset: auto 0 0 0; width: 100%; height: 62%; opacity: .55; }
+.sl .art.grid { inset: 0; height: 100%; opacity: .16; background-image: linear-gradient(var(--t-glow) 1px, transparent 1px), linear-gradient(90deg, var(--t-glow) 1px, transparent 1px); background-size: 5cqw 5cqw; }
+.sl .art.img { inset: 0; height: 100%; opacity: .5; background: conic-gradient(from 210deg at 78% 60%, transparent 0 40%, color-mix(in srgb, var(--t-glow) 70%, transparent) 55%, transparent 70%), radial-gradient(30cqw 30cqw at 80% 30%, color-mix(in srgb, var(--t-d3) 60%, transparent), transparent 70%); }
+.sl .in { position: absolute; inset: 0; padding: 7.8cqw 6.25cqw 6.25cqw; display: flex; flex-direction: column; }
+.sl .dots { display: flex; gap: .5cqw; margin-bottom: 1.6cqw; }
+.sl .dots i { width: .9cqw; height: .9cqw; border-radius: 50%; background: var(--t-glow); display: block; }
+.sl .dots i:nth-child(1) { background: var(--t-d1); } .sl .dots i:nth-child(2) { background: var(--t-d2); }
+.sl .dots i:nth-child(3) { background: var(--t-d3); } .sl .dots i:nth-child(4) { background: var(--t-d4); }
+.sl .kick { font: 700 .95cqw/1 var(--t-body); letter-spacing: .16em; text-transform: uppercase; color: var(--t-acc); margin-bottom: 1.1cqw; }
+.sl.dark .kick { color: var(--t-glow); }
+.sl .ttl { font: 7.6cqw/1.02 var(--t-head); font-weight: var(--t-headw); letter-spacing: var(--t-track); margin-top: auto; }
+.sl .sub { font: 600 1.9cqw/1.25 var(--t-head); margin-top: 1.4cqw; max-width: 60cqw; }
+.sl .tag { font: italic 400 1.25cqw/1.3 var(--t-body); color: var(--t-glow); margin-top: 1cqw; }
+.sl .by { font: 500 1cqw/1 var(--t-body); margin-top: 2.4cqw; opacity: .85; margin-bottom: auto; }
+.sl .num { font: 9cqw/1 var(--t-head); font-weight: var(--t-headw); color: var(--t-glow); letter-spacing: var(--t-track); margin-top: auto; }
+.sl .dtl { font: 4.6cqw/1.1 var(--t-head); font-weight: var(--t-headw); letter-spacing: var(--t-track); margin-top: 1cqw; }
+.sl .dsub { font: 400 1.5cqw/1.3 var(--t-body); opacity: .8; margin-top: .9cqw; margin-bottom: auto; }
+.sl .trk { position: absolute; left: 6.25cqw; right: 6.25cqw; top: 2.6cqw; display: grid; grid-template-columns: repeat(4, 1fr); gap: 1cqw; font: 600 .75cqw/1 var(--t-body); letter-spacing: .1em; text-transform: uppercase; color: var(--t-muted); }
+.sl .trk span { border-top: .16cqw solid var(--t-grid); padding-top: .7cqw; }
+.sl .trk span.on { border-color: var(--t-acc); color: var(--t-ink); }
+.sl .trk span.past { border-color: var(--t-acc-soft); }
+.sl .hl { font: 3.3cqw/1.12 var(--t-head); font-weight: var(--t-headw); letter-spacing: var(--t-track); }
+.sl .hl em { font-style: normal; color: var(--t-acc); }
+.sl .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 2cqw; margin-top: 2.4cqw; }
+.sl .col { display: grid; gap: .8cqw; align-content: start; }
+.sl .ch { font: 700 .8cqw/1 var(--t-body); letter-spacing: .12em; text-transform: uppercase; color: var(--t-acc); }
+.sl .ch.good { color: var(--t-good); } .sl .ch.bad { color: var(--t-bad); }
+.sl .bx { background: var(--t-card); border: .06cqw solid var(--t-grid); border-left: .26cqw solid var(--t-acc); border-radius: calc(var(--t-radius) * .0521cqw); padding: .9cqw 1.1cqw; font: 400 1.15cqw/1.3 var(--t-body); box-shadow: 0 .1cqw .3cqw rgb(15 23 42 / .06); }
+.sl .bx b { color: var(--t-acc); font-weight: 600; }
+.sl .bx.good { border-left-color: var(--t-good); } .sl .bx.bad { border-left-color: var(--t-bad); }
+.sl .call { background: var(--t-acc); color: var(--t-on-acc); border-radius: calc(var(--t-radius) * .0521cqw); padding: 1cqw 1.2cqw; font: 600 1.2cqw/1.3 var(--t-body); }
+.sl .ft { position: absolute; left: 6.25cqw; right: 6.25cqw; bottom: 2.2cqw; display: flex; align-items: center; gap: 1cqw; font: 400 .85cqw/1 var(--t-body); color: var(--t-muted); }
+.sl.dark .ft { color: color-mix(in srgb, var(--t-night-ink) 70%, transparent); }
+.sl .ft .lg { margin-left: auto; height: 1.7cqw; display: flex; align-items: center; gap: .5cqw; font: 700 1.15cqw/1 var(--t-head); letter-spacing: -.01em; color: var(--t-ink); }
+.sl.dark .ft .lg { color: var(--t-night-ink); }
+.sl .ft .lg svg { height: 1.7cqw; width: 1.7cqw; }
+.sl .ft .lg.none { display: none; }
+.sl .prog { position: absolute; left: 0; bottom: 0; height: .3cqw; width: 42%; background: linear-gradient(90deg, var(--t-acc), var(--t-acc2)); }
+.sl .tb { position: absolute; inset: 0 0 auto 0; height: .42cqw; background: var(--t-acc); }
+.look.cobalt .tb, .look.notb .tb { display: none; }
+.sl.dark .hl em { color: var(--t-glow); }
+.sl.dark .rung { background: color-mix(in srgb, var(--t-night-ink) 7%, transparent); border-color: color-mix(in srgb, var(--t-night-ink) 16%, transparent); border-top-color: var(--t-glow); color: var(--t-night-ink); }
+.sl.dark .rung i { color: var(--t-glow); }
+.sl.dark .rung:nth-child(4) { background: var(--t-acc); border-color: var(--t-acc); }
+.sl .rung.later { opacity: .22; }
+/* custom layout: bars driven by numbers */
+.sl .bars { display: grid; gap: 2.4cqw; margin-top: 3.4cqw; }
+.sl .bar { display: grid; grid-template-columns: 15cqw 1fr; gap: 1.6cqw; align-items: center; }
+.sl .bar b { font: 1.5cqw/1.15 var(--t-head); font-weight: var(--t-headw); }
+.sl .bar small { display: block; font: 400 .95cqw/1.3 var(--t-body); color: var(--t-muted); margin-top: .3cqw; }
+.sl .track { position: relative; height: 4.4cqw; border-radius: calc(var(--t-radius) * .0521cqw); background: var(--t-acc-soft); }
+.sl .fill { position: absolute; inset: 0 auto 0 0; width: calc(var(--v) * 1%); border-radius: inherit; background: var(--t-acc); display: flex; align-items: center; justify-content: flex-end; padding-right: 1cqw; color: var(--t-on-acc); font: 700 1.3cqw/1 var(--t-body); }
+.sl .bar.is-alert .fill { background: var(--t-bad); }
+.sl .ghost { position: absolute; inset: 0 auto 0 0; width: calc(var(--g) * 1%); border-radius: inherit; border: .14cqw dashed var(--t-acc2); }
+.sl .stagebox { margin-top: auto; margin-bottom: 3.6cqw; background: var(--t-stage); color: #fff; border-radius: calc(var(--t-radius) * .0521cqw); padding: 1cqw 1.3cqw; font: 600 1.15cqw/1.3 var(--t-body); justify-self: start; align-self: flex-start; }
+.sl .ddpill { position: absolute; right: 6.25cqw; top: 5.6cqw; background: var(--t-dd); color: #fff; font: 700 .75cqw/1 var(--t-body); letter-spacing: .1em; text-transform: uppercase; padding: .5cqw .9cqw; border-radius: 99cqw; }
+/* custom layout: stage ladder */
+.sl .ladder { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.2cqw; align-items: end; margin-top: 2.6cqw; flex: 1; padding-bottom: 3.4cqw; }
+.sl .rung { background: var(--t-card); border: .06cqw solid var(--t-grid); border-top: .4cqw solid var(--t-acc); border-radius: calc(var(--t-radius) * .0521cqw); padding: 1cqw 1.1cqw; display: grid; gap: .5cqw; align-content: start; }
+.sl .rung:nth-child(1) { height: 40%; } .sl .rung:nth-child(2) { height: 58%; } .sl .rung:nth-child(3) { height: 78%; } .sl .rung:nth-child(4) { height: 100%; background: var(--t-acc); color: var(--t-on-acc); border-color: var(--t-acc); }
+.sl .rung i { font: normal 700 .75cqw/1 var(--t-body); letter-spacing: .12em; text-transform: uppercase; color: var(--t-acc); }
+.sl .rung:nth-child(4) i { color: var(--t-on-acc); opacity: .8; }
+.sl .rung b { font: 1.5cqw/1.15 var(--t-head); font-weight: var(--t-headw); }
+.sl .rung span { font: 400 1cqw/1.3 var(--t-body); opacity: .85; overflow: hidden; }
+.sl .over { position: absolute; inset: 7.8cqw 6.25cqw 6.25cqw; border: .12cqw dashed #e11d48; pointer-events: none; }
+.cap { display: block; padding: 8px 2px 0; font-size: 12.5px; line-height: 1.55; color: var(--muted); }
+.cap code.layout { font-weight: 500; color: var(--accent-dark); background: var(--accent-soft); padding: 1px 7px; border-radius: 5px; margin-right: 4px; }
+.thumb { width: 92px; flex: none; }
+.thumb .sl { border-radius: 4px; }
+
+/* scope */
+.scope { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+@media (max-width: 900px) { .scope { grid-template-columns: minmax(0, 1fr); } }
+
+/* templates page */
+.tname { display: flex; gap: 12px; align-items: center; min-width: 0; }
+.tname b { font-weight: 600; display: block; }
+.tname code { color: var(--accent-dark); }
+
+/* editor */
+.ed { display: grid; grid-template-columns: 170px minmax(0, 1fr) minmax(0, 1.05fr); gap: 16px; align-items: start; }
+@media (max-width: 1080px) { .ed { grid-template-columns: minmax(0, 1fr); } }
+.ed > * { min-width: 0; }
+.ed-nav { display: grid; gap: 2px; }
+@media (max-width: 1080px) { .ed-nav { display: flex; flex-wrap: wrap; } }
+.ed-nav button { display: flex; align-items: center; gap: 8px; text-align: left; padding: 7px 10px; border: 0; background: transparent; border-radius: 7px; font: 500 13px/1.2 var(--ui); color: var(--muted); cursor: pointer; }
+.ed-nav button[aria-selected="true"] { background: #fff; color: var(--text); box-shadow: inset 0 0 0 1px var(--line); }
+.ed-nav .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); flex: none; }
+.ed-nav .dot.warn { background: #e08a1e; } .ed-nav .dot.bad { background: var(--bad); }
+.ed-panel { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 16px; display: grid; gap: 16px; }
+.ed-panel[hidden] { display: none; }
+.ed-panel h4 { font: 650 15px/1.2 var(--ui); font-weight: 650; }
+.fld { display: grid; gap: 4px; }
+.fld .hint { font-size: 12px; color: var(--muted); }
+.row2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: start; }
+.chk { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; cursor: pointer; }
+.chk input { margin: 3px 0 0; accent-color: var(--accent); }
+.tags { display: flex; flex-wrap: wrap; gap: 6px; }
+.tags label { display: inline-flex; gap: 6px; align-items: center; padding: 3px 9px; border: 1px solid var(--line); border-radius: 999px; font: 400 12px/1.5 var(--mono); cursor: pointer; background: #fff; }
+.tags label:has(input:checked) { background: var(--accent-soft); border-color: #c5d2fb; color: var(--accent-dark); }
+.tags input { display: none; }
+.files { display: grid; gap: 6px; }
+.file { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 10px; align-items: center; padding: 7px 10px; border: 1px solid var(--line); border-radius: 8px; font-size: 12.5px; }
+.file code { color: var(--text); }
+.file small { color: var(--muted); display: block; }
+.drop { border: 1.5px dashed var(--line-2); border-radius: 8px; padding: 12px; text-align: center; color: var(--muted); font-size: 12.5px; background: #fafbfc; }
+.sw { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 5px 0; border-bottom: 1px solid var(--line); font-size: 13px; }
+.sw:last-child { border-bottom: 0; }
+.sw input[type=color] { width: 34px; height: 26px; padding: 0; border: 1px solid var(--line-2); border-radius: 6px; background: #fff; cursor: pointer; }
+.sw small { color: var(--muted); display: block; font-size: 12px; }
+.sw code { color: var(--muted); }
+.sw input.nm { width: 100%; padding: 4px 8px; border: 1px solid var(--line-2); border-radius: 6px; font: 400 13px/1.3 var(--ui); }
+.logos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.logobox { border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.logobox .stage { height: 64px; display: grid; place-items: center; font: 700 17px/1 "Sora", sans-serif; letter-spacing: -.01em; }
+.logobox .stage span { display: inline-flex; gap: 7px; align-items: center; }
+.logobox .stage svg { width: 22px; height: 22px; }
+.logobox .meta { padding: 6px 10px; border-top: 1px solid var(--line); font-size: 12px; color: var(--muted); display: flex; gap: 8px; align-items: center; }
+.seg { display: inline-flex; border: 1px solid var(--line-2); border-radius: 7px; overflow: hidden; flex-wrap: wrap; }
+.seg label { padding: 5px 11px; font: 500 12.5px/1.3 var(--ui); cursor: pointer; border-right: 1px solid var(--line-2); background: #fff; color: var(--muted); }
+.seg label:last-child { border-right: 0; }
+.seg label:has(input:checked) { background: var(--accent-soft); color: var(--accent-dark); }
+.seg input { position: absolute; opacity: 0; pointer-events: none; }
+.prev { display: grid; gap: 10px; position: sticky; top: 56px; }
+@media (max-width: 1080px) { .prev { position: static; } }
+.prev .two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.checks { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; display: grid; gap: 2px; }
+.checks h4 { font: 600 13px/1.3 var(--ui); margin-bottom: 4px; display: flex; gap: 8px; align-items: center; }
+.ck { display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; gap: 8px; padding: 5px 0; border-bottom: 1px solid var(--line); font-size: 12.5px; align-items: baseline; }
+.ck:last-of-type { border-bottom: 0; }
+.ck i { font-style: normal; font-weight: 700; }
+.ck.ok i { color: var(--ok); } .ck.warn i { color: #c26a0a; } .ck.bad i { color: var(--bad); }
+.ck small { color: var(--muted); }
+.ck a { font-size: 12px; }
+
+/* states */
+.st { padding: 14px; display: grid; gap: 10px; align-content: start; }
+.st h3 { margin: 0; }
+.st p { font-size: 12.5px; color: var(--muted); }
+.st .ui { border: 1px solid var(--line); border-radius: 8px; padding: 10px; background: #fafbfc; display: grid; gap: 8px; font-size: 12.5px; }
+.err { color: var(--bad); font-size: 12.5px; }
+.pair { display: inline-grid; place-items: center; min-width: 54px; padding: 4px 8px; border-radius: 6px; font: 600 12px/1.2 var(--ui); }
+
+/* code */
+.mcp { background: #0f1420; color: #cbd5e1; border-radius: 10px; padding: 16px 18px; font: 400 12.5px/1.6 var(--mono); overflow-x: auto; white-space: pre; }
+.mcp .u { color: #fbbf24; } .mcp .c { color: #8ea5ff; } .mcp .r { color: #86efac; } .mcp .m { color: #64748b; } .mcp .x { color: #fca5a5; }
+
+/* custom layout editor */
+.cl { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 16px; align-items: start; }
+@media (max-width: 980px) { .cl { grid-template-columns: minmax(0, 1fr); } }
+.cl > * { min-width: 0; }
+.cl > div > div, .grid2 > div > div { min-width: 0; }
+
+/* plan */
+.waves { display: grid; gap: 10px; }
+.wave { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 14px; padding: 12px 14px; }
+@media (max-width: 700px) { .wave { grid-template-columns: minmax(0, 1fr); } }
+.wave .w { font: 600 12px/1.3 var(--mono); color: var(--accent-dark); }
+.wave .w small { display: block; color: var(--faint); font-weight: 400; margin-top: 4px; }
+.lanes { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 8px; }
+.lane { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; font-size: 12.5px; background: #fafbfc; }
+.lane b { display: block; font-weight: 600; font-size: 13px; }
+.lane span { color: var(--muted); }
+
+/* questions */
+.qs { display: grid; gap: 14px; }
+.q { padding: 16px 18px; }
+.q h3 { font: 600 15px/1.35 var(--ui); margin-bottom: 4px; }
+.q .why { color: var(--muted); margin: 0 0 10px; }
+.q .choices { display: grid; gap: 6px; }
+.q label.choice { display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 10px; padding: 9px 12px; border: 1px solid var(--line); border-radius: 8px; cursor: pointer; }
+.q label.choice:has(input:checked) { border-color: var(--accent); background: #f6f8ff; }
+.q label.choice input { margin: 3px 0 0; accent-color: var(--accent); }
+.q label.choice b { font-weight: 600; }
+.q label.choice span:not(.rec) { display: block; color: var(--muted); font-size: 12.5px; }
+.q .rec { display: inline-block; font: 600 10.5px/1 var(--ui); letter-spacing: .06em; text-transform: uppercase; color: var(--ok); background: var(--ok-soft); padding: 3px 6px; border-radius: 4px; margin-left: 6px; vertical-align: 1px; }
+.q textarea { width: 100%; margin-top: 8px; min-height: 52px; padding: 8px 10px; border: 1px solid var(--line-2); border-radius: 7px; font: 400 13px/1.4 var(--ui); resize: vertical; }
+.q .qfoot { display: flex; align-items: center; gap: 10px; margin-top: 10px; flex-wrap: wrap; }
+.q .state { font-size: 12.5px; color: var(--faint); }
+.q .state.queued { color: var(--ok); font-weight: 600; }
+.copyall { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 14px; }
+.copyall textarea { width: 100%; }
+/* =====================================================================
+   SW-1405 Playbooks: additions on top of the SW-50 review-page CSS
+   ===================================================================== */
+.app-top nav a.new { position: relative; }
+.app-top nav a.new::after { content: "new"; position: absolute; top: -6px; right: -10px; font: 600 9px/1 var(--ui); letter-spacing: .04em; color: var(--later); background: var(--later-soft); padding: 2px 4px; border-radius: 4px; }
+.search { width: 220px; padding: 6px 10px; border: 1px solid var(--line-2); border-radius: 7px; font: 400 13px/1.3 var(--ui); color: var(--faint); background: #fff; }
+.cnt { display: inline-grid; place-items: center; min-width: 22px; height: 20px; padding: 0 6px; border-radius: 6px; background: var(--surface-2); color: var(--muted); font: 600 11.5px/1 var(--ui); }
+.agentbar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; padding: 9px 12px; margin-bottom: 16px; border-radius: 8px; border: 1px solid #c5d2fb; background: var(--accent-soft); color: var(--accent-dark); font-size: 13px; }
+.agentbar code { background: #fff; color: var(--text); padding: 3px 8px; border-radius: 6px; border: 1px solid #d5ddf8; }
+.ledger td.acts { text-align: right; white-space: nowrap; }
+.ledger td.acts a { margin-left: 12px; text-decoration: none; font-weight: 500; color: var(--accent-dark); cursor: pointer; }
+.ledger td.purpose { color: var(--muted); max-width: 300px; }
+.ledger td.num { font-family: var(--mono); color: var(--muted); white-space: nowrap; font-size: 12px; }
+.ledger td .by { font-size: 12px; color: var(--muted); font-weight: 400; display: block; }
+.tpl { display: inline-flex; gap: 6px; align-items: center; }
+.tpl i { width: 12px; height: 9px; border-radius: 2px; background: var(--t, var(--accent)); display: inline-block; }
+.dash { color: var(--faint); }
+
+/* editor */
+.pe-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
+.pe-head h3 { font: 650 18px/1.2 var(--ui); font-weight: 650; }
+.pe-head .saved { color: var(--muted); font-size: 12.5px; }
+.pe-head .saved.dirty { color: var(--warn); font-weight: 500; }
+.pe { display: grid; grid-template-columns: minmax(0, 1fr) 290px; gap: 16px; align-items: start; }
+@media (max-width: 1000px) { .pe { grid-template-columns: minmax(0, 1fr); } }
+.pe > * { min-width: 0; }
+.pe-form { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; display: grid; gap: 16px; }
+.pe-form h4 { font: 650 14.5px/1.2 var(--ui); font-weight: 650; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.pe-form h4 .note { font-weight: 400; }
+.fl { display: grid; gap: 5px; }
+.fl > span.l { font: 600 12.5px/1.2 var(--ui); color: var(--text); }
+.fl .hint { font-size: 12px; color: var(--muted); }
+.fl .hint.err { color: var(--bad); }
+.row3 { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 12px; align-items: start; }
+.mdbox { border: 1px solid var(--line-2); border-radius: 8px; overflow: hidden; }
+.mdbar { display: flex; gap: 2px; align-items: center; padding: 4px 6px; background: #fafbfc; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+.mdbar button { border: 0; background: transparent; padding: 3px 7px; border-radius: 5px; font: 600 12px/1.2 var(--mono); color: var(--muted); cursor: pointer; }
+.mdbar button:hover { background: var(--surface-2); color: var(--text); }
+.mdbar .sp { flex: 1; }
+.mdbar .cc { font: 400 11.5px/1 var(--mono); color: var(--faint); padding-right: 4px; }
+textarea.md { display: block; width: 100%; min-height: 560px; border: 0; padding: 12px 14px; font: 400 12.5px/1.6 var(--mono); color: var(--text); resize: vertical; outline: none; tab-size: 2; }
+.intab { width: 100%; border-collapse: collapse; font-size: 13px; }
+.intab th { text-align: left; font: 600 11px/1.2 var(--ui); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); padding: 0 6px 6px; }
+.intab td { padding: 3px 6px; vertical-align: top; }
+.intab td.c { text-align: center; padding-top: 9px; }
+.intab input[type=text] { width: 100%; padding: 6px 8px; border: 1px solid var(--line-2); border-radius: 6px; font: 400 13px/1.3 var(--ui); }
+.intab input.nm { font-family: var(--mono); font-size: 12.5px; }
+.intab input.bad { border-color: var(--bad); background: var(--bad-soft); }
+.intab input[type=checkbox] { accent-color: var(--accent); width: 15px; height: 15px; }
+.intab .x { border: 0; background: transparent; color: var(--faint); cursor: pointer; font-size: 16px; line-height: 1; padding: 6px 4px; }
+.intab .x:hover { color: var(--bad); }
+.pe-side { display: grid; gap: 12px; position: sticky; top: 56px; }
+@media (max-width: 1000px) { .pe-side { position: static; } }
+.side-card { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; display: grid; gap: 8px; font-size: 12.5px; }
+.side-card h5 { margin: 0; font: 600 13px/1.3 var(--ui); }
+.side-card ol { margin: 0; padding-left: 18px; display: grid; gap: 5px; color: var(--muted); }
+.side-card ol b { color: var(--text); font-weight: 600; }
+.side-card .kv { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 10px; color: var(--muted); }
+.side-card .kv b { color: var(--text); font-weight: 500; }
+.danger { color: var(--bad) !important; }
+
+/* copy-prompt dialog */
+.cp-out { background: #0f1420; color: #e2e8f0; border-radius: 8px; padding: 12px 14px; font: 400 12.5px/1.6 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+.cp-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 12px; }
+.cp-grid .fl > span.l small { font-weight: 400; color: var(--faint); margin-left: 4px; }
+
+/* states */
+.statecards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+@media (max-width: 1000px) { .statecards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 700px) { .statecards { grid-template-columns: minmax(0, 1fr); } }
+.statecards > * { min-width: 0; }
+.empty { text-align: center; padding: 22px 12px; display: grid; gap: 8px; justify-items: center; }
+.empty b { font-size: 14px; }
+.empty .note { max-width: 300px; }
+.mini-dlg { background: #fff; border: 1px solid var(--line-2); border-radius: 10px; box-shadow: var(--raise); overflow: hidden; }
+.mini-dlg .h { padding: 10px 12px 8px; font: 650 14px/1.3 var(--ui); font-weight: 650; }
+.mini-dlg .b { padding: 0 12px 10px; font-size: 12.5px; color: var(--muted); display: grid; gap: 6px; }
+.mini-dlg .f { padding: 8px 12px; border-top: 1px solid var(--line); display: flex; gap: 8px; justify-content: flex-end; background: #fafbfc; }
+
+/* agent run */
+.run { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+@media (max-width: 1000px) { .run { grid-template-columns: minmax(0, 1fr); } }
+.run > * { min-width: 0; }
+.term { background: #0f1420; color: #cbd5e1; border-radius: 10px; padding: 14px 16px; font: 400 12.5px/1.6 var(--mono); display: grid; gap: 7px; }
+.term .you { color: #f8fafc; }
+.term .you::before { content: "> "; color: #fbbf24; }
+.term .tool { color: #94a3b8; padding-left: 14px; position: relative; }
+.term .tool::before { content: "●"; position: absolute; left: 0; color: #4ade80; font-size: 10px; top: 1px; }
+.term .tool.other::before { color: #8ea5ff; }
+.term .tool b { color: #e2e8f0; font-weight: 500; }
+.term .tool small { display: block; color: #64748b; font-size: 12px; }
+.term .say { color: #e2e8f0; border-left: 2px solid #334155; padding-left: 10px; }
+.term .say a { color: #8ea5ff; }
+.term .gap { color: #475569; font-style: italic; }
+.legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; color: var(--muted); margin-top: 8px; }
+.legend i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; vertical-align: 1px; }
+
+/* code block for MCP */
+.mcp .h { color: #f8fafc; font-weight: 500; }
+.split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; align-items: start; }
+@media (max-width: 1000px) { .split { grid-template-columns: minmax(0, 1fr); } }
+.split > * { min-width: 0; }
+.callout-note { border-left: 3px solid var(--accent); background: #fff; padding: 10px 14px; border-radius: 0 8px 8px 0; font-size: 13px; color: var(--muted); }
+.callout-note b { color: var(--text); font-weight: 600; }
+.dpill { font: 600 11px/1 var(--mono); color: var(--ok); background: var(--ok-soft); padding: 3px 6px; border-radius: 4px; }
+.dpill.chg { color: var(--warn); background: var(--warn-soft); }
+.qref { font: 600 11px/1 var(--mono); color: var(--later); background: var(--later-soft); padding: 3px 6px; border-radius: 4px; text-decoration: none; }
+.ledger td.t code { white-space: nowrap; }
+#mcp .split { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); }
+@media (max-width: 1000px) { #mcp .split { grid-template-columns: minmax(0, 1fr); } }
+/* =====================================================================
+   SW-1430 Pages: additions on top of SW-1405's pb.css
+   ===================================================================== */
+.subtabs { display: flex; gap: 2px; border-bottom: 1px solid var(--line); margin: -4px 0 16px; }
+.subtabs a { padding: 8px 12px 9px; font: 500 13.5px/1 var(--ui); color: var(--muted); text-decoration: none; border-bottom: 2px solid transparent; margin-bottom: -1px; cursor: default; }
+.subtabs a.on { color: var(--text); border-bottom-color: var(--accent); font-weight: 600; }
+.subtabs a .cnt { margin-left: 6px; }
+.subtabs a.new::after { content: "new"; margin-left: 6px; font: 600 9px/1 var(--ui); letter-spacing: .04em; color: var(--later); background: var(--later-soft); padding: 2px 4px; border-radius: 4px; vertical-align: 2px; }
+
+.vis { display: inline-flex; gap: 5px; align-items: center; font: 500 12px/1 var(--ui); padding: 4px 8px; border-radius: 999px; white-space: nowrap; }
+.vis.pub { color: var(--ok); background: var(--ok-soft); }
+.vis.prv { color: var(--muted); background: var(--surface-2); }
+.vis.frz { color: var(--warn); background: var(--warn-soft); }
+.vis.gone { color: var(--bad); background: var(--bad-soft); }
+.vis svg { width: 11px; height: 11px; }
+
+.chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.chips span { font: 500 12.5px/1 var(--ui); padding: 6px 10px; border-radius: 999px; border: 1px solid var(--line-2); background: #fff; color: var(--muted); }
+.chips span.on { background: var(--accent-soft); color: var(--accent-dark); border-color: #c5d2fb; }
+
+/* visibility switch on the page editor */
+.visbox { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.visbox .pick b { display: flex; gap: 6px; align-items: center; }
+
+/* playbook composer */
+.parts { display: grid; gap: 6px; }
+.part { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; gap: 10px; align-items: start; padding: 9px 10px; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+.part .pos { font: 500 12px/1 var(--mono); color: var(--faint); padding-top: 4px; text-align: center; }
+.part .what { display: grid; gap: 3px; min-width: 0; }
+.part .what b { font-weight: 600; font-size: 13.5px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.part .what b code { font-weight: 400; color: var(--muted); font-size: 12px; }
+.part .what small { color: var(--muted); font-size: 12.5px; }
+.part .tools { display: flex; gap: 2px; align-items: center; }
+.part .tools button { border: 1px solid transparent; background: transparent; color: var(--muted); cursor: pointer; font: 500 12.5px/1 var(--ui); padding: 5px 7px; border-radius: 6px; }
+.part .tools button:hover:not(:disabled) { background: var(--surface-2); color: var(--text); }
+.part .tools button:disabled { opacity: .35; cursor: default; }
+.part .tools button.rm:hover { color: var(--bad); }
+.part.own { background: #fbfcff; border-color: #c5d2fb; }
+.part.own textarea.md { min-height: 210px; border: 1px solid var(--line-2); border-radius: 7px; margin-top: 6px; }
+.part.frozen { border-color: #f1d3b0; background: #fffaf3; }
+.part.flash { animation: flash .9s ease-out; }
+@keyframes flash { from { box-shadow: 0 0 0 3px #c5d2fb; } to { box-shadow: 0 0 0 0 transparent; } }
+.parts-foot { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.meter { display: inline-flex; gap: 8px; align-items: center; font: 400 12px/1 var(--mono); color: var(--muted); }
+.meter .bar { width: 120px; height: 6px; background: var(--surface-2); border-radius: 3px; overflow: hidden; }
+.meter .bar i { display: block; height: 100%; background: var(--accent); border-radius: 3px; }
+.meter.over { color: var(--warn); }
+.meter.over .bar i { background: var(--warn); }
+
+details.joined { border: 1px solid var(--line-2); border-radius: 8px; background: #fff; }
+details.joined > summary { cursor: pointer; padding: 9px 12px; font: 600 13px/1.3 var(--ui); list-style: none; display: flex; gap: 8px; align-items: center; }
+details.joined > summary::before { content: "▸"; color: var(--faint); }
+details.joined[open] > summary::before { content: "▾"; }
+details.joined > summary .note { font-weight: 400; }
+details.joined .cp-out { margin: 0 10px 10px; max-height: 420px; overflow: auto; }
+.cp-out .pm { color: #64748b; }
+.cp-out .ph { color: #8ea5ff; }
+
+/* page picker */
+.picker { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); min-height: 380px; }
+.picker > * { min-width: 0; }
+.picker .lst { border-right: 1px solid var(--line); display: grid; align-content: start; }
+.picker .lst .grp { padding: 8px 14px 4px; font: 600 11px/1.2 var(--ui); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); background: #fafbfc; border-bottom: 1px solid var(--line); }
+.picker .row { display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; gap: 10px; padding: 9px 14px; border-bottom: 1px solid var(--line); cursor: pointer; align-items: start; }
+.picker .row:hover { background: #fafbfc; }
+.picker .row.sel { background: #f6f8ff; box-shadow: inset 3px 0 0 var(--accent); }
+.picker .row input { margin: 3px 0 0; accent-color: var(--accent); }
+.picker .row b { font-weight: 600; font-size: 13px; display: block; }
+.picker .row small { color: var(--muted); font-size: 12px; display: block; }
+.picker .row .in { font: 500 11.5px/1 var(--ui); color: var(--ok); white-space: nowrap; padding-top: 3px; }
+.picker .pv { padding: 12px 14px; display: grid; gap: 8px; align-content: start; }
+.picker .pv .cp-out { max-height: 260px; overflow: auto; font-size: 12px; }
+.picker-top { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; padding: 10px 14px; border-bottom: 1px solid var(--line); }
+.picker-top .inp { flex: 1; min-width: 180px; }
+
+/* flow diagram */
+.flowcap { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-top: 12px; }
+@media (max-width: 900px) { .flowcap { grid-template-columns: minmax(0, 1fr); } }
+.flowcap > * { min-width: 0; }
+
+.usedin { display: grid; gap: 4px; }
+.usedin div { display: flex; gap: 8px; justify-content: space-between; color: var(--muted); }
+.usedin div b { color: var(--text); font-weight: 500; }
+.mcp .f { color: #fbbf24; }
+
+.logo .mk { width: 20px; height: 16px; border-radius: 3px; background: var(--accent); display: inline-block; }
+</style>
+<script type="application/json" data-lavish-revisions>
+[{ "id": "r1", "label": "Answers", "timestamp": "2026-12-16T05:30:00Z", "summary": "Q1-Q12 answered as D1-D12; D2 changed to 'missing', so frozen copies are gone from every screen" }]
+</script>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-globe" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M1.5 8h13M8 1.5c2 2 2.6 4 2.6 6.5S10 12.5 8 14.5M8 1.5C6 3.5 5.4 5.5 5.4 8S6 12.5 8 14.5" fill="none" stroke="currentColor" stroke-width="1.3"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 16 16"><rect x="3" y="7" width="10" height="7.5" rx="1.5" fill="currentColor"/><path d="M5.2 7V5a2.8 2.8 0 0 1 5.6 0v2" fill="none" stroke="currentColor" stroke-width="1.6"/></symbol>
+</svg>
+<main>
+
+<header class="page-head">
+  <span class="eyebrow">SlideWorks · SW-1430 · design mockups · 16 Dec 2026</span>
+  <h1>Pages: prompt blocks that playbooks pull in</h1>
+  <p>A page is a block of prompt text that people write once and reuse, such as "House deck rules" or "ShipLean sprint data". A playbook is now built from pages in an order, plus its own text if it has any. When an agent runs it, <code>get_playbook</code> joins them into one prompt. Each page is either <b>private</b> or <b>public</b>, with nothing in between. This fixes what came up on 12-15: a colleague put a playbook in and nobody else could see it. The people, pages and data on this page are made up.</p>
+</header>
+
+<nav class="toc" aria-label="Sections">
+  <a href="#scope">Scope</a><a href="#list">Pages page</a><a href="#page-editor">Page editor</a><a href="#composer">Building a playbook</a><a href="#picker">Page picker</a><a href="#states">States</a><a href="#flow">How it runs</a><a href="#mcp">MCP</a><a href="#contracts">Contracts</a><a href="#questions">Questions</a>
+</nav>
+
+<!-- ================================================================== -->
+<section class="block" id="scope">
+  <div class="sec-head"><span class="n">00</span><h2>What SW-1430 ships, and what is already settled</h2></div>
+  <p class="sec-sub" data-lavish-revision="r1">The scope set on 16 Dec is in the middle column. The 12 questions in <a href="#questions">section 09</a> were answered the same day and are recorded as D1–D12 on SW-1430 (Qn = Dn). A tag like <span class="qref">Q3</span> marks where an answer shows on a screen.</p>
+  <div class="scope">
+    <div class="card pad">
+      <h3><span class="pill acc">SW-1430</span> Ships</h3>
+      <ul class="plain">
+        <li>A <b>Pages</b> tab next to Playbooks, listing yours and every public page <span class="qref">Q9</span></li>
+        <li>A page editor: name, short name, what it's for, Private or Public, Markdown text</li>
+        <li>The playbook editor's prompt becomes an ordered list of pages plus the playbook's own text <span class="qref">Q6</span></li>
+        <li>A picker that adds any page you can see, with a preview</li>
+        <li>Playbooks follow their pages: a page edit reaches every playbook's next run <span class="qref">Q1</span></li>
+        <li>Playbooks move to the same Private / Public model <span class="qref">Q3</span></li>
+        <li>MCP: <code>list_pages</code>, <code>get_page</code>, <code>create_page</code>, <code>update_page</code>, <code>delete_page</code>, <code>try_page</code>, and a <code>parts</code> list on the playbook tools</li>
+      </ul>
+    </div>
+    <div class="card pad">
+      <h3><span class="pill ok">Settled</span> Scope, 16 Dec</h3>
+      <ul class="plain yes">
+        <li>A page is <b>public or private</b>. No teams, named people or share links</li>
+        <li>You see <b>all your own pages</b>, private or public, and <b>all public pages</b></li>
+        <li>A playbook can use <b>any page you can see</b>, in the order you set</li>
+        <li>The playbook joins them into <b>one prompt</b> that an agent runs over MCP</li>
+        <li>An <b>MCP tool tries one page</b> on its own</li>
+        <li>Playbooks still run from an agent, not from the app. The app stores prompts</li>
+        <li><b>Teams are out of scope.</b> They're being worked out separately</li>
+        <li data-lavish-revision="r1"><span class="dpill">D1–D12</span> The questions in section 09. Eleven went as recommended. <span class="dpill chg">D2</span> changed: a page that goes private or is deleted goes <b>missing</b> from other people's playbooks</li>
+      </ul>
+    </div>
+    <div class="card pad">
+      <h3><span class="pill grey">Not here</span> Out of scope</h3>
+      <ul class="plain grey">
+        <li>Teams, groups, named people, share links (scope, 16 Dec)</li>
+        <li>Pages inside pages. A page is plain text and can't pull in another page</li>
+        <li>Inputs or a template on a page. They stay on the playbook <span class="qref">Q5</span></li>
+        <li>Versions or pinning a page at a revision (SW-1405 D5 still holds)</li>
+        <li>Running a page or playbook from the app with no agent</li>
+        <li>Comments, ratings or "most used" sorting on public pages</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ================================================================== -->
+<section class="block" id="list">
+  <div class="sec-head"><span class="n">01</span><h2>The Pages page</h2></div>
+  <p class="sec-sub">A second tab inside Playbooks, not a new item in the top bar <span class="qref">Q9</span>. People come to pages while they're building a playbook, so the two sit together. It's one table with two groups, as on the Playbooks page. "Yours" has every page you own, private or public. "Public" has everyone else's public pages. "Used in" counts playbooks, and for other people's playbooks it gives only the number, never their names.</p>
+
+  <div class="browser">
+    <div class="browser-bar"><div class="dots"><i></i><i></i><i></i></div><div class="url">slideworks.example<b>/playbooks/pages</b></div></div>
+    <div class="app">
+      <div class="app-top">
+        <span class="logo"><span class="mk"></span>SlideWorks</span>
+        <nav><a>Decks</a><a>Templates</a><a class="on">Playbooks</a></nav>
+        <span class="sp"></span><span class="avatar">SR</span>
+      </div>
+      <div class="app-body">
+        <div class="subtabs"><a>Playbooks<span class="cnt">3</span></a><a class="on new">Pages<span class="cnt">6</span></a></div>
+        <div class="app-h">
+          <h3>Pages</h3><span class="sp"></span>
+          <div class="chips"><span class="on">All</span><span>Yours</span><span>Public</span></div>
+          <span class="search">Search pages</span>
+          <button class="btn primary" type="button">+ New page</button>
+        </div>
+        <div class="table-wrap">
+        <table class="ledger">
+          <thead><tr><th>Page</th><th>What it's for</th><th>Visibility</th><th>Used in</th><th>Length</th><th>Updated</th><th></th></tr></thead>
+          <tbody>
+            <tr class="group"><td colspan="7">Yours</td></tr>
+            <tr>
+              <td class="t">ShipLean sprint data<small><code>shiplean-sprint-data</code></small></td>
+              <td class="purpose">How to read a sprint's goal, closed items and carried-over items from the ShipLean MCP</td>
+              <td><span class="vis pub"><svg><use href="#i-globe"/></svg>Public</span></td>
+              <td class="num">3 playbooks<br><small>1 by someone else</small></td>
+              <td class="num">360</td>
+              <td class="num">Yesterday</td>
+              <td class="acts"><a>Edit</a></td>
+            </tr>
+            <tr>
+              <td class="t">Stakeholder voice<small><code>stakeholder-voice</code></small></td>
+              <td class="purpose">Write for people who weren't in the room: outcomes, not ticket titles</td>
+              <td><span class="vis prv"><svg><use href="#i-lock"/></svg>Private</span></td>
+              <td class="num">2 playbooks</td>
+              <td class="num">163</td>
+              <td class="num">3 days ago</td>
+              <td class="acts"><a>Edit</a></td>
+            </tr>
+            <tr class="group"><td colspan="7">Public</td></tr>
+            <tr>
+              <td class="t">House deck rules<small><code>house-deck-rules</code></small><span class="by">by Mira Okafor</span></td>
+              <td class="purpose">Slide count, titles, speaker notes and plain words for every deck we make</td>
+              <td><span class="vis pub"><svg><use href="#i-globe"/></svg>Public</span></td>
+              <td class="num">14 playbooks<br><small>2 of yours</small></td>
+              <td class="num">269</td>
+              <td class="num">2 hours ago</td>
+              <td class="acts"><a>View</a><a>Duplicate</a></td>
+            </tr>
+            <tr>
+              <td class="t">Releases and incidents<small><code>analytics-releases</code></small><span class="by">by Alex Chen</span></td>
+              <td class="purpose">Releases and incidents in a date range from the analytics MCP, with a fallback when it isn't there</td>
+              <td><span class="vis pub"><svg><use href="#i-globe"/></svg>Public</span></td>
+              <td class="num">5 playbooks</td>
+              <td class="num">180</td>
+              <td class="num">4 Dec</td>
+              <td class="acts"><a>View</a><a>Duplicate</a></td>
+            </tr>
+            <tr>
+              <td class="t">Incident timeline<small><code>incident-timeline</code></small><span class="by">by Alex Chen</span></td>
+              <td class="purpose">A minute-by-minute timeline from the incident channel and the pager</td>
+              <td><span class="vis pub"><svg><use href="#i-globe"/></svg>Public</span></td>
+              <td class="num">2 playbooks</td>
+              <td class="num">174</td>
+              <td class="num">1 Dec</td>
+              <td class="acts"><a>View</a><a>Duplicate</a></td>
+            </tr>
+            <tr>
+              <td class="t">Quarter numbers<small><code>quarter-numbers</code></small><span class="by">by Priya Shah</span></td>
+              <td class="purpose">Bookings, revenue and margin for a quarter from the finance MCP, against the same quarter last year</td>
+              <td><span class="vis pub"><svg><use href="#i-globe"/></svg>Public</span></td>
+              <td class="num">4 playbooks</td>
+              <td class="num">179</td>
+              <td class="num">28 Nov</td>
+              <td class="acts"><a>View</a><a>Duplicate</a></td>
+            </tr>
+          </tbody>
+        </table>
+        </div>
+        <p class="note" style="margin-top:10px">Yours get Edit. Delete is on the editor's ⋯ menu. Someone else's public page gets View (read only) and Duplicate, which makes a private copy you own that no longer follows theirs. Search matches name, short name, what it's for and the owner's name, because on a busy server the Public group gets long <span class="qref">Q8</span>.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================================================================== -->
+<section class="block" id="page-editor">
+  <div class="sec-head"><span class="n">02</span><h2>The page editor</h2><span class="pill ok">interactive: switch Private / Public</span></div>
+  <p class="sec-sub">It's the playbook form with less in it: no template and no inputs <span class="qref">Q5</span>. Visibility sits in the form, not in a Share dialog, because there are only two choices. Switching asks first when it changes what other people get. Try it: the page is public, so switching it to Private brings up the warning.</p>
+
+  <div class="browser">
+    <div class="browser-bar"><div class="dots"><i></i><i></i><i></i></div><div class="url">slideworks.example<b>/playbooks/pages/pg_K3m9QaV2xR8t</b></div></div>
+    <div class="app">
+      <div class="app-top">
+        <span class="logo"><span class="mk"></span>SlideWorks</span>
+        <nav><a>Decks</a><a>Templates</a><a class="on">Playbooks</a></nav>
+        <span class="sp"></span><span class="avatar">SR</span>
+      </div>
+      <div class="app-body">
+        <div class="pe-head">
+          <span class="note">← Pages</span>
+          <h3>ShipLean sprint data</h3>
+          <span class="vis pub" id="peVis"><svg><use href="#i-globe"/></svg>Public</span>
+          <span class="saved">Saved · yesterday, by you</span>
+          <span class="sp"></span>
+          <button class="btn" type="button" title="More">⋯</button>
+          <button class="btn primary" type="button" disabled>Save</button>
+        </div>
+        <div class="pe">
+          <form class="pe-form" onsubmit="return false">
+            <div class="row3">
+              <label class="fl"><span class="l">Name</span><input class="inp" value="ShipLean sprint data" maxlength="80"></label>
+              <label class="fl"><span class="l">Short name</span><input class="inp mono" value="shiplean-sprint-data" maxlength="40"><span class="hint">Agents and the picker find it by this name</span></label>
+            </div>
+            <label class="fl"><span class="l">What it is for</span><input class="inp" value="How to read a sprint's goal, closed items and carried-over items from the ShipLean MCP" maxlength="160"><span class="hint">One line. People pick a page from a list of these.</span></label>
+            <div class="fl">
+              <span class="l">Who can see it</span>
+              <div class="visbox" id="visBox">
+                <label class="pick"><input type="radio" name="vis" value="private"><div><b><svg width="12" height="12"><use href="#i-lock"/></svg>Private</b><span>Only you. You can use it in your own playbooks.</span></div></label>
+                <label class="pick"><input type="radio" name="vis" value="public" checked><div><b><svg width="12" height="12"><use href="#i-globe"/></svg>Public</b><span>Everyone signed in to slideworks.example can read it, use it in their playbooks and copy it. Only you can edit it. <span class="qref">Q8</span></span></div></label>
+              </div>
+            </div>
+            <div class="fl">
+              <span class="l">Text</span>
+              <span class="hint">Prompt text in Markdown. Write it so it reads well inside any playbook: say which MCP to use, and name inputs in bold (the playbook declares them) <span class="qref">Q5</span>.</span>
+              <div class="mdbox">
+                <div class="mdbar"><button type="button">B</button><button type="button">I</button><button type="button">H2</button><button type="button">•</button><button type="button">1.</button><button type="button">`code`</button><span class="sp"></span><span class="cc">360 / 50,000</span></div>
+<textarea class="md" spellcheck="false" style="min-height:220px">## Sprint data from ShipLean
+- Use the ShipLean MCP. Call `sprint_review` for the sprint in the **sprint** input.
+- Keep: the sprint goal, items closed, and items carried over with the reason from their last comment.
+- If the person gave a **team**, keep only that team's items.
+- If ShipLean isn't connected, stop and tell the person. Don't guess the numbers.</textarea>
+              </div>
+            </div>
+          </form>
+
+          <aside class="pe-side">
+            <div class="side-card">
+              <h5>Used in</h5>
+              <div class="usedin">
+                <div><b>Sprint review</b><span>yours</span></div>
+                <div><b>Board update</b><span>yours</span></div>
+                <div><span>1 playbook by someone else</span><span></span></div>
+              </div>
+              <span class="note">Your edits reach all three the next time an agent runs them <span class="qref">Q1</span>. Board update is public. Other people's playbooks show as a count only.</span>
+            </div>
+            <div class="side-card">
+              <h5>Try it from your agent</h5>
+              <span class="note">Ask <code>try the shiplean-sprint-data page on Sprint 10</code>. The agent calls <code>try_page</code> and builds a "Try:" deck from this page alone <span class="qref">Q7</span>.</span>
+            </div>
+            <div class="side-card">
+              <h5>About this page</h5>
+              <div class="kv">
+                <span>Owner</span><b>You</b>
+                <span>Created</span><b>12 Dec, by you</b>
+                <span>Last edit</span><b>Yesterday, Claude via MCP</b>
+              </div>
+            </div>
+            <div class="side-card" style="background:#fafbfc">
+              <h5>⋯ menu</h5>
+              <span>Duplicate</span>
+              <span class="danger">Delete…</span>
+            </div>
+          </aside>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <dialog id="visDlg" class="modal" style="border:0;padding:0;background:transparent;max-width:520px;width:92%">
+    <div class="mini-dlg">
+      <div class="h" id="visDlgH"></div>
+      <div class="b" id="visDlgB"></div>
+      <div class="f"><button class="btn sm" type="button" id="visNo">Cancel</button><button class="btn sm primary" type="button" id="visYes"></button></div>
+    </div>
+  </dialog>
+</section>
+
+<!-- ================================================================== -->
+<section class="block" id="composer">
+  <div class="sec-head"><span class="n">03</span><h2>Building a playbook from pages</h2><span class="pill ok">interactive: move, remove, add, read what the agent gets</span></div>
+  <p class="sec-sub">The playbook editor keeps its name, short name, purpose, template and inputs as they shipped in SW-1405. Only the Prompt field changes: it becomes a list of <b>parts</b>. A part is a page, or the playbook's own text, which you can move like any page <span class="qref">Q6</span>. "Share" becomes a Private / Public switch <span class="qref">Q3</span>. Under the list, "What the agent reads" shows the joined prompt, because with pages it isn't written down anywhere else <span class="qref">Q10</span>.</p>
+
+  <div class="browser">
+    <div class="browser-bar"><div class="dots"><i></i><i></i><i></i></div><div class="url">slideworks.example<b>/playbooks/pbk_7Hq2xV</b></div></div>
+    <div class="app">
+      <div class="app-top">
+        <span class="logo"><span class="mk"></span>SlideWorks</span>
+        <nav><a>Decks</a><a>Templates</a><a class="on">Playbooks</a></nav>
+        <span class="sp"></span><span class="avatar">SR</span>
+      </div>
+      <div class="app-body">
+        <div class="pe-head">
+          <span class="note">← Playbooks</span>
+          <h3>Sprint review</h3>
+          <span class="saved" id="cmpSaved">Saved · 2 min ago, Claude via MCP</span>
+          <span class="sp"></span>
+          <div class="seg" role="radiogroup" aria-label="Visibility"><label><input type="radio" name="pbvis" checked>🔒 Private</label><label><input type="radio" name="pbvis">🌐 Public</label></div>
+          <button class="btn" type="button" title="More">⋯</button>
+          <button class="btn primary" type="button" id="cmpSave" disabled>Save</button>
+        </div>
+        <div class="pe">
+          <form class="pe-form" onsubmit="return false">
+            <div class="row3">
+              <label class="fl"><span class="l">Name</span><input class="inp" value="Sprint review"></label>
+              <label class="fl"><span class="l">Short name</span><input class="inp mono" value="sprint-review"></label>
+            </div>
+            <label class="fl"><span class="l">What it is for</span><input class="inp" value="The end-of-sprint deck for stakeholders: what shipped, what slipped, what's next"></label>
+            <label class="fl"><span class="l">Template</span><select class="inp"><option>Team updates · published v3</option></select></label>
+
+            <div class="fl">
+              <h4>Prompt <span class="note">Parts, joined top to bottom into one prompt when an agent runs it.</span></h4>
+              <div class="parts" id="parts"></div>
+              <div class="parts-foot">
+                <button class="btn sm" type="button" id="addPage">+ Add a page</button>
+                <button class="btn sm ghost" type="button" id="addOwn" hidden>+ Add this playbook's own text</button>
+                <span class="sp" style="flex:1"></span>
+                <span class="meter" id="meter"><span class="bar"><i></i></span><span class="t"></span></span>
+              </div>
+              <details class="joined" id="joined">
+                <summary>What the agent reads <span class="note">the joined prompt, read only. <code>get_playbook</code> puts it under "## Prompt"</span></summary>
+                <div class="cp-out" id="joinedOut"></div>
+              </details>
+            </div>
+
+            <div class="fl">
+              <h4>Inputs <span class="note">Unchanged from SW-1405. Pages name inputs in bold; the playbook declares them <span class="qref">Q5</span>.</span></h4>
+              <table class="intab"><thead><tr><th style="width:20%">Name</th><th>Description</th><th style="width:9%;text-align:center">Required</th><th style="width:22%">Example</th></tr></thead>
+                <tbody>
+                  <tr><td><input type="text" class="nm" value="sprint"></td><td><input type="text" value="The sprint to review, by name"></td><td class="c"><input type="checkbox" checked></td><td><input type="text" value="Sprint 10"></td></tr>
+                  <tr><td><input type="text" class="nm" value="quarter"></td><td><input type="text" value="The quarter, for the subtitle"></td><td class="c"><input type="checkbox" checked></td><td><input type="text" value="Q4 2026"></td></tr>
+                  <tr><td><input type="text" class="nm" value="team"></td><td><input type="text" value="Only this team's items"></td><td class="c"><input type="checkbox"></td><td><input type="text" value="Payments"></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </form>
+
+          <aside class="pe-side">
+            <div class="side-card">
+              <h5>What an agent does with this</h5>
+              <ol>
+                <li>Reads it with <code>get_playbook</code>. The parts arrive <b>already joined</b>, in this order</li>
+                <li>Asks the person for required inputs they didn't give</li>
+                <li>Gathers the data with its own tools</li>
+                <li>Builds the deck on <b>Team updates</b> and runs <code>check_deck</code></li>
+              </ol>
+            </div>
+            <div class="side-card">
+              <h5>Pages follow their owners <span class="qref">Q1</span></h5>
+              <span class="note">When Mira edits House deck rules, your next run gets her new text. Nothing changes in decks already made. If someone else's page you use goes private or is deleted, it shows as missing here and runs skip it <span class="qref">Q2</span>.</span>
+            </div>
+            <div class="side-card">
+              <h5>About this playbook</h5>
+              <div class="kv">
+                <span>Owner</span><b>You</b>
+                <span>Visibility</span><b>Private</b>
+                <span>Parts</span><b id="sideParts">4</b>
+                <span>Last edit</span><b>2 min ago, Claude via MCP</b>
+              </div>
+            </div>
+          </aside>
+        </div>
+      </div>
+    </div>
+  </div>
+  <p class="note" style="margin-top:10px">Each page row shows its owner, whether it's public, and its length. "View" opens the page read only in a side panel. ↑ and ↓ move a part, and keyboard users get the same buttons (no drag-only reorder). Remove takes a page out of this playbook and leaves the page alone. If you remove the playbook's own text, "+ Add this playbook's own text" brings back an empty block. The meter counts the whole joined prompt and turns amber past 50,000 characters, but it doesn't stop a save <span class="qref">Q11</span>.</p>
+</section>
+
+<!-- ================================================================== -->
+<section class="block" id="picker">
+  <div class="sec-head"><span class="n">04</span><h2>Adding a page</h2><span class="pill ok">interactive: pick one, read it, add it</span></div>
+  <p class="sec-sub">"+ Add a page" opens this. On the left are your pages, then public ones, filtered by the search box. On the right is the selected page's text, so you can read before you add it. Pages already in the playbook say so, and can still be added again. Add puts the page at the end of the list. The same picker opens from section 03's button.</p>
+  <div class="scrim" style="border-radius:12px;padding:20px">
+    <div class="dlg wide" style="max-width:980px">
+      <div class="dlg-h"><h3>Add a page to "Sprint review"</h3></div>
+      <div class="picker-top"><input class="inp" id="pkQ" placeholder="Search by name, what it's for or owner"><div class="chips" id="pkScope"><span class="on" data-s="all">All</span><span data-s="mine">Yours</span><span data-s="pub">Public</span></div></div>
+      <div class="picker">
+        <div class="lst" id="pkList"></div>
+        <div class="pv" id="pkPrev"></div>
+      </div>
+      <div class="dlg-f"><span class="note" id="pkNote">Pick a page to read it.</span><button class="btn" type="button" id="pkCancel">Cancel</button><button class="btn primary" type="button" id="pkAdd" disabled>Add page</button></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================================================================== -->
+<section class="block" id="states">
+  <div class="sec-head"><span class="n">05</span><h2>States</h2></div>
+  <p class="sec-sub">When a page you use goes private or away, switching visibility, someone else's page, a public playbook that uses a private page, and the Playbooks list once playbooks are Private or Public.</p>
+  <div class="statecards">
+    <div class="card st">
+      <h3>A page you use went private <span class="qref">Q2</span></h3>
+      <div class="ui">
+        <div class="part frozen" style="grid-template-columns:22px minmax(0,1fr)" data-lavish-revision="r1">
+          <span class="pos">3</span>
+          <div class="what"><b>Quarter numbers <span class="vis gone">Missing</span></b><small>Priya Shah made this page private on 16 Dec. Runs skip this part, and the agent says so at the end.</small>
+            <div style="display:flex;gap:6px;margin-top:4px;flex-wrap:wrap"><button class="btn sm" type="button">Find another page…</button><button class="btn sm ghost" type="button">Remove</button></div>
+          </div>
+        </div>
+        <div class="note" data-lavish-revision="r1">The text is gone for you, as Priya chose <span class="qref">D2</span>. The part keeps its place, so if Priya makes the page public again it comes back by itself. "Find another page…" opens the picker and puts your pick in this place. The Playbooks list shows <span class="vis gone">1 part missing</span> on this playbook, so the owner notices without opening it.</div>
+      </div>
+    </div>
+
+    <div class="card st">
+      <h3>A page you use was deleted <span class="qref">Q2</span></h3>
+      <div class="ui">
+        <div class="part frozen" style="grid-template-columns:22px minmax(0,1fr)" data-lavish-revision="r1">
+          <span class="pos">1</span>
+          <div class="what"><b>House deck rules <span class="vis gone">Deleted by owner</span></b><small>Mira Okafor deleted this page on 18 Dec. Runs skip this part.</small>
+            <div style="display:flex;gap:6px;margin-top:4px;flex-wrap:wrap"><button class="btn sm" type="button">Find another page…</button><button class="btn sm ghost" type="button">Remove</button></div></div>
+        </div>
+        <div class="note" data-lavish-revision="r1">The same as going private, except it can't come back: the page is soft-deleted and nobody but the server sees it. This applies to every playbook, the owner's own included.</div>
+      </div>
+    </div>
+
+    <div class="card st">
+      <h3>Making your page private</h3>
+      <div class="mini-dlg">
+        <div class="h">Make "ShipLean sprint data" private?</div>
+        <div class="b" data-lavish-revision="r1"><span>It's in 3 playbooks. The other person's playbook loses it: the part shows as missing there, and their runs skip it.</span><span>Your <b>Board update</b> is public, and a public playbook can't use a private page, so it becomes private too. Sprint review keeps following the page.</span></div>
+        <div class="f"><button class="btn sm" type="button">Cancel</button><button class="btn sm primary" type="button">Make both private</button></div>
+      </div>
+      <div class="note">There's no dialog when nobody else uses the page and none of your public playbooks do. The rule is the same one as the last card in this row <span class="qref">Q4</span>.</div>
+    </div>
+
+    <div class="card st">
+      <h3>Making your page public <span class="qref">Q8</span></h3>
+      <div class="mini-dlg">
+        <div class="h">Make "Stakeholder voice" public?</div>
+        <div class="b"><span>Everyone signed in to <b>slideworks.example</b> can read it, use it in their playbooks and copy it. Only you can edit it.</span><span>Your later edits reach their playbooks on the next run.</span></div>
+        <div class="f"><button class="btn sm" type="button">Cancel</button><button class="btn sm primary" type="button">Make public</button></div>
+      </div>
+      <div class="note">The dialog names this server, because on the hosted service "everyone" means every SlideWorks user, not just your company.</div>
+    </div>
+
+    <div class="card st">
+      <h3>Someone else's page: read only</h3>
+      <div class="ui">
+        <div class="banner info"><span>This is Mira Okafor's public page. You can add it to your playbooks. To change it, make your own copy.</span></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm primary" type="button">Add to a playbook…</button><button class="btn sm" type="button">Duplicate to my pages</button></div>
+        <div class="note">A copy is yours and private, and doesn't follow Mira's later edits. Only the owner can edit a page, the same rule as playbooks (SW-1405 D8).</div>
+      </div>
+    </div>
+
+    <div class="card st">
+      <h3>A public playbook can't use a private page <span class="qref">Q4</span></h3>
+      <div class="mini-dlg">
+        <div class="h">Make "Sprint review" public?</div>
+        <div class="b"><span>It uses 1 private page, <b>Stakeholder voice</b>. A public playbook can only use public pages, or people who run it would get text they can't see.</span></div>
+        <div class="f"><button class="btn sm" type="button">Cancel</button><button class="btn sm primary" type="button">Make both public</button></div>
+      </div>
+      <div class="note" data-lavish-revision="r1">A missing part doesn't block, because nobody can read its text.</div>
+    </div>
+
+    <div class="card st" style="grid-column:1 / -1">
+      <h3>The Playbooks list once playbooks are Private or Public <span class="qref">Q3</span></h3>
+      <div class="ui">
+        <table class="ledger">
+          <thead><tr><th>Playbook</th><th>Purpose</th><th>Parts</th><th>Visibility</th><th>Updated</th><th></th></tr></thead>
+          <tbody>
+            <tr class="group"><td colspan="6">Yours</td></tr>
+            <tr><td class="t">Sprint review<small><code>sprint-review</code></small></td><td class="purpose">The end-of-sprint deck for stakeholders</td><td class="num">3 pages + own text</td><td><span class="vis prv"><svg><use href="#i-lock"/></svg>Private</span></td><td class="num">2 min ago</td><td class="acts"><a>Edit</a></td></tr>
+            <tr><td class="t">Board update<small><code>board-update</code></small></td><td class="purpose">The monthly update for the board</td><td class="num">2 pages + own text</td><td><span class="vis pub"><svg><use href="#i-globe"/></svg>Public</span></td><td class="num">1 hour ago</td><td class="acts"><a>Edit</a></td></tr>
+            <tr class="group"><td colspan="6">Public</td></tr>
+            <tr><td class="t">Project kickoff<small><code>kickoff</code></small><span class="by">by Mira Okafor</span></td><td class="purpose">A kickoff talk with exercises for the room</td><td class="num">own text</td><td><span class="vis pub"><svg><use href="#i-globe"/></svg>Public</span></td><td class="num">3 days ago</td><td class="acts"><a>View</a><a>Duplicate</a></td></tr>
+          </tbody>
+        </table>
+        <div class="banner info" style="margin-top:6px"><span><b>After the change, once per owner:</b> "Sharing for playbooks is now Private or Public. Board update was shared by link, so it's Public now. Sprint review was shared with 3 named people, so it's Private now. Make it Public if they still need it."</span></div>
+        <div class="note">"Shared with you" becomes "Public". The share dialog, the <code>/pb/{id}</code> link page and "Add to my playbooks" go away. Old links open the playbook if it's public, or show "not found" if it isn't.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================================================================== -->
+<section class="block" id="flow">
+  <div class="sec-head"><span class="n">06</span><h2>How it runs: pages in, one prompt out</h2></div>
+  <p class="sec-sub">SlideWorks still never calls a model. The only new server work is joining text: <code>get_playbook</code> reads the parts in order and puts each page's current text into the brief, or a "missing" line for a page the reader can no longer see. <code>try_page</code> does the same for one page with no playbook around it.</p>
+  <div class="card diagram">
+    <svg viewBox="0 0 1180 330" role="img" aria-label="Pages joined into one playbook prompt">
+      <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#8a93a3"/></marker></defs>
+      <text x="20" y="24" font-size="12" font-weight="600" fill="#5b6474">PAGES</text>
+      <text x="390" y="24" font-size="12" font-weight="600" fill="#5b6474">PLAYBOOK "Sprint review"</text>
+      <text x="740" y="24" font-size="12" font-weight="600" fill="#5b6474">get_playbook BRIEF</text>
+      <text x="1010" y="24" font-size="12" font-weight="600" fill="#5b6474">AGENT</text>
+      <g font-size="12.5">
+        <rect x="20" y="40" width="270" height="44" rx="8" fill="#fff" stroke="#18794e"/><text x="34" y="59" fill="#1b2230" font-weight="600">House deck rules</text><text x="34" y="75" fill="#5b6474" font-size="11.5">Mira Okafor · public</text>
+        <rect x="20" y="96" width="270" height="44" rx="8" fill="#fff" stroke="#18794e"/><text x="34" y="115" fill="#1b2230" font-weight="600">ShipLean sprint data</text><text x="34" y="131" fill="#5b6474" font-size="11.5">you · public</text>
+        <rect x="20" y="152" width="270" height="44" rx="8" fill="#fff" stroke="#8a93a3" stroke-dasharray="4 3"/><text x="34" y="171" fill="#1b2230" font-weight="600">Stakeholder voice</text><text x="34" y="187" fill="#5b6474" font-size="11.5">you · private (only your playbooks)</text>
+        <rect x="20" y="208" width="270" height="44" rx="8" fill="#fff" stroke="#18794e"/><text x="34" y="227" fill="#1b2230" font-weight="600">Releases and incidents</text><text x="34" y="243" fill="#5b6474" font-size="11.5">Alex Chen · public · not used here</text>
+
+        <rect x="390" y="40" width="270" height="212" rx="10" fill="#fafbfc" stroke="#d3d8e0"/>
+        <rect x="404" y="54" width="242" height="34" rx="6" fill="#fff" stroke="#d3d8e0"/><text x="416" y="76" fill="#1b2230">1 · page house-deck-rules</text>
+        <rect x="404" y="96" width="242" height="34" rx="6" fill="#fff" stroke="#d3d8e0"/><text x="416" y="118" fill="#1b2230">2 · page shiplean-sprint-data</text>
+        <rect x="404" y="138" width="242" height="34" rx="6" fill="#eef2ff" stroke="#c5d2fb"/><text x="416" y="160" fill="#1e3a8a">3 · this playbook's own text</text>
+        <rect x="404" y="180" width="242" height="34" rx="6" fill="#fff" stroke="#d3d8e0"/><text x="416" y="202" fill="#1b2230">4 · page stakeholder-voice</text>
+        <text x="416" y="238" fill="#5b6474" font-size="11.5">+ inputs, template (unchanged)</text>
+
+        <rect x="740" y="40" width="210" height="212" rx="10" fill="#0f1420"/>
+        <text x="756" y="64" fill="#f8fafc" font-family="IBM Plex Mono" font-size="11.5"># Playbook: Sprint review</text>
+        <text x="756" y="86" fill="#94a3b8" font-family="IBM Plex Mono" font-size="11.5">## How to run it</text>
+        <text x="756" y="104" fill="#94a3b8" font-family="IBM Plex Mono" font-size="11.5">## Inputs</text>
+        <text x="756" y="122" fill="#94a3b8" font-family="IBM Plex Mono" font-size="11.5">## Template</text>
+        <text x="756" y="146" fill="#f8fafc" font-family="IBM Plex Mono" font-size="11.5">## Prompt</text>
+        <text x="756" y="164" fill="#8ea5ff" font-family="IBM Plex Mono" font-size="11">&lt;!-- part 1 · page … --&gt;</text>
+        <text x="756" y="180" fill="#8ea5ff" font-family="IBM Plex Mono" font-size="11">&lt;!-- part 2 · page … --&gt;</text>
+        <text x="756" y="196" fill="#8ea5ff" font-family="IBM Plex Mono" font-size="11">&lt;!-- part 3 · own text --&gt;</text>
+        <text x="756" y="212" fill="#8ea5ff" font-family="IBM Plex Mono" font-size="11">&lt;!-- part 4 · page … --&gt;</text>
+        <text x="756" y="236" fill="#64748b" font-family="IBM Plex Mono" font-size="11">joined at read time</text>
+
+        <rect x="1010" y="110" width="150" height="70" rx="10" fill="#fff" stroke="#d3d8e0"/><text x="1085" y="140" text-anchor="middle" fill="#1b2230" font-weight="600">builds the deck</text><text x="1085" y="158" text-anchor="middle" fill="#5b6474" font-size="11.5">with its own tools</text>
+
+        <rect x="20" y="276" width="270" height="40" rx="8" fill="#fff" stroke="#18794e"/><text x="34" y="300" fill="#1b2230" font-weight="600">ShipLean sprint data</text>
+        <rect x="740" y="276" width="210" height="40" rx="8" fill="#0f1420"/><text x="756" y="300" fill="#f8fafc" font-family="IBM Plex Mono" font-size="11.5"># Trying a page: …</text>
+      </g>
+      <g stroke="#8a93a3" stroke-width="1.4" fill="none" marker-end="url(#ar)">
+        <path d="M290 62 L402 71"/>
+        <path d="M290 118 L402 113"/>
+        <path d="M290 174 C350 180 360 196 402 197"/>
+        <path d="M660 146 L738 146"/>
+        <path d="M950 146 L1008 146"/>
+        <path d="M290 296 L738 296"/>
+        <path d="M950 296 C990 296 1040 250 1070 182"/>
+      </g>
+      <text x="514" y="290" font-size="12" fill="#18794e" font-family="IBM Plex Mono" text-anchor="middle">try_page</text>
+    </svg>
+  </div>
+  <div class="flowcap">
+    <div class="callout-note"><b>Joined when it's read, not when it's saved.</b> The playbook stores page ids and positions. A page edit reaches every playbook on its next <code>get_playbook</code> <span class="qref">Q1</span>. Decks already built don't change, because a run is fire and forget (SW-1405 D4).</div>
+    <div class="callout-note"><b>Each part says where it came from.</b> A comment line before each part names the page, its owner and its revision. The agent can tell the person which page a rule came from, and the person can find it on the Pages tab.</div>
+    <div class="callout-note"><b>Permission is checked when the playbook is read.</b> A private page reaches only its owner's own playbooks, and public playbooks can't use one <span class="qref">Q4</span>. A page someone else made private, or deleted, is left out and marked missing <span class="qref">D2</span>.</div>
+  </div>
+
+  <div class="run" style="margin-top:16px">
+    <div>
+      <h3 class="sub-h" style="margin-top:0">Trying one page from an agent <span class="qref">Q7</span></h3>
+      <div class="term">
+        <div class="you">try the shiplean-sprint-data page on Sprint 10</div>
+        <div class="tool"><b>slideworks · try_page</b> shiplean-sprint-data<small>yours · public · revision 4 · names inputs: sprint, team</small></div>
+        <div class="say">The page reads a <b>sprint</b> and an optional <b>team</b>. I'll use Sprint 10 and all teams.</div>
+        <div class="tool other"><b>shiplean · sprint_review</b> Sprint 10<small>goal · 14 closed · 3 carried over</small></div>
+        <div class="tool"><b>slideworks · create_deck</b> "Try: ShipLean sprint data"</div>
+        <div class="tool"><b>slideworks · add_slides</b> 3 slides</div>
+        <div class="tool"><b>slideworks · check_deck</b><small>clean</small></div>
+        <div class="say">Done: <a>Try: ShipLean sprint data</a>, 3 slides. It's an ordinary deck made from this page alone. Delete it when you're done.</div>
+      </div>
+      <div class="legend"><span><i style="background:#4ade80"></i>SlideWorks MCP</span><span><i style="background:#8ea5ff"></i>other MCPs the agent has</span></div>
+    </div>
+    <div>
+      <h3 class="sub-h" style="margin-top:0">What <code>try_page</code> answers</h3>
+<div class="mcp"><span class="h"># Trying a page: ShipLean sprint data</span>  <span class="m">(shiplean-sprint-data · pg_K3m9QaV2xR8t · revision 4)</span>
+<span class="m">Yours, public.</span>
+You're trying one page on its own, as if it were a playbook
+with only this page in it.
+
+<span class="h">## How to run it</span>  <span class="m">← written by SlideWorks</span>
+1. The page may name inputs in <span class="u">bold</span>. A playbook would
+   declare them. Ask the person for the ones you need, in
+   one message.
+2. Gather the data with <span class="r">your own tools</span>.
+3. Call <span class="c">create_deck</span> with no template and a title that
+   starts "Try: ", then build what the page describes.
+4. Run <span class="c">check_deck</span>. Fix every error and warning.
+5. Give the person the link, and say it's a try they
+   can delete.
+
+<span class="h">## Page</span>
+## Sprint data from ShipLean
+- Use the ShipLean MCP. Call `sprint_review` …</div>
+    </div>
+  </div>
+</section>
+
+<!-- ================================================================== -->
+<section class="block" id="mcp">
+  <div class="sec-head"><span class="n">07</span><h2>MCP tools</h2></div>
+  <p class="sec-sub">Six page tools shaped like the playbook tools: a <code>pg_…</code> id is the address, a short name works too, and a clash between your page and a public one returns <code>candidates</code> (as SW-1405 D17). The playbook tools gain one argument, <code>parts</code>.</p>
+  <div class="table-wrap">
+  <table class="ledger top">
+    <thead><tr><th>Tool</th><th>Arguments</th><th>Returns</th><th>Notes</th></tr></thead>
+    <tbody>
+      <tr><td class="t"><code>list_pages</code></td><td><code>query</code>?, <code>scope</code>? (all / yours / public), <code>cursor</code>?</td><td>Up to 50 pages: <code>id</code>, <code>shortName</code>, name, purpose, <code>visibility</code>, owner, length, <code>usedIn</code>, and <code>nextCursor</code></td><td>No page text, so the list stays short. Paged, because public pages on a hosted server can run into thousands</td></tr>
+      <tr><td class="t"><code>get_page</code></td><td><code>page</code>: an id or a short name</td><td>The page's fields and text, with <code>revision</code></td><td>For reading or editing a page. To run one, use <code>try_page</code></td></tr>
+      <tr><td class="t"><code>try_page</code></td><td><code>page</code></td><td>A Markdown brief: run steps for a one-page try, then the page text <span class="qref">Q7</span></td><td>Builds nothing itself. The agent follows the brief and makes a "Try:" deck</td></tr>
+      <tr><td class="t"><code>create_page</code></td><td><code>name</code>, <code>shortName</code>, <code>purpose</code>, <code>text</code>, <code>visibility</code>? (default private)</td><td><code>id</code>, <code>revision</code>, URL</td><td>Lets "save that rule as a page" work at the end of a session</td></tr>
+      <tr><td class="t"><code>update_page</code></td><td><code>page</code>, the fields that change, <code>revision</code>?</td><td>New <code>revision</code></td><td>Owner only. Going private takes the page out of other people's playbooks, as in the app <span class="qref">D2</span>. The result says how many lost it (<code>missingIn</code>)</td></tr>
+      <tr><td class="t"><code>delete_page</code></td><td><code>page</code></td><td><code>deleted: true</code>, <code>missingIn</code></td><td>Owner only, soft. Every playbook that used it shows it as missing, the owner's own included</td></tr>
+      <tr><td class="t"><code>create_playbook</code>, <code>update_playbook</code></td><td>+ <code>parts</code>: an ordered list of page ids or short names, with <code>"prompt"</code> marking the playbook's own text</td><td>as SW-1405</td><td><code>parts</code> replaces the whole list. Leave it out and the playbook is its own text only, as today. <code>prompt</code> can be empty when there's at least one page</td></tr>
+      <tr><td class="t"><code>get_playbook</code>, <code>list_playbooks</code></td><td>unchanged</td><td>The brief's "## Prompt" is the joined text. JSON gets <code>parts[]</code>. <code>source</code> becomes yours / public</td><td>Old playbooks with no pages give exactly the brief they give today</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <div class="split" style="margin-top:16px">
+    <div>
+      <h3 class="sub-h" style="margin-top:0">The "## Prompt" part of <code>get_playbook</code>, joined</h3>
+<div class="mcp"><span class="h">## Prompt</span>
+
+<span class="m">This prompt is joined from 4 parts. Follow all of them; where
+they disagree, the later part wins.</span>
+
+<span class="m">&lt;!-- part 1 · page house-deck-rules · by Mira Okafor · revision 6 --&gt;</span>
+## House rules
+- No more than 10 slides. One idea per slide. …
+
+<span class="m">&lt;!-- part 2 · page shiplean-sprint-data · yours · revision 4 --&gt;</span>
+## Sprint data from ShipLean
+- Use the ShipLean MCP. Call `sprint_review` …
+
+<span class="m">&lt;!-- part 3 · this playbook's own text --&gt;</span>
+## Who it's for
+Stakeholders who weren't in the sprint. …
+
+<span class="m">&lt;!-- part 4 · page stakeholder-voice · yours · revision 2 --&gt;</span>
+## Voice
+Write for people who weren't in the sprint. …</div>
+    </div>
+    <div style="display:grid;gap:14px;align-content:start">
+      <div>
+        <h3 class="sub-h" style="margin-top:0" data-lavish-revision="r1">A missing part <span class="qref">D2</span></h3>
+<div class="mcp" data-lavish-revision="r1"><span class="m">&lt;!-- part 3 · page quarter-numbers · by Priya Shah --&gt;</span>
+<span class="x">This part is missing: its owner made the page private
+on 16 Dec. Build without it, and tell the person at the
+end that part 3 (Quarter numbers) was skipped.</span></div>
+      </div>
+      <div>
+        <h3 class="sub-h" style="margin-top:0">The JSON adds <code>parts</code></h3>
+<div class="mcp">"parts": [
+  { <span class="c">"kind"</span>: "page", <span class="c">"id"</span>: "pg_8Nw…", <span class="c">"shortName"</span>: "house-deck-rules",
+    <span class="c">"name"</span>: "House deck rules", <span class="c">"owner"</span>: "Mira Okafor",
+    <span class="c">"revision"</span>: 6, <span class="c">"missing"</span>: null },
+  { <span class="c">"kind"</span>: "page", … <span class="c">"shortName"</span>: "shiplean-sprint-data", … },
+  { <span class="c">"kind"</span>: "prompt" },
+  { <span class="c">"kind"</span>: "page", … <span class="c">"missing"</span>: { <span class="c">"since"</span>: "16 Dec", <span class="c">"why"</span>: "private" } }
+]</div>
+      </div>
+      <div class="callout-note"><b>"The later part wins"</b> is one sentence of the run steps. It gives the playbook owner a way to override a shared rule: put your own text after the page.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ================================================================== -->
+<section class="block" id="contracts">
+  <div class="sec-head"><span class="n">08</span><h2>Proposed contracts</h2></div>
+  <p class="sec-sub">A new <code>Features/Pages</code> area next to <code>Features/Playbooks</code>. <code>PlaybookBrief.From</code> takes the resolved parts instead of a single prompt and stays pure. Joining is one query: the parts with their pages, filtered by what the reader may see.</p>
+  <div class="grid2">
+    <div>
+      <h3 class="sub-h" style="margin-top:0">Table <code>Pages</code></h3>
+      <table class="ledger">
+        <thead><tr><th>Column</th><th>Type</th><th>Rule</th></tr></thead>
+        <tbody>
+          <tr><td><code>Id</code></td><td>text</td><td><code>pg_</code> + 12 characters from <code>DeckIds</code></td></tr>
+          <tr><td><code>OwnerId</code></td><td>Guid</td><td>who made it</td></tr>
+          <tr><td><code>Name</code>, <code>ShortName</code>, <code>Purpose</code></td><td>text</td><td>the playbook rules: 1–80, 2–40 <code>[a-z0-9-]</code> unique per owner among live rows, 1–160</td></tr>
+          <tr><td><code>Text</code></td><td>text</td><td>1–50,000 characters, Markdown <span class="qref">Q11</span></td></tr>
+          <tr><td><code>Visibility</code></td><td>text</td><td><code>private</code> · <code>public</code>, check constraint</td></tr>
+          <tr><td><code>Revision</code>, <code>CreatedAt</code>, <code>UpdatedAt</code>, <code>UpdatedByName</code>, <code>UpdatedVia</code></td><td></td><td>as <code>Playbooks</code></td></tr>
+          <tr><td><code>DeletedAt</code></td><td>timestamptz null</td><td>soft delete only</td></tr>
+        </tbody>
+      </table>
+      <h3 class="sub-h">Table <code>PlaybookParts</code></h3>
+      <table class="ledger">
+        <thead><tr><th>Column</th><th>Type</th><th>Rule</th></tr></thead>
+        <tbody>
+          <tr><td><code>PlaybookId</code>, <code>Position</code></td><td>text, int</td><td>PK. 0–20 per playbook, the own-text part included <span class="qref">Q11</span></td></tr>
+          <tr><td><code>Kind</code></td><td>text</td><td><code>page</code> · <code>prompt</code>. At most one <code>prompt</code></td></tr>
+          <tr><td><code>PageId</code></td><td>text null</td><td>FK <code>Restrict</code>; null for <code>prompt</code></td></tr>
+          <tr data-lavish-revision="r1"><td><code>PageName</code></td><td>text</td><td>the page's name when it was added, so a missing part can still say what it was <span class="qref">D2</span>. Missing is worked out at read time (deleted, or private and not the reader's), never stored</td></tr>
+        </tbody>
+      </table>
+      <h3 class="sub-h">Changes to <code>Playbooks</code> <span class="qref">Q3</span></h3>
+      <p class="note" style="font-size:13px"><code>Access</code> (private / link / named) becomes <code>Visibility</code> (private / public). The migration maps link → public and named → private, and records each changed playbook for the one-time notice. <code>PlaybookViewers</code> stops being read, and a later migration drops it. <code>Prompt</code> may be empty when the playbook has a page part. A playbook with no parts rows reads as its own text alone, so existing playbooks need no rows.</p>
+    </div>
+    <div>
+      <h3 class="sub-h" style="margin-top:0">App routes</h3>
+      <table class="ledger">
+        <thead><tr><th>Route</th><th>Does</th></tr></thead>
+        <tbody>
+          <tr><td><code>GET /api/pages?scope=&amp;q=&amp;cursor=</code></td><td>yours + public, 50 a page</td></tr>
+          <tr><td><code>POST /api/pages</code></td><td>create, starts private</td></tr>
+          <tr><td><code>GET /api/pages/{id}</code></td><td>one, with <code>canEdit</code> and <code>usedIn {yours: [{id,name}], others: n}</code></td></tr>
+          <tr><td><code>PUT /api/pages/{id}</code></td><td>save with <code>revision</code>; 409 when stale</td></tr>
+          <tr><td><code>PUT /api/pages/{id}/visibility</code></td><td><code>{visibility, confirm}</code>. Without <code>confirm</code> it answers how many other people's playbooks would lose it and which of your public playbooks would go private, which the dialog shows</td></tr>
+          <tr><td><code>DELETE /api/pages/{id}</code></td><td>soft delete; the page shows as missing wherever it was used</td></tr>
+          <tr><td><code>POST /api/pages/{id}/duplicate</code></td><td>a private copy, "… (copy)"</td></tr>
+          <tr><td><code>PUT /api/playbooks/{id}</code></td><td>+ <code>parts: [{kind, pageId?}]</code></td></tr>
+          <tr><td><code>PUT /api/playbooks/{id}/visibility</code></td><td>replaces <code>/sharing</code>. Refuses <code>private_pages</code> for a public playbook that uses private pages, unless <code>makePagesPublic</code> <span class="qref">Q4</span></td></tr>
+          <tr><td><code>GET /api/playbooks/{id}/joined</code></td><td>the joined prompt for "What the agent reads" <span class="qref">Q10</span></td></tr>
+        </tbody>
+      </table>
+      <h3 class="sub-h">Shared services</h3>
+      <p class="note" style="font-size:13px"><code>IPageAccess</code> has one rule: you can see a page if you own it or it's public. <code>IPlaybookParts.ResolveAsync(actor, playbook)</code> returns each part's text and source, or that it is missing, and both <code>get_playbook</code> and the "joined" route call it. Because missing is worked out at read time, making a page private only writes the page row (plus your own public playbooks going private, D4, in the same transaction). Making it public again brings it back everywhere.</p>
+      <h3 class="sub-h">Measure <span class="qref">Q12</span></h3>
+      <p class="note" style="font-size:13px">Each week: how many public pages are used in a playbook owned by someone else, and how many <code>get_playbook</code> reads include a page by someone other than the playbook's owner. Both are counts from existing tables and the MCP call log. The target is set after two weeks.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================================================================== -->
+<section class="block" id="questions" data-lavish-question-group>
+  <div class="sec-head"><span class="n">09</span><h2>Questions before planning</h2><span class="pill ok">answered 16 Dec</span></div>
+  <div class="card" style="padding:12px 16px;margin:0 0 14px;border-color:#b7e1c6;background:var(--ok-soft)" data-lavish-revision="r1"><b style="font-weight:600;color:var(--ok)">Answered 16 Dec.</b> Q1–Q12 are settled as D1–D12 on SW-1430. Eleven went as recommended. One changed: <b>Q2 → D2, a page that goes private or is deleted goes missing</b> from other people's playbooks, instead of leaving a frozen copy. The screens above now follow it. Nothing is open.</div>
+  <p class="sec-sub">Q1–Q5 are the five open questions from the 12-15 discussion. Q6–Q12 came up while drawing the screens. Each question is numbered Qn on the page and Dn on SW-1430.</p>
+  <div class="qs">
+
+    <form class="card q" data-lavish-question="Q1-copy-or-follow">
+      <h3>Q1 · When a page is added, does the playbook copy it or follow it?</h3>
+      <p class="why">From the discussion. Playbooks have no versions (SW-1405 D5), and an edit reaches the next run.</p>
+      <div class="choices">
+        <label class="choice"><input type="radio" name="a" value="Follow: the playbook stores the page id and joins its current text each time get_playbook reads it" checked><div><b>Follow it: the current text is joined at every read</b><span class="rec">answered</span><span>A fix to House deck rules reaches all 14 playbooks at once, which is why people would share a page at all. It matches D5. The catch: someone else's edit changes your playbook's output, so each part shows its owner and revision.</span></div></label>
+        <label class="choice"><input type="radio" name="a" value="Copy: the page's text is copied into the playbook when it is added, and never changes after that"><div><b>Copy it when it's added</b><span>Nothing changes under you. Fixes never spread, and a page is just a snippet library.</span></div></label>
+        <label class="choice"><input type="radio" name="a" value="Pin a revision, and the editor shows 'a newer version is available' with an Update button"><div><b>Pin a revision and offer updates</b><span>Safe and fixes can spread. It brings back the versions D5 left out, and someone has to press Update in every playbook.</span></div></label>
+      </div>
+      <textarea name="note" placeholder="Note (optional)"></textarea>
+      <div class="qfoot"><button class="btn primary" type="submit">Queue answer</button><span class="state">Not queued</span></div>
+    </form>
+
+    <form class="card q" data-lavish-question="Q2-page-goes-private">
+      <h3>Q2 · A public page goes private or is deleted. What happens to other people's playbooks that use it?</h3>
+      <p class="why">From the discussion. Options there: keep a snapshot, show it as missing, or refuse the change.</p>
+      <div class="choices">
+        <label class="choice"><input type="radio" name="a" value="Keep a frozen copy: other people's playbooks keep the text as it was at that moment, marked frozen, with 'Make it a page of mine' and 'Remove'. The owner sees a count before confirming"><div><b>They keep a frozen copy of the text as it was</b><span>Nobody's run breaks and the owner isn't blocked. The owner's later edits stay private. The text they once published stays where it was used, and the dialog says so.</span></div></label>
+        <label class="choice"><input type="radio" name="a" value="Missing: the part drops out of the joined prompt, the editor shows it as missing, and get_playbook tells the agent a page is gone" checked><div><b>It goes missing</b><span class="rec">answered</span><span>The owner's choice is fully respected. Other people's runs quietly lose rules or data steps, and they may not notice.</span></div></label>
+        <label class="choice"><input type="radio" name="a" value="Refuse: a page used in someone else's playbook can't be made private or deleted"><div><b>Refuse while others use it</b><span>Nothing changes for anyone. The owner is stuck with a public page they can only edit, and could empty it out to get around this.</span></div></label>
+      </div>
+      <textarea name="note" placeholder="Note (optional)"></textarea>
+      <div class="qfoot"><button class="btn primary" type="submit">Queue answer</button><span class="state">Not queued</span></div>
+    </form>
+
+    <form class="card q" data-lavish-question="Q3-playbook-sharing">
+      <h3>Q3 · Do playbooks move to the same Private / Public model?</h3>
+      <p class="why">From the discussion. Today they're Private, Named people or Anyone with the link (SW-1405 D9). Moving them also fixes "I can't see your playbook".</p>
+      <div class="choices">
+        <label class="choice"><input type="radio" name="a" value="Yes. Link becomes Public, Named becomes Private (never widened without the owner), and each owner gets a one-time notice listing what changed" checked><div><b>Yes. Link → Public, Named → Private, with a notice</b><span class="rec">answered</span><span>One model for both. Nothing becomes more visible than its owner chose. Named viewers lose access until the owner makes it public, and the notice tells the owner that.</span></div></label>
+        <label class="choice"><input type="radio" name="a" value="Yes. Link and Named both become Public"><div><b>Yes. Link and Named both become Public</b><span>Nobody loses access. A playbook shared with three people becomes visible to everyone on the server without the owner saying so.</span></div></label>
+        <label class="choice"><input type="radio" name="a" value="No. Playbooks keep SW-1405's sharing; only pages are Private / Public"><div><b>No, playbooks keep their three levels</b><span>No migration. Two sharing models side by side, and the 12-15 problem stays for playbooks.</span></div></label>
+      </div>
+      <textarea name="note" placeholder="Note (optional)"></textarea>
+      <div class="qfoot"><button class="btn primary" type="submit">Queue answer</button><span class="state">Not queued</span></div>
+    </form>
+
+    <form class="card q" data-lavish-question="Q4-public-playbook-private-page">
+      <h3>Q4 · Can a public playbook use a private page?</h3>
+      <p class="why">Anyone running a public playbook gets its joined text, so a private page in it would be read by everyone.</p>
+      <div class="choices">
+        <label class="choice"><input type="radio" name="a" value="No. Making a playbook public (or adding a private page to a public one) is refused, with a one-click 'Make both public'" checked><div><b>No. Offer "Make both public"</b><span class="rec">answered</span><span>"Private" keeps one meaning: only you read it. One extra dialog when you publish a playbook.</span></div></label>
+        <label class="choice"><input type="radio" name="a" value="Yes. A private page's text reaches whoever runs a public playbook that uses it; private only means it isn't in the Public list"><div><b>Yes. Private only hides it from the Public list</b><span>No dialog. "Private" then means "unlisted", which is easy to get wrong.</span></div></label>
+        <label class="choice"><input type="radio" name="a" value="Yes, but the private page is left out for anyone but its owner"><div><b>Yes, but other people's runs skip the private page</b><span>Never leaks text. The same playbook builds different decks for different people, which is hard to explain.</span></div></label>
+      </div>
+      <textarea name="note" placeholder="Note (optional)"></textarea>
+      <div class="qfoot"><button class="btn primary" type="submit">Queue answer</button><span class="state">Not queued</span></div>
+    </form>
+
+    <form class="card q" data-lavish-question="Q5-page-fields">
+      <h3>Q5 · Is a page only prompt text, or can it carry inputs and steps too?</h3>
+      <p class="why">From the discussion. A playbook has inputs and a template. Its "How to run it" steps are written by SlideWorks, so a page wouldn't need those.</p>
+      <div class="choices">
+        <label class="choice"><input type="radio" name="a" value="Text only, plus name, short name and what it's for. Inputs and template stay on the playbook; a page names inputs in bold" checked><div><b>Text only. Inputs and template stay on the playbook</b><span class="rec">answered</span><span>Simple to write and to join. A page that needs <b>sprint</b> relies on the playbook declaring it, and nothing checks that.</span></div></label>
+        <label class="choice"><input type="radio" name="a" value="Pages can declare inputs; the playbook's inputs are its own plus its pages', merged by name, with the playbook's winning"><div><b>Pages declare inputs, and the playbook merges them</b><span>Adding a page brings what it needs. Merging rules (two pages, same name, different descriptions) and more UI.</span></div></label>
+      </div>
+      <textarea name="note" placeholder="Note (optional)"></textarea>
+      <div class="qfoot"><button class="btn primary" type="submit">Queue answer</button><span class="state">Not queued</span></div>
+    </form>
+
+    <form class="card q" data-lavish-question="Q6-own-text">
+      <h3>Q6 · Does a playbook keep its own prompt text?</h3>
+      <p class="why">Today a playbook's prompt is all its text. With pages, the slide list for this one playbook still has to live somewhere.</p>
+      <div class="choices">
+        <label class="choice"><input type="radio" name="a" value="Yes, as one part in the list that can be moved, removed or added back; existing playbooks become their own text alone" checked><div><b>Yes, as a part you can move</b><span class="rec">answered</span><span>Existing playbooks keep working with no change. You can put your own text after a shared rule to override it.</span></div></label>
+        <label class="choice"><input type="radio" name="a" value="Yes, always first, before the pages"><div><b>Yes, always first</b><span>Simpler list. You can't override a page's rule after it.</span></div></label>
+        <label class="choice"><input type="radio" name="a" value="No: a playbook is pages only; existing prompts are moved into a private page each"><div><b>No, pages only</b><span>One kind of text. Every one-off slide list becomes a page that clutters the Pages tab.</span></div></label>
+      </div>
+      <textarea name="note" placeholder="Note (optional)"></textarea>
+      <div class="qfoot"><button class="btn primary" type="submit">Queue answer</button><span class="state">Not queued</span></div>
+    </form>
+
+    <form class="card q" data-lavish-question="Q7-try-page">
+      <h3>Q7 · What does trying a page over MCP do?</h3>
+      <p class="why">From the discussion. The server never calls a model, so any "run" happens in the agent.</p>
+      <div class="choices">
+        <label class="choice"><input type="radio" name="a" value="try_page returns a brief for a one-page playbook; the agent follows it and builds a real deck titled 'Try: …' that the person deletes" checked><div><b><code>try_page</code> returns a one-page brief, and the agent builds a "Try:" deck</b><span class="rec">answered</span><span>You see what the page really does to a deck. It leaves a deck behind to delete.</span></div></label>
+        <label class="choice"><input type="radio" name="a" value="get_page only: the agent reads the text and says what it would do, building nothing"><div><b>Read only: the agent says what it would do</b><span>Nothing to clean up. You never see the slides, which is most of what you'd want to check.</span></div></label>
+        <label class="choice"><input type="radio" name="a" value="try_page also takes a playbook, and returns that playbook's brief with the page swapped or added, so a draft page can be tried in context"><div><b>Try it inside a playbook</b><span>Tests the page where it will be used. A bigger tool, and the plain one-page try is still useful.</span></div></label>
+      </div>
+      <textarea name="note" placeholder="Note (optional)"></textarea>
+      <div class="qfoot"><button class="btn primary" type="submit">Queue answer</button><span class="state">Not queued</span></div>
+    </form>
+
+    <form class="card q" data-lavish-question="Q8-public-reach">
+      <h3>Q8 · Who does "Public" reach?</h3>
+      <p class="why">SlideWorks is open source. On a company's own server, public means the company. On the hosted service, it means every user.</p>
+      <div class="choices">
+        <label class="choice"><input type="radio" name="a" value="Everyone signed in to this server. Pages start private, and the first switch to public names the server in the dialog" checked><div><b>Everyone signed in to this server, and the dialog says which server</b><span class="rec">answered</span><span>What the scope says, with no teams. The words make the hosted case clear before anyone publishes.</span></div></label>
+        <label class="choice"><input type="radio" name="a" value="Everyone signed in with the same email domain as the owner"><div><b>Only people with the same email domain</b><span>Safer on the hosted service. It's a team in all but name, which is out of scope.</span></div></label>
+      </div>
+      <textarea name="note" placeholder="Note (optional)"></textarea>
+      <div class="qfoot"><button class="btn primary" type="submit">Queue answer</button><span class="state">Not queued</span></div>
+    </form>
+
+    <form class="card q" data-lavish-question="Q9-where-pages-live">
+      <h3>Q9 · Where do Pages live in the app?</h3>
+      <p class="why">The top bar has Decks, Templates and Playbooks.</p>
+      <div class="choices">
+        <label class="choice"><input type="radio" name="a" value="A Pages tab inside Playbooks" checked><div><b>A tab inside Playbooks</b><span class="rec">answered</span><span>Pages exist to build playbooks. The top bar stays short.</span></div></label>
+        <label class="choice"><input type="radio" name="a" value="A fourth item in the top bar: Decks, Templates, Playbooks, Pages"><div><b>Its own item in the top bar</b><span>Easier to find. "Pages" next to "Decks" may read as deck pages.</span></div></label>
+      </div>
+      <textarea name="note" placeholder="Note (optional)"></textarea>
+      <div class="qfoot"><button class="btn primary" type="submit">Queue answer</button><span class="state">Not queued</span></div>
+    </form>
+
+    <form class="card q" data-lavish-question="Q10-joined-view">
+      <h3>Q10 · Show the joined prompt in the playbook editor?</h3>
+      <p class="why">SW-1405 D7 left out a preview in the app. With pages, the full prompt isn't written down anywhere you can read it.</p>
+      <div class="choices">
+        <label class="choice"><input type="radio" name="a" value="Yes: a read-only 'What the agent reads' panel under the parts list, showing the joined prompt" checked><div><b>Yes, a read-only "What the agent reads" panel</b><span class="rec">answered</span><span>Text only, no run, so it doesn't undo D7's reason. It's the only way to check the order reads well.</span></div></label>
+        <label class="choice"><input type="radio" name="a" value="No: each page has a View link; the whole text is only seen through get_playbook"><div><b>No, View each page on its own</b><span>Keeps D7 exactly. Checking the joined text means asking an agent.</span></div></label>
+      </div>
+      <textarea name="note" placeholder="Note (optional)"></textarea>
+      <div class="qfoot"><button class="btn primary" type="submit">Queue answer</button><span class="state">Not queued</span></div>
+    </form>
+
+    <form class="card q" data-lavish-question="Q11-limits">
+      <h3>Q11 · Limits</h3>
+      <p class="why">The joined prompt goes into the agent's context. Someone else's page edit can make your playbook longer, so a cap checked at save time can't hold.</p>
+      <div class="choices">
+        <label class="choice"><input type="radio" name="a" value="A page up to 50,000 characters, up to 20 parts per playbook. The joined length is shown and turns amber over 50,000, but isn't capped" checked><div><b>Page 50,000, 20 parts, joined length shown but not capped</b><span class="rec">answered</span><span>The same as today's prompt limit. You're told, never blocked by someone else's edit.</span></div></label>
+        <label class="choice"><input type="radio" name="a" value="A hard cap of 50,000 on the joined prompt; get_playbook cuts it off and says so"><div><b>Hard cap on the joined prompt</b><span>Context stays bounded. A run can lose its last part because someone else made their page longer.</span></div></label>
+        <label class="choice"><input type="radio" name="a" value="A page up to 10,000 characters, up to 10 parts"><div><b>Smaller: page 10,000, 10 parts</b><span>Keeps pages short and reusable. Tight for a long data page.</span></div></label>
+      </div>
+      <textarea name="note" placeholder="Note (optional)"></textarea>
+      <div class="qfoot"><button class="btn primary" type="submit">Queue answer</button><span class="state">Not queued</span></div>
+    </form>
+
+    <form class="card q" data-lavish-question="Q12-measure">
+      <h3>Q12 · SW-1430's Measure</h3>
+      <p class="why">The Feature was made to fix "nobody else can see it", so the number should show reuse by other people.</p>
+      <div class="choices">
+        <label class="choice"><input type="radio" name="a" value="Weekly: public pages used in someone else's playbook, and get_playbook reads that include another person's page. Target after two weeks" checked><div><b>Pages reused by other people, and runs that include one</b><span class="rec">answered</span><span>Counts sharing that's actually used. Both come from existing tables and the MCP log.</span></div></label>
+        <label class="choice"><input type="radio" name="a" value="Pages created per week, split private / public"><div><b>Pages made per week</b><span>Easy to count. Counts writing, not reuse.</span></div></label>
+      </div>
+      <textarea name="note" placeholder="Note (optional)"></textarea>
+      <div class="qfoot"><button class="btn primary" type="submit">Queue answer</button><span class="state">Not queued</span></div>
+    </form>
+  </div>
+
+  <div class="copyall">
+    <button type="button" class="btn" id="queueAll">Queue all 12 answers</button>
+    <button type="button" class="btn" id="copyAll">Copy all answers</button>
+    <span id="copyStatus" role="status" aria-live="polite" style="color:var(--muted);font-size:13px"></span>
+  </div>
+</section>
+
+</main>
+
+<script>
+(() => {
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+  // ---------- data ----------
+  const PAGES = {
+    'house-deck-rules': { name: 'House deck rules', owner: 'Mira Okafor', mine: false, vis: 'pub', rev: 6, purpose: 'Slide count, titles, speaker notes and plain words for every deck we make',
+      text: "## House rules\n- No more than 10 slides. One idea per slide.\n- Titles say the point, e.g. \"Checkout is 20% faster\", not \"Performance\".\n- Speaker notes on every slide: who did the work, and where each number came from.\n- Plain words. Spell out an acronym the first time." },
+    'shiplean-sprint-data': { name: 'ShipLean sprint data', owner: 'you', mine: true, vis: 'pub', rev: 4, purpose: "How to read a sprint's goal, closed items and carried-over items from the ShipLean MCP",
+      text: "## Sprint data from ShipLean\n- Use the ShipLean MCP. Call `sprint_review` for the sprint in the **sprint** input.\n- Keep: the sprint goal, items closed, and items carried over with the reason from their last comment.\n- If the person gave a **team**, keep only that team's items.\n- If ShipLean isn't connected, stop and tell the person. Don't guess the numbers." },
+    'stakeholder-voice': { name: 'Stakeholder voice', owner: 'you', mine: true, vis: 'prv', rev: 2, purpose: "Write for people who weren't in the room: outcomes, not ticket titles",
+      text: "## Voice\nWrite for people who weren't in the sprint. Say what changed for them, not the ticket title: \"Hosts can now refund in one step\", not \"SW-812 refund flow\"." },
+    'analytics-releases': { name: 'Releases and incidents', owner: 'Alex Chen', mine: false, vis: 'pub', rev: 3, purpose: "Releases and incidents in a date range from the analytics MCP, with a fallback when it isn't there",
+      text: "## Releases and incidents\n- If you have the analytics MCP, get the releases and incidents between the sprint's start and end dates.\n- If you don't, skip this and say so at the end." },
+    'incident-timeline': { name: 'Incident timeline', owner: 'Alex Chen', mine: false, vis: 'pub', rev: 5, purpose: 'A minute-by-minute timeline from the incident channel and the pager',
+      text: "## Timeline\n- Read the incident channel with the Slack MCP, from the first page to the all-clear.\n- One row per event: time (UTC), who, what. Merge anything within 2 minutes." },
+    'quarter-numbers': { name: 'Quarter numbers', owner: 'Priya Shah', mine: false, vis: 'pub', rev: 9, purpose: 'Bookings, revenue and margin for a quarter from the finance MCP, against the same quarter last year',
+      text: "## Quarter numbers\n- Use the finance MCP's `quarter_summary` for the **quarter** input: bookings, revenue, margin.\n- Compare with the same quarter last year, not the last quarter." },
+  };
+  let own = "## Who it's for\nStakeholders who weren't in the sprint.\n\n## Build\n1. `title`: \"Sprint 10 review\" style title, the **quarter** as the subtitle.\n2. `big-number`: items shipped out of items planned.\n3. `cards`: the three changes that matter most to stakeholders.\n4. `compare`: planned vs shipped. One line on each slipped item and why.\n5. `bullets`: next sprint's goal and its top three items.\n6. `close`: questions.";
+  const parts = [{ k: 'page', id: 'house-deck-rules' }, { k: 'page', id: 'shiplean-sprint-data' }, { k: 'prompt' }, { k: 'page', id: 'stakeholder-voice' }];
+
+  // ---------- composer ----------
+  const dirty = () => { $('#cmpSaved').textContent = 'Unsaved changes'; $('#cmpSaved').classList.add('dirty'); $('#cmpSave').disabled = false; };
+  const visPill = (p) => p.vis === 'pub' ? '<span class="vis pub"><svg><use href="#i-globe"/></svg>Public</span>' : '<span class="vis prv"><svg><use href="#i-lock"/></svg>Private</span>';
+  const joinedText = () => {
+    const out = ['## Prompt', '', '<span class="pm">This prompt is joined from ' + parts.length + ' part' + (parts.length === 1 ? '' : 's') + '. Follow all of them; where they disagree, the later part wins.</span>'];
+    parts.forEach((x, i) => {
+      out.push('');
+      if (x.k === 'prompt') { out.push('<span class="ph">&lt;!-- part ' + (i + 1) + " · this playbook's own text --&gt;</span>"); out.push(esc(own)); }
+      else { const p = PAGES[x.id]; out.push('<span class="ph">&lt;!-- part ' + (i + 1) + ' · page ' + x.id + ' · ' + (p.mine ? 'yours' : 'by ' + p.owner) + ' · revision ' + p.rev + ' --&gt;</span>'); out.push(esc(p.text)); }
+    });
+    return out.join('\n');
+  };
+  const joinedLen = () => parts.reduce((n, x) => n + (x.k === 'prompt' ? own.length : PAGES[x.id].text.length), 0);
+  let flashAt = -1;
+  const paint = () => {
+    $('#parts').innerHTML = parts.map((x, i) => {
+      const up = '<button type="button" data-up="' + i + '"' + (i === 0 ? ' disabled' : '') + ' aria-label="Move up">↑</button>';
+      const dn = '<button type="button" data-dn="' + i + '"' + (i === parts.length - 1 ? ' disabled' : '') + ' aria-label="Move down">↓</button>';
+      const rm = '<button type="button" class="rm" data-rm="' + i + '">Remove</button>';
+      const cls = 'part' + (i === flashAt ? ' flash' : '');
+      if (x.k === 'prompt') {
+        return '<div class="' + cls + ' own"><span class="pos">' + (i + 1) + '</span><div class="what"><b>This playbook\'s own text</b><small>Only in this playbook. ' + own.length.toLocaleString('en-GB') + ' characters</small>' +
+          '<textarea class="md" id="ownText" spellcheck="false">' + esc(own) + '</textarea></div><div class="tools">' + up + dn + rm + '</div></div>';
+      }
+      const p = PAGES[x.id];
+      return '<div class="' + cls + '"><span class="pos">' + (i + 1) + '</span><div class="what"><b>' + p.name + ' <code>' + x.id + '</code> ' + visPill(p) + '</b><small>' + (p.mine ? 'Yours' : 'By ' + p.owner) + ' · ' + p.text.length.toLocaleString('en-GB') + ' characters · ' + p.purpose + '</small></div><div class="tools"><button type="button">View</button>' + up + dn + rm + '</div></div>';
+    }).join('');
+    flashAt = -1;
+    $('#addOwn').hidden = parts.some(x => x.k === 'prompt');
+    const n = joinedLen(); const m = $('#meter');
+    m.querySelector('i').style.width = Math.min(100, n / 500) + '%';
+    m.querySelector('.t').textContent = n.toLocaleString('en-GB') + ' / 50,000 joined';
+    m.classList.toggle('over', n > 50000);
+    $('#joinedOut').innerHTML = joinedText();
+    $('#sideParts').textContent = parts.length;
+    const t = $('#ownText'); if (t) t.addEventListener('input', () => { own = t.value; $('#joinedOut').innerHTML = joinedText(); const n2 = joinedLen(); m.querySelector('.t').textContent = n2.toLocaleString('en-GB') + ' / 50,000 joined'; dirty(); });
+  };
+  $('#parts').addEventListener('click', (e) => {
+    const d = e.target.dataset; let i;
+    if (d.up !== undefined) { i = +d.up; [parts[i - 1], parts[i]] = [parts[i], parts[i - 1]]; flashAt = i - 1; }
+    else if (d.dn !== undefined) { i = +d.dn; [parts[i + 1], parts[i]] = [parts[i], parts[i + 1]]; flashAt = i + 1; }
+    else if (d.rm !== undefined) { parts.splice(+d.rm, 1); }
+    else return;
+    paint(); dirty(); paintPicker();
+  });
+  $('#addOwn').addEventListener('click', () => { own = ''; parts.push({ k: 'prompt' }); flashAt = parts.length - 1; paint(); dirty(); });
+  $('#addPage').addEventListener('click', () => { $('#picker').scrollIntoView({ behavior: 'smooth' }); setTimeout(() => $('#pkQ').focus(), 400); });
+  $('#cmpSave').addEventListener('click', () => { $('#cmpSaved').textContent = 'Saved · just now'; $('#cmpSaved').classList.remove('dirty'); $('#cmpSave').disabled = true; });
+
+  // ---------- picker ----------
+  let pkSel = null, pkScope = 'all';
+  const paintPicker = () => {
+    const q = $('#pkQ').value.trim().toLowerCase();
+    const match = (id) => { const p = PAGES[id]; return !q || (p.name + ' ' + id + ' ' + p.purpose + ' ' + p.owner).toLowerCase().includes(q); };
+    const ids = Object.keys(PAGES).filter(match);
+    const mine = ids.filter(id => PAGES[id].mine), pub = ids.filter(id => !PAGES[id].mine);
+    const row = (id) => { const p = PAGES[id]; const inPb = parts.some(x => x.id === id);
+      return '<label class="row' + (pkSel === id ? ' sel' : '') + '"><input type="radio" name="pk" value="' + id + '"' + (pkSel === id ? ' checked' : '') + '><div><b>' + p.name + '</b><small>' + (p.mine ? (p.vis === 'pub' ? 'Yours · public' : 'Yours · private') : 'By ' + p.owner) + ' · ' + p.purpose + '</small></div><span class="in">' + (inPb ? '✓ in this playbook' : '') + '</span></label>'; };
+    let h = '';
+    if (pkScope !== 'pub' && mine.length) h += '<div class="grp">Yours</div>' + mine.map(row).join('');
+    if (pkScope !== 'mine' && pub.length) h += '<div class="grp">Public</div>' + pub.map(row).join('');
+    $('#pkList').innerHTML = h || '<div class="note" style="padding:14px">No pages match "' + esc(q) + '". Try the owner\'s name, or make a new page.</div>';
+    if (pkSel && PAGES[pkSel]) {
+      const p = PAGES[pkSel];
+      $('#pkPrev').innerHTML = '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b style="font-size:15px">' + p.name + '</b>' + visPill(p) + '</div><span class="note">' + (p.mine ? 'Yours' : 'By ' + p.owner) + ' · revision ' + p.rev + ' · ' + p.text.length + ' characters</span><div class="cp-out">' + esc(p.text) + '</div>' +
+        (p.mine ? '' : '<span class="note">You\'ll get ' + p.owner.split(' ')[0] + '\'s later edits on the next run. If it goes private or is deleted, it shows as missing in your playbook.</span>');
+      $('#pkAdd').disabled = false;
+      $('#pkNote').textContent = parts.some(x => x.id === pkSel) ? 'Already in this playbook. Adding it again puts a second copy at the end.' : 'It goes at the end. Move it in the list after.';
+    } else { $('#pkPrev').innerHTML = '<span class="note">Pick a page on the left to read its text here.</span>'; $('#pkAdd').disabled = true; }
+  };
+  $('#pkList').addEventListener('change', (e) => { pkSel = e.target.value; paintPicker(); });
+  $('#pkQ').addEventListener('input', paintPicker);
+  $('#pkScope').addEventListener('click', (e) => { const s = e.target.dataset.s; if (!s) return; pkScope = s; $$('#pkScope span').forEach(x => x.classList.toggle('on', x.dataset.s === s)); paintPicker(); });
+  $('#pkCancel').addEventListener('click', () => { pkSel = null; paintPicker(); });
+  $('#pkAdd').addEventListener('click', () => {
+    if (!pkSel) return;
+    parts.push({ k: 'page', id: pkSel }); flashAt = parts.length - 1; pkSel = null;
+    paint(); paintPicker(); dirty();
+    $('#composer').scrollIntoView({ behavior: 'smooth' });
+  });
+  pkSel = 'analytics-releases';
+  paint(); paintPicker();
+
+  // ---------- page editor visibility ----------
+  const dlg = $('#visDlg'); let pending = null;
+  $('#visBox').addEventListener('change', (e) => {
+    const v = e.target.value; pending = v;
+    if (v === 'private') {
+      $('#visDlgH').textContent = 'Make "ShipLean sprint data" private?';
+      $('#visDlgB').innerHTML = '<span>It\'s in 3 playbooks. The other person\'s playbook loses it: the part shows as missing there, and their runs skip it.</span><span>Your <b>Board update</b> is public, and a public playbook can\'t use a private page, so it becomes private too. Sprint review keeps following the page.</span>';
+      $('#visYes').textContent = 'Make both private';
+    } else {
+      $('#visDlgH').textContent = 'Make "ShipLean sprint data" public?';
+      $('#visDlgB').innerHTML = '<span>Everyone signed in to <b>slideworks.example</b> can read it, use it in their playbooks and copy it. Only you can edit it.</span><span>Your later edits reach their playbooks on the next run.</span>';
+      $('#visYes').textContent = 'Make public';
+    }
+    dlg.showModal();
+  });
+  const setPill = (v) => { const p = $('#peVis'); p.className = 'vis ' + (v === 'public' ? 'pub' : 'prv'); p.innerHTML = '<svg><use href="#i-' + (v === 'public' ? 'globe' : 'lock') + '"/></svg>' + (v === 'public' ? 'Public' : 'Private'); };
+  $('#visYes').addEventListener('click', () => { setPill(pending); dlg.close(); });
+  $('#visNo').addEventListener('click', () => { const back = pending === 'private' ? 'public' : 'private'; $$('#visBox input').forEach(i => i.checked = i.value === back); dlg.close(); });
+
+  // ---------- questions: local state until "Queue answer" ----------
+  const queueOne = (form) => {
+    const st = form.querySelector('.state');
+    const key = form.dataset.lavishQuestion;
+    const title = form.querySelector('h3').textContent.trim();
+    const fd = new FormData(form);
+    const note = (fd.get('note') || '').toString().trim();
+    const answer = (fd.get('a') || '').toString();
+    const data = { question: key, answer }; if (note) data.note = note;
+    const prompt = 'SW-1430 mockups, ' + title + ' → ' + answer + (note ? '. Note: ' + note : '') + '. Record this as a decision on SW-1430 and update the mockups if it changes them.';
+    if (window.lavish && window.lavish.queuePrompt) {
+      window.lavish.queuePrompt(prompt, { tag: 'choice', text: title + ': ' + answer, element: form, queueKey: key, data });
+      st.textContent = 'Queued. Press Send to agent in the Lavish bar.';
+    } else {
+      st.textContent = 'Lavish is not running. Use "Copy all answers" below.';
+    }
+    st.classList.add('queued');
+  };
+  $$('form.q').forEach(form => {
+    const st = form.querySelector('.state');
+    form.addEventListener('change', () => { if (st.classList.contains('queued')) { st.textContent = 'Changed since queued. Queue again to replace.'; st.classList.remove('queued'); } });
+    form.addEventListener('submit', e => { e.preventDefault(); queueOne(form); });
+  });
+  $('#queueAll').addEventListener('click', () => { $$('form.q').forEach(queueOne); $('#copyStatus').textContent = window.lavish && window.lavish.queuePrompt ? 'All 12 queued. Press Send to agent in the Lavish bar.' : 'Lavish is not running. Use "Copy all answers".'; });
+  $('#copyAll').addEventListener('click', async () => {
+    const out = $$('form.q').map(f => {
+      const fd = new FormData(f); const note = (fd.get('note') || '').toString().trim();
+      return f.querySelector('h3').textContent.trim() + ': ' + fd.get('a') + (note ? ' (note: ' + note + ')' : '');
+    }).join('\n');
+    const st = $('#copyStatus');
+    try { await navigator.clipboard.writeText(out); st.textContent = 'Answers copied.'; }
+    catch { const t = document.createElement('textarea'); t.value = out; t.rows = 10; t.readOnly = true; $('.copyall').appendChild(t); t.select(); st.textContent = 'Clipboard blocked. Copy the answers below.'; }
+  });
+})();
+</script>
+</body>
+</html>

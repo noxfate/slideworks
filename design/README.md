@@ -24,6 +24,7 @@ Mockups and design decisions, with one folder per Feature, and the brand kit and
 | [`sw-1364-foldables/`](sw-1364-foldables/) | SW-1364 SlideWorks on the foldables: iPhone Duo and Galaxy Z Fold8 (guest page, app screens, rotation, build) | Mockups reviewed 4 Dec, layout switch added in round 1; decisions D1–D11 settled; not built |
 | [`sw-1392-subtitle-rows/`](sw-1392-subtitle-rows/) | SW-1392 Subtitles in two fixed rows that roll up (big screen, guest phone sideways and upright) | Mockups reviewed 4 Dec; decisions D1–D8 settled; not built |
 | [`sw-1405-playbooks/`](sw-1405-playbooks/) | SW-1405 Playbooks: saved steps an agent follows to build a deck you make again and again | Built (PR #113) |
+| [`sw-1430-pages/`](sw-1430-pages/) | SW-1430 Pages: public or private prompt blocks that playbooks pull in, in order | Mockups reviewed 16 Dec; decisions D1–D12 settled; not built |
 
 ## SW-1 Foundation
 
@@ -774,3 +775,37 @@ Open [`sw-1405-playbooks/sw-1405-mockups.html`](sw-1405-playbooks/sw-1405-mockup
 - **D16. Limits:** name 80, short name 40, purpose 160, prompt 50,000 characters, up to 25 inputs.
 - **D17. Naming a playbook:** a short name, unique per owner. `get_playbook` takes the id or the short name, and a short name that matches more than one returns the candidates.
 - **D18. Measure:** `get_playbook` reads per week from the MCP tool-call log, split into own and shared reads.
+
+## SW-1430 Pages
+
+Open [`sw-1430-pages/sw-1430-mockups.html`](sw-1430-pages/sw-1430-mockups.html) in a browser. A page is a block of prompt text that people write once and reuse, such as "House deck rules" or "ShipLean sprint data". A playbook's prompt becomes an ordered list of parts: pages, plus the playbook's own text. When an agent runs the playbook, `get_playbook` joins the parts into one prompt. A page is either private or public, with no teams, named people or share links. You see your own pages and every public page, and a playbook can use any page you can see. Playbooks move to the same Private / Public model.
+
+The page is interactive: the page editor's Private / Public switch asks first, and in the playbook editor you can move, remove and add parts and read the joined prompt as it changes. The page picker searches, previews a page and adds it to the list.
+
+| Screen | PNG |
+|---|---|
+| Scope, the settled decisions, and what is out | [01-scope](sw-1430-pages/png/sw-1430-01-scope.png) |
+| The Pages tab: yours and public | [02-list](sw-1430-pages/png/sw-1430-02-list.png) |
+| The page editor, with the Private / Public switch | [03-page-editor](sw-1430-pages/png/sw-1430-03-page-editor.png) |
+| Building a playbook from parts, and "What the agent reads" | [04-composer](sw-1430-pages/png/sw-1430-04-composer.png) |
+| Adding a page: search, preview, add | [05-picker](sw-1430-pages/png/sw-1430-05-picker.png) |
+| States: missing pages, switching visibility, someone else's page, public playbooks, the Playbooks list after the change | [06-states](sw-1430-pages/png/sw-1430-06-states.png) |
+| How it runs: parts joined by `get_playbook`, and `try_page` | [07-flow](sw-1430-pages/png/sw-1430-07-flow.png) |
+| The MCP tools and the joined prompt | [08-mcp](sw-1430-pages/png/sw-1430-08-mcp.png) |
+| Proposed contracts: tables, routes, shared services, measure | [09-contracts](sw-1430-pages/png/sw-1430-09-contracts.png) |
+| The questions and the answers given | [10-questions](sw-1430-pages/png/sw-1430-10-questions.png) |
+
+### Decisions (2026-12-16)
+
+- **D1. Copy or follow:** a playbook follows its pages. It stores the page id and joins the page's current text each time `get_playbook` reads it.
+- **D2. A page goes private or is deleted:** it goes missing from other people's playbooks. The part keeps its place and shows as missing in the editor and on the Playbooks list. Runs skip it, and `get_playbook` tells the agent to say so. A page made public again comes back by itself.
+- **D3. Playbook sharing:** playbooks move to Private / Public too. Link becomes Public and Named becomes Private, so nothing is widened without the owner, and each owner gets a one-time notice saying what changed.
+- **D4. Public playbooks and private pages:** a public playbook can't use a private page. Making one public offers "Make both public", and making a page private that one of your public playbooks uses offers "Make both private".
+- **D5. What a page holds:** text only, plus name, short name and what it's for. Inputs and template stay on the playbook, and a page names inputs in bold.
+- **D6. The playbook's own text:** one part in the list that can be moved, removed or added back. An existing playbook becomes its own text alone.
+- **D7. Trying a page:** `try_page` returns a brief for a one-page playbook. The agent follows it and builds a real deck titled "Try: …" that the person deletes.
+- **D8. Who Public reaches:** everyone signed in to this server. Pages start private, and the dialog that makes one public names the server.
+- **D9. Where pages live:** a Pages tab inside Playbooks.
+- **D10. Joined prompt in the app:** a read-only "What the agent reads" panel under the parts list. It shows text only and runs nothing, a narrow exception to SW-1405's D7.
+- **D11. Limits:** a page up to 50,000 characters and up to 20 parts per playbook. The joined length is shown and turns amber over 50,000, but isn't capped, because someone else's page edit can make a playbook longer.
+- **D12. Measure:** each week, public pages used in someone else's playbook, and `get_playbook` reads that include another person's page. The target is set after two weeks.
