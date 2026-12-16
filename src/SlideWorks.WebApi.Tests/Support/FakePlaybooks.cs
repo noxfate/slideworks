@@ -24,6 +24,10 @@ public sealed class FakePlaybooks : IPlaybooks
     // What Resolve answers: by default the Editor as the one match. Set one with Candidates to answer an ambiguous short name.
     public PlaybookResolution? Resolution { get; set; }
 
+    // When set, UpdateAsync throws it after recording the call while every other method still answers: a refusal of the save
+    // itself, after the target was resolved. Put it back to null when the test is done.
+    public Exception? UpdateFailure { get; set; }
+
     public PlaybookWrite? LastWrite { get; private set; }
 
     public PlaybookPatch? LastPatch { get; private set; }
@@ -69,7 +73,8 @@ public sealed class FakePlaybooks : IPlaybooks
     {
         LastPatch = patch;
         LastRevision = revision;
-        return Task.FromResult(Answer("Update", id, Editor));
+        var answer = Answer("Update", id, Editor);
+        return UpdateFailure is { } failure ? throw failure : Task.FromResult(answer);
     }
 
     public Task DeleteAsync(ICurrentActor actor, string id) => Task.FromResult(Answer("Delete", id, true));

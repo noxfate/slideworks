@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
+using SlideWorks.WebApi.Features.Pages;
 using SlideWorks.WebApi.Features.Playbooks;
 using SlideWorks.WebApi.Features.Playbooks.Views;
 using SlideWorks.WebApi.Tests.Decks;
@@ -15,7 +16,12 @@ namespace SlideWorks.WebApi.Tests.Playbooks.Mcp;
 [CancelAfter(60000)]
 public class PlaybookToolsSkeletonTests : ApiTestFixture
 {
-    protected override Action<IServiceCollection>? ConfigureTestServices => FakePlaybooks.Register;
+    protected override Action<IServiceCollection>? ConfigureTestServices => services =>
+    {
+        FakePlaybooks.Register(services);
+        FakePlaybookParts.Register(services);
+        FakePages.Register(services);
+    };
 
     private FakePlaybooks Playbooks => Factory.Services.GetRequiredService<FakePlaybooks>();
 
@@ -31,25 +37,34 @@ public class PlaybookToolsSkeletonTests : ApiTestFixture
             first.TryGetProperty(key, out _).ShouldBeTrue(key);
         }
         first.GetProperty("inputs")[0].GetProperty("required").ValueKind.ShouldBeOneOf(JsonValueKind.True, JsonValueKind.False);
-        structured.GetProperty("playbooks").EnumerateArray().Select(p => p.GetProperty("source").GetString()).ShouldBeSubsetOf(["yours", "shared"]);
+        structured.GetProperty("playbooks").EnumerateArray().Select(p => p.GetProperty("source").GetString()).ShouldBeSubsetOf(["yours", "public"]);
     }
 
     [Test]
     public async Task GetPlaybook_WhenCalledOnWire_ShouldReturnObject()
     {
-        var result = await CallAsync("get_playbook", """{"playbook":"sprint-review"}""");
-
-        var structured = Structured(result);
-        var playbook = structured.GetProperty("playbook");
-        foreach (var key in new[] { "id", "shortName", "name", "purpose", "revision", "source", "owner", "template", "inputs" })
+        var before = Playbooks.Editor;
+        Playbooks.Editor = before with { Id = await PlaybookRowSeed.PlaybookAsync(Factory, TestUser.Alex, "skeleton-wire", visibility: Visibility.Public) };
+        try
         {
-            playbook.TryGetProperty(key, out _).ShouldBeTrue(key);
+            var result = await CallAsync("get_playbook", """{"playbook":"sprint-review"}""");
+
+            var structured = Structured(result);
+            var playbook = structured.GetProperty("playbook");
+            foreach (var key in new[] { "id", "shortName", "name", "purpose", "revision", "source", "owner", "template", "inputs" })
+            {
+                playbook.TryGetProperty(key, out _).ShouldBeTrue(key);
+            }
+            playbook.TryGetProperty("prompt", out _).ShouldBeFalse();
+            structured.GetProperty("steps").ValueKind.ShouldBe(JsonValueKind.Array);
+            structured.GetProperty("url").GetString().ShouldEndWith("/playbooks/" + playbook.GetProperty("id").GetString());
+            structured.TryGetProperty("candidates", out _).ShouldBeFalse();
+            McpWire.TextOf(result).ShouldNotBeNullOrWhiteSpace();
         }
-        playbook.TryGetProperty("prompt", out _).ShouldBeFalse();
-        structured.GetProperty("steps").ValueKind.ShouldBe(JsonValueKind.Array);
-        structured.GetProperty("url").GetString().ShouldEndWith("/playbooks/" + playbook.GetProperty("id").GetString());
-        structured.TryGetProperty("candidates", out _).ShouldBeFalse();
-        McpWire.TextOf(result).ShouldNotBeNullOrWhiteSpace();
+        finally
+        {
+            Playbooks.Editor = before;
+        }
     }
 
     [Test]
@@ -132,7 +147,7 @@ public class PlaybookToolsSkeletonTests : ApiTestFixture
             """{"jsonrpc":"2.0","id":7,"method":"initialize","params":{"protocolVersion":"2025-03-26","capabilities":{},"clientInfo":{"name":"t","version":"1"}}}""");
 
         response.GetProperty("result").GetProperty("instructions").GetString().ShouldBe(
-            "When the person asks you to use a playbook, or names a kind of deck they make often, call list_playbooks, then get_playbook, and follow its 'How to run it' steps.");
+            "When the person asks you to use a playbook, or names a kind of deck they make often, call list_playbooks, then get_playbook, and follow its 'How to run it' steps. A playbook may pull in pages; call try_page to try one page on its own.");
     }
 
     [TestCase(null, "revision_stale", "This playbook changed after you opened it.", "revision_stale: This playbook changed after you opened it.")]

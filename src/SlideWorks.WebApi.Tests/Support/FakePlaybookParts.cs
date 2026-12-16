@@ -46,6 +46,10 @@ public sealed class FakePlaybookParts : IPlaybookParts
         return part.ShortName == "house-deck-rules" ? HOUSE_TEXT : sprintText;
     }
 
+    // What Resolve answers: the editor sample's parts unless a test sets others (it puts them back). Additive, for the page
+    // owners' ids that the sample leaves null.
+    public IReadOnlyList<ResolvedPart>? Resolved { get; set; }
+
     public IReadOnlyList<string> Calls()
     {
         lock (_gate)
@@ -55,7 +59,7 @@ public sealed class FakePlaybookParts : IPlaybookParts
     }
 
     public Task<IReadOnlyList<ResolvedPart>> ResolveAsync(ICurrentActor actor, string playbookId)
-        => Task.FromResult(Record("Resolve", playbookId, SampleResolved()));
+        => Task.FromResult(Record("Resolve", playbookId, Resolved ?? SampleResolved()));
 
     public Task<IReadOnlyList<PlaybookPartView>> ViewsAsync(ICurrentActor actor, PlaybookRecord playbook)
         => Task.FromResult(Record("Views", playbook.Id, EditorSample.Parts));

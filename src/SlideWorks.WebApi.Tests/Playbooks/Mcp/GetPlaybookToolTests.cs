@@ -1,6 +1,8 @@
 using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
+using SlideWorks.WebApi.Features.Pages;
 using SlideWorks.WebApi.Features.Playbooks;
+using SlideWorks.WebApi.Features.Playbooks.Data;
 using SlideWorks.WebApi.Features.Playbooks.Mcp;
 using SlideWorks.WebApi.Features.Playbooks.Views;
 using SlideWorks.WebApi.Tests.Decks;
@@ -21,8 +23,41 @@ public class GetPlaybookToolTests : ApiTestFixture
     protected override Action<IServiceCollection>? ConfigureTestServices => services =>
     {
         FakePlaybooks.Register(services);
+        FakePlaybookParts.Register(services);
         _logs = CapturingLoggerProvider.Replace<GetPlaybookTool>(services);
     };
+
+    private FakePlaybookParts Parts => Factory.Services.GetRequiredService<FakePlaybookParts>();
+
+    private PlaybookEditorView _editor = null!;
+
+    [SetUp]
+    public void RememberSharedAnswers() => _editor = Playbooks.Editor;
+
+    [TearDown]
+    public void PutSharedAnswersBack()
+    {
+        Playbooks.Editor = _editor;
+        Parts.Resolved = null;
+    }
+
+    // Seeds a public playbook owned by `owner` (the access rule finds its row) and makes the fake answer it. The view's owner
+    // name stays the sample's unless a test gives one.
+    private async Task<string> UsePlaybookAsync(TestUser owner, string shortName, string? viewOwner = "Sam Rivera")
+    {
+        var id = await PlaybookRowSeed.PlaybookAsync(Factory, owner, shortName, visibility: Visibility.Public);
+        Playbooks.Editor = _editor with { Id = id, Owner = viewOwner };
+        return id;
+    }
+
+    private async Task<Guid> UserIdAsync(TestUser person)
+    {
+        await using var scope = Factory.Services.CreateAsyncScope();
+        return (await TestPeople.SignInAsync(scope.ServiceProvider, person)).Id;
+    }
+
+    private static ResolvedPart Page(Guid owner, string ownerName, string shortName)
+        => new(PlaybookPartKind.Page, "pg_" + shortName, shortName, shortName, owner, ownerName, Visibility.Public, 1, "Text of " + shortName, null);
 
     private FakePlaybooks Playbooks => Factory.Services.GetRequiredService<FakePlaybooks>();
 
@@ -57,29 +92,27 @@ public class GetPlaybookToolTests : ApiTestFixture
         }
     }
 
-    [TestCase(null, "yours")]
-    [TestCase("Sam Rivera", "shared")]
-    public async Task GetPlaybook_WhenRead_ShouldLogPlaybookReadWithSource(string? owner, string source)
+    [TestCase(true, "yours", null)]
+    [TestCase(false, "public", "Alex Chen")]
+    public async Task GetPlaybook_WhenRead_ShouldLogPlaybookReadWithSource(bool callerOwns, string source, string? viewOwner)
     {
-        var id = "pbk_logread" + source;
-        var before = Playbooks.Editor;
-        Playbooks.Editor = before with { Id = id, Owner = owner };
-        try
-        {
-            var result = await CallAsync($$"""{"playbook":"{{id}}"}""");
+        var owner = callerOwns ? TestUser.Sam : TestUser.Alex;
+        var id = await UsePlaybookAsync(owner, "log-" + source, viewOwner);
+        var (alex, mira) = (await UserIdAsync(TestUser.Alex), await UserIdAsync(TestUser.Mira));
+        Parts.Resolved = [Page(alex, "Alex Chen", "alex-page"), Page(mira, "Mira Okafor", "mira-page")];
 
-            Structured(result).GetProperty("playbook").GetProperty("source").GetString().ShouldBe(source);
-            _logs!.Lines.Where(line => line.Contains(id)).ShouldBe([$"{typeof(GetPlaybookTool).FullName}: PlaybookRead {id} {source}"]);
-        }
-        finally
-        {
-            Playbooks.Editor = before;
-        }
+        var result = await CallAsync($$"""{"playbook":"{{id}}"}""");
+
+        Structured(result).GetProperty("playbook").GetProperty("source").GetString().ShouldBe(source);
+        // Sam's playbook uses two pages that aren't his; Alex's uses his own and Mira's.
+        var others = callerOwns ? 2 : 1;
+        _logs!.Lines.Where(line => line.Contains(id)).ShouldBe([$"{typeof(GetPlaybookTool).FullName}: PlaybookRead {id} {source} {others}"]);
     }
 
     [Test]
     public async Task GetPlaybook_WhenCalled_ShouldKeepPromptOutOfStructuredContent()
     {
+        await UsePlaybookAsync(TestUser.Alex, "seed-whencalledshouldk");
         var prompt = Playbooks.Editor.Prompt;
 
         var result = await CallAsync("""{"playbook":"sprint-review"}""");
@@ -90,8 +123,74 @@ public class GetPlaybookToolTests : ApiTestFixture
         structured.GetProperty("steps").GetArrayLength().ShouldBe(6);
         var text = McpWire.TextOf(result);
         text.ShouldContain("## How to run it");
-        text.ShouldEndWith("## Prompt\n\n" + prompt + "\n");
+        // The prompt is now the parts joined (SW-1430 C4); the own text is inside it.
+        text.ShouldEndWith("## Prompt\n\n" + PromptJoin.From(FakePlaybookParts.SampleResolved()) + "\n");
+        text.ShouldContain(prompt);
         structured.GetProperty("playbook").GetProperty("template").GetProperty("usable").GetBoolean().ShouldBeFalse();
+    }
+
+    [Test]
+    public async Task GetPlaybook_WhenPartMissing_ShouldTellTheAgentToSaySo()
+    {
+        await UsePlaybookAsync(TestUser.Alex, "seed-whenpartmissingsh");
+        var result = await CallAsync("""{"playbook":"sprint-review"}""");
+
+        var text = McpWire.TextOf(result);
+        text.ShouldContain("This part is missing: its owner made the page private on 16 Dec 2026.");
+        text.ShouldContain("tell the person at the end that part 4 (Stakeholder voice) was skipped");
+        Structured(result).GetProperty("playbook").GetProperty("parts")[3].GetProperty("missing").GetProperty("why").GetString().ShouldBe("private");
+    }
+
+    [Test]
+    public async Task GetPlaybook_WhenRead_ShouldListPartsWithoutTextInStructuredContent()
+    {
+        await UsePlaybookAsync(TestUser.Alex, "seed-whenreadshouldlis");
+        var result = await CallAsync("""{"playbook":"sprint-review"}""");
+
+        var playbook = Structured(result).GetProperty("playbook");
+        var parts = playbook.GetProperty("parts");
+        parts.EnumerateArray().Select(p => p.GetProperty("kind").GetString()).ShouldBe(["page", "page", "prompt", "page"]);
+        parts[0].GetProperty("shortName").GetString().ShouldBe("shiplean-sprint-data");
+        playbook.GetProperty("visibility").GetString().ShouldBe("public");
+        var raw = Structured(result).GetRawText();
+        raw.ShouldNotContain(FakePlaybookParts.HOUSE_TEXT[..30]);
+        raw.ShouldNotContain("\"text\"");
+        McpWire.TextOf(result).ShouldContain(FakePlaybookParts.HOUSE_TEXT);
+    }
+
+    [Test]
+    public async Task GetPlaybook_WhenOthersPageJoined_ShouldLogOthersPages()
+    {
+        var id = await UsePlaybookAsync(TestUser.Alex, "log-others", "Alex Chen");
+        var (alex, mira) = (await UserIdAsync(TestUser.Alex), await UserIdAsync(TestUser.Mira));
+        Parts.Resolved = [Page(alex, "Alex Chen", "own-page"), Page(mira, "Mira Okafor", "others-page"), new ResolvedPart(PlaybookPartKind.Page, "pg_gone", "gone-page", "Gone page", null, "Mira Okafor", null, null, null, new ResolvedPartMissing("private", "16 Dec 2026"))];
+
+        await CallAsync($$"""{"playbook":"{{id}}"}""");
+
+        // His own page and the missing one don't count; Mira's does.
+        _logs!.Lines.Where(line => line.Contains(id)).ShouldBe([$"{typeof(GetPlaybookTool).FullName}: PlaybookRead {id} public 1"]);
+    }
+
+    [Test]
+    public async Task GetPlaybook_WhenPageOwnerSharesTheOwnersDisplayName_ShouldStillCountItAsOthers()
+    {
+        var id = await UsePlaybookAsync(TestUser.Alex, "log-twin", "Alex Chen");
+        var mira = await UserIdAsync(TestUser.Mira);
+        Parts.Resolved = [Page(mira, "Alex Chen", "twin-page")];
+
+        await CallAsync($$"""{"playbook":"{{id}}"}""");
+
+        _logs!.Lines.Where(line => line.Contains(id)).ShouldBe([$"{typeof(GetPlaybookTool).FullName}: PlaybookRead {id} public 1"]);
+    }
+
+    [Test]
+    public async Task GetPlaybook_WhenPublicPlaybookOfOthers_ShouldSaySourcePublic()
+    {
+        await UsePlaybookAsync(TestUser.Alex, "seed-whenpublicplaybook");
+        var result = await CallAsync("""{"playbook":"sprint-review"}""");
+
+        Structured(result).GetProperty("playbook").GetProperty("source").GetString().ShouldBe("public");
+        McpWire.TextOf(result).ShouldContain("By Sam Rivera, public.");
     }
 
     private async Task<JsonElement> CallAsync(string argumentsJson)
