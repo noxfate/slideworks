@@ -876,6 +876,128 @@ namespace SlideWorks.WebApi.Migrations
                         });
                 });
 
+            modelBuilder.Entity("SlideWorks.WebApi.Features.Pages.Data.PageRecord", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasMaxLength(15)
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("CreatedAt")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long?>("DeletedAt")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("OwnerId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Purpose")
+                        .IsRequired()
+                        .HasMaxLength(160)
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("Revision")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("ShortName")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("UpdatedAt")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("UpdatedByName")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("UpdatedVia")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Visibility")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("TEXT");
+
+                    b.Property<long?>("VisibilityChangedAt")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OwnerId");
+
+                    b.HasIndex("OwnerId", "ShortName")
+                        .IsUnique()
+                        .HasDatabaseName("IX_Pages_OwnerId_ShortName")
+                        .HasFilter("\"DeletedAt\" IS NULL");
+
+                    b.ToTable("Pages", t =>
+                        {
+                            t.HasCheckConstraint("CK_Pages_Name_Length", "length(\"Name\") BETWEEN 1 AND 80");
+
+                            t.HasCheckConstraint("CK_Pages_Purpose_Length", "length(\"Purpose\") BETWEEN 1 AND 160");
+
+                            t.HasCheckConstraint("CK_Pages_ShortName_Length", "length(\"ShortName\") BETWEEN 2 AND 40");
+
+                            t.HasCheckConstraint("CK_Pages_Text_Length", "length(\"Text\") BETWEEN 1 AND 50000");
+
+                            t.HasCheckConstraint("CK_Pages_UpdatedVia", "\"UpdatedVia\" IN ('Web', 'Mcp')");
+
+                            t.HasCheckConstraint("CK_Pages_Visibility", "\"Visibility\" IN ('Private', 'Public')");
+                        });
+                });
+
+            modelBuilder.Entity("SlideWorks.WebApi.Features.Playbooks.Data.PlaybookPartRecord", b =>
+                {
+                    b.Property<string>("PlaybookId")
+                        .HasMaxLength(16)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("PageId")
+                        .HasMaxLength(15)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("PageName")
+                        .HasMaxLength(80)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("PlaybookId", "Position");
+
+                    b.HasIndex("PageId");
+
+                    b.HasIndex("PlaybookId")
+                        .IsUnique()
+                        .HasDatabaseName("IX_PlaybookParts_PlaybookId_Prompt")
+                        .HasFilter("\"Kind\" = 'Prompt'");
+
+                    b.ToTable("PlaybookParts", t =>
+                        {
+                            t.HasCheckConstraint("CK_PlaybookParts_Kind", "\"Kind\" IN ('Page', 'Prompt')");
+
+                            t.HasCheckConstraint("CK_PlaybookParts_KindPage", "(\"Kind\" = 'Prompt') = (\"PageId\" IS NULL)");
+
+                            t.HasCheckConstraint("CK_PlaybookParts_Position", "\"Position\" BETWEEN 0 AND 19");
+                        });
+                });
+
             modelBuilder.Entity("SlideWorks.WebApi.Features.Playbooks.Data.PlaybookRecord", b =>
                 {
                     b.Property<string>("Id")
@@ -935,6 +1057,11 @@ namespace SlideWorks.WebApi.Migrations
                         .IsRequired()
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("Visibility")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("TEXT");
+
                     b.HasKey("Id");
 
                     b.HasIndex("OwnerId");
@@ -950,13 +1077,15 @@ namespace SlideWorks.WebApi.Migrations
 
                             t.HasCheckConstraint("CK_Playbooks_Name_Length", "length(\"Name\") BETWEEN 1 AND 80");
 
-                            t.HasCheckConstraint("CK_Playbooks_Prompt_Length", "length(\"Prompt\") BETWEEN 1 AND 50000");
+                            t.HasCheckConstraint("CK_Playbooks_Prompt_Length", "length(\"Prompt\") BETWEEN 0 AND 50000");
 
                             t.HasCheckConstraint("CK_Playbooks_Purpose_Length", "length(\"Purpose\") BETWEEN 1 AND 160");
 
                             t.HasCheckConstraint("CK_Playbooks_ShortName_Length", "length(\"ShortName\") BETWEEN 2 AND 40");
 
                             t.HasCheckConstraint("CK_Playbooks_UpdatedVia", "\"UpdatedVia\" IN ('Web', 'Mcp')");
+
+                            t.HasCheckConstraint("CK_Playbooks_Visibility", "\"Visibility\" IN ('Private', 'Public')");
                         });
                 });
 
@@ -971,6 +1100,36 @@ namespace SlideWorks.WebApi.Migrations
                     b.HasKey("PlaybookId", "Email");
 
                     b.ToTable("PlaybookViewers");
+                });
+
+            modelBuilder.Entity("SlideWorks.WebApi.Features.Playbooks.Data.PlaybookVisibilityChange", b =>
+                {
+                    b.Property<string>("PlaybookId")
+                        .HasMaxLength(16)
+                        .HasColumnType("TEXT");
+
+                    b.Property<long?>("DismissedAt")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("NamedCount")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<Guid>("OwnerId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("WasAccess")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("PlaybookId");
+
+                    b.HasIndex("OwnerId");
+
+                    b.ToTable("PlaybookVisibilityChanges", t =>
+                        {
+                            t.HasCheckConstraint("CK_PlaybookVisibilityChanges_WasAccess", "\"WasAccess\" IN ('Link', 'Named')");
+                        });
                 });
 
             modelBuilder.Entity("SlideWorks.WebApi.Features.Polls.Data.Poll", b =>
@@ -1907,6 +2066,29 @@ namespace SlideWorks.WebApi.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("SlideWorks.WebApi.Features.Pages.Data.PageRecord", b =>
+                {
+                    b.HasOne("SlideWorks.WebApi.Features.Accounts.User", null)
+                        .WithMany()
+                        .HasForeignKey("OwnerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("SlideWorks.WebApi.Features.Playbooks.Data.PlaybookPartRecord", b =>
+                {
+                    b.HasOne("SlideWorks.WebApi.Features.Pages.Data.PageRecord", null)
+                        .WithMany()
+                        .HasForeignKey("PageId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("SlideWorks.WebApi.Features.Playbooks.Data.PlaybookRecord", null)
+                        .WithMany()
+                        .HasForeignKey("PlaybookId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("SlideWorks.WebApi.Features.Playbooks.Data.PlaybookRecord", b =>
                 {
                     b.HasOne("SlideWorks.WebApi.Features.Accounts.User", null)
@@ -1918,6 +2100,21 @@ namespace SlideWorks.WebApi.Migrations
 
             modelBuilder.Entity("SlideWorks.WebApi.Features.Playbooks.Data.PlaybookViewer", b =>
                 {
+                    b.HasOne("SlideWorks.WebApi.Features.Playbooks.Data.PlaybookRecord", null)
+                        .WithMany()
+                        .HasForeignKey("PlaybookId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("SlideWorks.WebApi.Features.Playbooks.Data.PlaybookVisibilityChange", b =>
+                {
+                    b.HasOne("SlideWorks.WebApi.Features.Accounts.User", null)
+                        .WithMany()
+                        .HasForeignKey("OwnerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
                     b.HasOne("SlideWorks.WebApi.Features.Playbooks.Data.PlaybookRecord", null)
                         .WithMany()
                         .HasForeignKey("PlaybookId")

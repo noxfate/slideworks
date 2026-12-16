@@ -38,10 +38,10 @@ public class PlaybooksDatabaseTests : ApiTestFixture
     }
 
     [Test]
-    public async Task Prompt_WhenEmpty_ShouldBeRefusedByCheck()
+    public async Task Prompt_WhenOver50000_ShouldBeRefusedByCheck()
     {
-        var empty = () => PlaybookRowSeed.PlaybookAsync(Factory, TestUser.Sam, "no-prompt", prompt: "");
+        var tooLong = () => PlaybookRowSeed.PlaybookAsync(Factory, TestUser.Sam, "long-prompt", prompt: new string('x', 50_001));
 
-        await empty.ShouldThrowAsync<DbUpdateException>();
+        await tooLong.ShouldThrowAsync<DbUpdateException>();
     }
 }

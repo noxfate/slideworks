@@ -5,7 +5,7 @@ using SlideWorks.WebApi.Data;
 using SlideWorks.WebApi.Features.Decks;
 using SlideWorks.WebApi.Features.Playbooks.Data;
 using SlideWorks.WebApi.Features.Playbooks.Views;
-using SlideWorks.WebApi.Features.Sharing;
+using SlideWorks.WebApi.Features.Pages;
 using SlideWorks.WebApi.Infrastructure;
 using SlideWorks.WebApi.Infrastructure.Database;
 using SlideWorks.WebApi.Infrastructure.Identity;
@@ -32,7 +32,7 @@ public sealed class Playbooks(
     public async Task<PlaybooksView> ListAsync(ICurrentActor actor)
     {
         var me = actor.PresenterId;
-        var rows = await RowsAsync(actor, await Slim(access.VisibleTo(actor, NormalizedEmail(actor))).ToListAsync());
+        var rows = await RowsAsync(actor, await Slim(access.VisibleTo(actor)).ToListAsync());
         return new PlaybooksView(
             [.. rows.Where(r => r.Source.OwnerId == me).OrderByDescending(r => r.Source.UpdatedAt).Select(r => r.View)],
             [.. rows.Where(r => r.Source.OwnerId != me).OrderByDescending(r => r.Source.UpdatedAt).Select(r => r.View)]);
@@ -65,6 +65,7 @@ public sealed class Playbooks(
             Prompt = write.Prompt,
             InputsJson = JsonSerializer.Serialize(write.Inputs, JSON),
             Access = DeckSharing.Private,
+            Visibility = Visibility.Private,
             CreatedAt = now,
             UpdatedAt = now,
             UpdatedByName = actor.Name ?? "",
@@ -147,6 +148,7 @@ public sealed class Playbooks(
             Prompt = source.Prompt,
             InputsJson = source.InputsJson,
             Access = DeckSharing.Private,
+            Visibility = Visibility.Private,
             CreatedAt = now,
             UpdatedAt = now,
             UpdatedByName = actor.Name ?? "",
@@ -165,7 +167,7 @@ public sealed class Playbooks(
             var found = await access.FindVisibleAsync(actor, idOrShortName) ?? throw NotFound(idOrShortName);
             return new PlaybookResolution(await EditorAsync(actor, found), null);
         }
-        var matches = await Slim(access.VisibleTo(actor, NormalizedEmail(actor)).Where(p => p.ShortName == idOrShortName)).ToListAsync();
+        var matches = await Slim(access.VisibleTo(actor).Where(p => p.ShortName == idOrShortName)).ToListAsync();
         if (matches.Count == 0)
         {
             throw NotFound(idOrShortName);
@@ -244,16 +246,16 @@ public sealed class Playbooks(
         var isOwner = actor.PresenterId == record.OwnerId;
         var template = await TemplateViewAsync(actor, record.TemplateRef);
         var owner = isOwner ? null : await OwnerNameAsync(record.OwnerId);
-        var sharedWith = isOwner ? await db.PlaybookViewers.CountAsync(v => v.PlaybookId == record.Id) : 0;
+        var sharedWith = 0;
         return new PlaybookEditorView(
             record.Id, record.Name, record.ShortName, record.Purpose, template, record.Prompt, ReadInputs(record), record.Revision,
-            access.CanEdit(actor, record), owner, record.Access, sharedWith,
+            access.CanEdit(actor, record), owner, Sharing(record.Visibility), sharedWith,
             PlaybookDates.Created(dates, record), PlaybookDates.LastEdit(dates, record), $"{urls.Base}/playbooks/{record.Id}");
     }
 
     // The columns a row or candidate needs, so a prompt of up to 50,000 characters is never loaded for a list.
     private static IQueryable<RowSource> Slim(IQueryable<PlaybookRecord> query) => query.AsNoTracking().Select(p =>
-        new RowSource(p.Id, p.OwnerId, p.ShortName, p.Name, p.Purpose, p.TemplateRef, p.InputsJson, p.Access, p.UpdatedAt));
+        new RowSource(p.Id, p.OwnerId, p.ShortName, p.Name, p.Purpose, p.TemplateRef, p.InputsJson, p.Visibility, p.UpdatedAt));
 
     private async Task<List<(RowSource Source, PlaybookRowView View)>> RowsAsync(ICurrentActor actor, IReadOnlyList<RowSource> sources)
     {
@@ -272,12 +274,12 @@ public sealed class Playbooks(
             var owner = actor.PresenterId == source.OwnerId ? null : names[source.OwnerId];
             rows.Add((source, new PlaybookRowView(
                 source.Id, source.ShortName, source.Name, source.Purpose, template,
-                inputs.Count(i => i.Required), inputs.Count(i => !i.Required), source.Access, owner, dates.Ago(source.UpdatedAt))));
+                inputs.Count(i => i.Required), inputs.Count(i => !i.Required), Sharing(source.Visibility), owner, dates.Ago(source.UpdatedAt))));
         }
         return rows;
     }
 
-    private sealed record RowSource(string Id, Guid OwnerId, string ShortName, string Name, string Purpose, string? TemplateRef, string InputsJson, DeckSharing Access, DateTimeOffset UpdatedAt);
+    private sealed record RowSource(string Id, Guid OwnerId, string ShortName, string Name, string Purpose, string? TemplateRef, string InputsJson, Visibility Visibility, DateTimeOffset UpdatedAt);
 
     private async Task<PlaybookTemplateView?> TemplateViewAsync(ICurrentActor actor, string? templateRef)
         => await usability.ForActorAsync(actor, templateRef, CancellationToken.None) is { } found
@@ -291,7 +293,8 @@ public sealed class Playbooks(
 
     private static List<PlaybookInput> ReadInputs(string json) => JsonSerializer.Deserialize<List<PlaybookInput>>(json, JSON) ?? [];
 
-    private static string? NormalizedEmail(ICurrentActor actor) => actor.Email is { } email ? ViewerEmails.Normalize(email) : null;
+    // TODO: the views carry DeckSharing until they move to Visibility; Public shows as Link and Private as Private.
+    private static DeckSharing Sharing(Visibility visibility) => visibility == Visibility.Public ? DeckSharing.Link : DeckSharing.Private;
 
     private static NotFoundException NotFound(string id) => new($"No playbook {id}.");
 
