@@ -1,5 +1,3 @@
-using System.Text.Json;
-using System.Text.RegularExpressions;
 using ModelContextProtocol.Client;
 using ModelContextProtocol.Protocol;
 using SlideWorks.AcceptanceTests.Pages;
@@ -67,6 +65,19 @@ public class Sw1430PlaybookVisibilityJourneyTests : AcceptanceTest
         await Expect(alexEditor.ReadOnlyBanner).ToBeVisibleAsync();
         await Expect(alexEditor.VisibilitySwitch).ToHaveCountAsync(0);
         await Expect(alexEditor.Prompt).ToBeEditableAsync(new() { Editable = false });
+
+        // The page became public with the playbook: Alex's agent reads the playbook and gets the page's text, not a missing part.
+        var playbookId = PlaybookEditorPage.SavedUrl().Match(alexPage.Url).Groups["id"].Value;
+        await using var alex = await AgentSeed.ConnectAsync(TestUser.Alex);
+        var read = await alex.CallToolAsync("get_playbook", new Dictionary<string, object?> { ["playbook"] = playbookId });
+        var brief = TextOf(read);
+        (read.IsError ?? false).ShouldBeFalse(brief);
+        brief.ShouldContain("One idea a slide.");
+        brief.ShouldNotContain("This part is missing");
+        var parts = read.StructuredContent.ShouldNotBeNull().GetProperty("playbook").GetProperty("parts").EnumerateArray().ToList();
+        parts.Count(p => p.GetProperty("kind").GetString() == "page").ShouldBe(1);
+        parts.Single(p => p.GetProperty("kind").GetString() == "page").GetProperty("visibility").GetString().ShouldBe("public");
+        parts.Single(p => p.GetProperty("kind").GetString() == "page").GetProperty("missing").ValueKind.ShouldBe(System.Text.Json.JsonValueKind.Null);
     }
 
     [Test]
