@@ -31,8 +31,9 @@ export function NoticeBanner({ notice }: { notice: PlaybookNoticeView }) {
       aria-label="Notice"
       className="panel grid gap-2 px-4 py-3"
     >
-      {notice.lines.map((line) => (
-        <p key={line} data-testid={PLAYBOOKS_TEST_IDS.noticeLine} className="text-meta text-ink">
+      {notice.lines.map((line, index) => (
+        // The lines never change while the banner shows, and two playbooks with one name make equal lines.
+        <p key={index} data-testid={PLAYBOOKS_TEST_IDS.noticeLine} className="text-meta text-ink">
           {line}
         </p>
       ))}

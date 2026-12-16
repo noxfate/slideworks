@@ -38,12 +38,14 @@ export function PlaybookEditor() {
 
 // Loads the playbook into `view`, then lays the parts out by the state table: new → form + about; own → all parts;
 // someone else's public one → banner + read-only form + header without the switch or menu + about. The visibility is kept
-// beside `view` so that a switch doesn't replace the view and reset the form's draft; a save or reload sets it from the
-// server's view. Each part is one file owned by one task.
+// beside `view` so that a switch doesn't replace the view and reset the form's draft; the visibility the server answered to the
+// last switch is kept over any view a save returns. Each part is one file owned by one task.
 function LoadedEditor({ id }: { id: string }) {
   const isNew = id === 'new';
   const [view, setView] = useState<PlaybookEditorView>(EMPTY);
-  const [visibility, setVisibility] = useState<PlaybookVisibility>('private');
+  // What the last switch answered, or null before any. It wins over the view's own visibility: a save that was already
+  // running when the switch finished returns a view with the older value, and must not bring it back.
+  const [switched, setSwitched] = useState<PlaybookVisibility | null>(null);
   const [load, setLoad] = useState<Load>(isNew ? { kind: 'loaded' } : { kind: 'loading' });
 
   useEffect(() => {
@@ -54,7 +56,6 @@ function LoadedEditor({ id }: { id: string }) {
         const loaded = await getPlaybook(id);
         if (!live) return;
         setView(loaded);
-        setVisibility(loaded.visibility);
         setLoad({ kind: 'loaded' });
       } catch {
         if (live) setLoad({ kind: 'failed' });
@@ -75,17 +76,13 @@ function LoadedEditor({ id }: { id: string }) {
     );
   }
 
-  const saved = (next: PlaybookEditorView) => {
-    setView(next);
-    setVisibility(next.visibility);
-  };
-  const current = { ...view, visibility };
+  const current = { ...view, visibility: switched ?? view.visibility };
 
   return (
     <div data-testid={PLAYBOOKS_TEST_IDS.editor}>
-      {!isNew && <EditorHeader view={current} onVisibilityChanged={setVisibility} />}
+      {!isNew && <EditorHeader view={current} onVisibilityChanged={setSwitched} />}
       {!isNew && !view.canEdit && <ReadOnlyBanner view={view} />}
-      <PlaybookForm view={view} isNew={isNew} onSaved={saved} />
+      <PlaybookForm view={view} isNew={isNew} onSaved={setView} />
       <AboutCard view={current} />
     </div>
   );

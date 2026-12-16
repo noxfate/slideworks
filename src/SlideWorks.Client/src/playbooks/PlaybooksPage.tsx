@@ -61,7 +61,6 @@ export function PlaybooksPage() {
 
   return (
     <section data-testid={PLAYBOOKS_TEST_IDS.page} className="grid gap-5">
-      {view?.notice && <NoticeBanner notice={view.notice} />}
       <AgentBanner />
       <header className="flex flex-wrap items-center gap-3">
         {view && (
@@ -116,6 +115,7 @@ export function PlaybooksPage() {
           onDuplicate={(row) => void duplicate(row)}
         />
       )}
+      {view?.notice && <NoticeBanner notice={view.notice} />}
     </section>
   );
 }

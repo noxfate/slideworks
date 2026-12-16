@@ -35,7 +35,12 @@ test.describe('EditorHeader', () => {
   });
 
   test('owner switches a playbook to public', async ({ mount, page }) => {
-    const requests = await stubPlaybooksApi(page);
+    const requests = await stubPlaybooksApi(page, {
+      visibility: [
+        { status: 200, json: playbookVisibility },
+        { status: 200, json: { visibility: 'private', pagesMadePublic: [] } },
+      ],
+    });
     await mount(header(own));
     await page.getByRole('radio', { name: 'Public' }).click();
     await expect(page.getByRole('radio', { name: 'Public' })).toBeChecked();
@@ -70,6 +75,30 @@ test.describe('EditorHeader', () => {
     await dialog.getByRole('button', { name: 'Make both public' }).click();
     await expect(dialog).toHaveCount(0);
     await expect(page.getByRole('radio', { name: 'Public' })).toBeChecked();
+    expect(requests.filter((r) => r.call === 'visibility').map((r) => r.body)).toEqual([
+      { visibility: 'public', makePagesPublic: false },
+      { visibility: 'public', makePagesPublic: true },
+    ]);
+  });
+
+  test('make both public refused too closes the dialog, stays private and says why', async ({
+    mount,
+    page,
+  }) => {
+    const requests = await stubPlaybooksApi(page, {
+      visibility: [
+        { status: 400, json: { error: 'private_pages', message: PRIVATE_PAGES } },
+        { status: 403, json: { error: 'not_owner', message: 'Only its owner can do that.' } },
+      ],
+    });
+    await mount(header(own));
+    await page.getByRole('radio', { name: 'Public' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Make both public' }).click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(page.getByRole('radio', { name: 'Private' })).toBeChecked();
+    await expect(page.getByTestId(PLAYBOOKS_TEST_IDS.visibilityError)).toHaveText(
+      'Only its owner can do that.',
+    );
     expect(requests.filter((r) => r.call === 'visibility').map((r) => r.body)).toEqual([
       { visibility: 'public', makePagesPublic: false },
       { visibility: 'public', makePagesPublic: true },

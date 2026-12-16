@@ -87,6 +87,14 @@ test.describe('PlaybooksPage', () => {
     expect(requests.filter((r) => r.call === 'dismissNotice')).toHaveLength(1);
   });
 
+  test('notice sits below the playbooks table', async ({ mount, page }) => {
+    await stubPlaybooksApi(page);
+    await mount(<PlaybooksPageHarness />);
+    const table = await page.getByRole('table', { name: 'Playbooks' }).boundingBox();
+    const notice = await page.getByTestId(PLAYBOOKS_TEST_IDS.notice).boundingBox();
+    expect(notice!.y).toBeGreaterThanOrEqual(table!.y + table!.height);
+  });
+
   test('no notice when the server sends none', async ({ mount, page }) => {
     await stubPlaybooksApi(page, { list: { status: 200, json: { ...playbooks, notice: null } } });
     await mount(<PlaybooksPageHarness />);

@@ -8,7 +8,7 @@ export type VisibilitySwitchProps = {
   playbookId: string;
   playbookName: string;
   visibility: PlaybookVisibility;
-  // The playbook is now this; the editor shows it.
+  // The visibility the server answered with, which the editor shows.
   onChanged(visibility: PlaybookVisibility): void;
 };
 
@@ -32,9 +32,9 @@ export function VisibilitySwitch({
     setBusy(true);
     setError(null);
     try {
-      await setPlaybookVisibility(playbookId, target, makePagesPublic);
+      const changed = await setPlaybookVisibility(playbookId, target, makePagesPublic);
       setPrivatePages(null);
-      onChanged(target);
+      onChanged(changed.visibility);
     } catch (failure) {
       const refused = playbookFailure(failure);
       if (target === 'public' && !makePagesPublic && refused.error === 'private_pages') {
