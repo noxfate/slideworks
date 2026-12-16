@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/experimental-ct-react';
+import type { Page } from 'playwright/test';
 import { pages } from '../../test-support/fixtures/pages';
 import { stubPagesApi } from '../../test-support/stubPagesApi';
 import { PAGES_LIST_TEST_IDS as IDS } from './list/testIds';
@@ -149,6 +150,69 @@ test.describe('PagesPage', () => {
     await page.getByTestId(IDS.retry).click();
     await expect(page.getByTestId(IDS.row)).toHaveCount(5);
     await expect(page.getByTestId(IDS.failed)).toHaveCount(0);
+  });
+});
+
+test.describe('PagesPage races', () => {
+  // Holds the answer to one query until released, over the stub's other answers.
+  const hold = async (page: Page, wanted: (url: URL) => boolean, json: unknown) => {
+    let release: () => void = () => {};
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    await page.route(/\/api\/pages\?/, async (route) => {
+      const url = new URL(route.request().url());
+      if (!wanted(url)) return route.fallback();
+      await gate;
+      return route.fulfill({ status: 200, json });
+    });
+    return release;
+  };
+
+  test('a late answer to an older search does not replace the newer rows', async ({
+    mount,
+    page,
+  }) => {
+    const older = { pages: [pages.pages[0]], nextCursor: null };
+    const newer = { pages: [pages.pages[1]], nextCursor: null };
+    await stubPagesApi(page, { list: { status: 200, json: newer } });
+    const release = await hold(page, (url) => url.searchParams.get('q') === 'old', older);
+    await mount(<PagesPageHarness />);
+    await expect(page.getByTestId(IDS.row)).toHaveCount(1);
+    await page.getByLabel('Search pages').fill('old');
+    await page.waitForRequest((r) => r.url().includes('q=old'));
+    await page.getByLabel('Search pages').fill('new');
+    await expect(page.locator(rowOf('pg_Hs2qYk9Dc5Vw'))).toBeVisible();
+    const answered = page.waitForResponse(
+      (r) => r.url().includes('q=old') || r.url().includes('cursor=c2'),
+    );
+    release();
+    await answered;
+    await expect(page.getByTestId(IDS.row)).toHaveCount(1);
+    await expect(page.locator(rowOf('pg_Hs2qYk9Dc5Vw'))).toBeVisible();
+  });
+
+  test('a late Load more does not append to a newer search', async ({ mount, page }) => {
+    const first = { pages: pages.pages.slice(0, 2), nextCursor: 'c2' };
+    const rest = { pages: pages.pages.slice(2), nextCursor: null };
+    const fresh = { pages: [pages.pages[4]], nextCursor: null };
+    await stubPagesApi(page, {
+      list: [
+        { status: 200, json: first },
+        { status: 200, json: fresh },
+      ],
+    });
+    const release = await hold(page, (url) => url.searchParams.get('cursor') === 'c2', rest);
+    await mount(<PagesPageHarness />);
+    await expect(page.getByTestId(IDS.row)).toHaveCount(2);
+    await page.getByTestId(IDS.loadMore).click();
+    await page.getByLabel('Search pages').fill('stake');
+    await expect(page.locator(rowOf('pg_Wd5nHc7Pz2Lq'))).toBeVisible();
+    const answered = page.waitForResponse(
+      (r) => r.url().includes('q=old') || r.url().includes('cursor=c2'),
+    );
+    release();
+    await answered;
+    await expect(page.getByTestId(IDS.row)).toHaveCount(1);
+    await expect(page.getByTestId(IDS.loadMore)).toHaveCount(0);
   });
 });
 

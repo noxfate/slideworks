@@ -5,9 +5,9 @@ import { PAGES_LIST_TEST_IDS } from './testIds';
 
 const COLUMNS = [
   { label: 'Page' },
-  { label: 'Purpose' },
-  { label: 'Used in' },
+  { label: "What it's for" },
   { label: 'Visibility' },
+  { label: 'Used in' },
   { label: 'Length' },
   { label: 'Updated' },
   { label: 'Actions', hidden: true },

@@ -11,7 +11,8 @@ const DEBOUNCE_MS = 300;
 
 type Load =
   | { kind: 'loading' }
-  | { kind: 'loaded'; rows: PageRowView[]; nextCursor: string | null }
+  // `query` is the search the rows and the cursor belong to.
+  | { kind: 'loaded'; query: string; rows: PageRowView[]; nextCursor: string | null }
   | { kind: 'failed'; message: string };
 
 // /playbooks/pages: the person's pages and every public page, grouped Yours / Public, with server search and Load more.
@@ -34,11 +35,14 @@ export function PagesPage() {
       (view) => {
         if (latest.current !== mine) return;
         setMoreError(null);
-        setLoad({ kind: 'loaded', rows: view.pages, nextCursor: view.nextCursor });
+        setLoadingMore(false);
+        setLoad({ kind: 'loaded', query, rows: view.pages, nextCursor: view.nextCursor });
       },
       (error: unknown) => {
-        if (latest.current === mine)
+        if (latest.current === mine) {
+          setLoadingMore(false);
           setLoad({ kind: 'failed', message: pageFailure(error).message });
+        }
       },
     );
   }, []);
@@ -58,7 +62,8 @@ export function PagesPage() {
   };
 
   const loadMore = async () => {
-    if (load.kind !== 'loaded' || load.nextCursor === null) return;
+    // A cursor is only good for the search it came from.
+    if (load.kind !== 'loaded' || load.nextCursor === null || load.query !== q) return;
     const mine = latest.current;
     setLoadingMore(true);
     setMoreError(null);
@@ -67,13 +72,14 @@ export function PagesPage() {
       if (latest.current === mine)
         setLoad({
           kind: 'loaded',
+          query: load.query,
           rows: [...load.rows, ...view.pages],
           nextCursor: view.nextCursor,
         });
     } catch (error) {
       if (latest.current === mine) setMoreError(pageFailure(error).message);
     } finally {
-      setLoadingMore(false);
+      if (latest.current === mine) setLoadingMore(false);
     }
   };
 
@@ -172,7 +178,7 @@ export function PagesPage() {
           {moreError}
         </p>
       )}
-      {load.kind === 'loaded' && load.nextCursor !== null && (
+      {load.kind === 'loaded' && load.nextCursor !== null && load.query === q && (
         <button
           type="button"
           data-testid={PAGES_LIST_TEST_IDS.loadMore}

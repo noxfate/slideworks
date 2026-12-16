@@ -50,6 +50,11 @@ export function PageRow({
         )}
       </td>
       <td className={`${CELL} max-w-sm text-ink-muted`}>{row.purpose}</td>
+      <td className={CELL}>
+        <span className="inline-flex rounded-full bg-panel-2 px-2 py-0.5 text-xs font-medium whitespace-nowrap text-ink-muted">
+          {VISIBILITY[row.visibility]}
+        </span>
+      </td>
       <td className={CELL} data-testid={PAGES_LIST_TEST_IDS.rowUsedIn}>
         <span className="block whitespace-nowrap text-ink">
           {playbooksText(row.usedIn.playbooks)}
@@ -57,11 +62,6 @@ export function PageRow({
         {second !== null && (
           <span className="block text-[12px] whitespace-nowrap text-ink-muted">{second}</span>
         )}
-      </td>
-      <td className={CELL}>
-        <span className="inline-flex rounded-full bg-panel-2 px-2 py-0.5 text-xs font-medium whitespace-nowrap text-ink-muted">
-          {VISIBILITY[row.visibility]}
-        </span>
       </td>
       <td className={`${CELL} font-mono text-[12.5px] whitespace-nowrap text-ink-muted`}>
         {row.length.toLocaleString('en-US')}
