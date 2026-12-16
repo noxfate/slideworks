@@ -19,6 +19,8 @@ public sealed class Playbooks(
     AppDbContext db,
     IPlaybookAccess access,
     IPlaybookTemplateUsability usability,
+    IPlaybookParts parts,
+    IPlaybookVisibility visibility,
     IPublicUrls urls,
     IDisplayDates dates,
     TimeProvider clock) : IPlaybooks
@@ -35,7 +37,8 @@ public sealed class Playbooks(
         var rows = await RowsAsync(actor, await Slim(access.VisibleTo(actor)).ToListAsync());
         return new PlaybooksView(
             [.. rows.Where(r => r.Source.OwnerId == me).OrderByDescending(r => r.Source.UpdatedAt).Select(r => r.View)],
-            [.. rows.Where(r => r.Source.OwnerId != me).OrderByDescending(r => r.Source.UpdatedAt).Select(r => r.View)]);
+            [.. rows.Where(r => r.Source.OwnerId != me).OrderByDescending(r => r.Source.UpdatedAt).Select(r => r.View)],
+            await visibility.NoticeAsync(actor));
     }
 
     public async Task<PlaybookEditorView> GetAsync(ICurrentActor actor, string id)
@@ -46,7 +49,7 @@ public sealed class Playbooks(
         var me = actor.PresenterId ?? throw NotFound("playbook");
         var name = write.Name.Trim();
         var purpose = write.Purpose.Trim();
-        PlaybookValidation.Check(name, write.ShortName, purpose, write.Prompt, write.Inputs);
+        PlaybookValidation.Check(name, write.ShortName, purpose, write.Prompt, write.Inputs, write.Parts?.Any(p => p.Kind == PlaybookPartKind.Page) == true);
         var template = await CheckTemplateAsync(actor, write.Template);
         await using var transaction = await db.Database.BeginTransactionAsync();
         if (await ShortNameTakenAsync(me, write.ShortName, null))
@@ -73,6 +76,7 @@ public sealed class Playbooks(
         };
         db.Playbooks.Add(record);
         await SaveAsync(write.ShortName);
+        await parts.WriteAsync(actor, record, write.Parts, write.MakePagesPublic);
         await transaction.CommitAsync();
         return await EditorAsync(actor, record);
     }
@@ -96,7 +100,7 @@ public sealed class Playbooks(
         var purpose = patch.Purpose?.Trim() ?? record.Purpose;
         var prompt = patch.Prompt ?? record.Prompt;
         var inputs = patch.Inputs ?? ReadInputs(record);
-        PlaybookValidation.Check(name, shortName, purpose, prompt, inputs);
+        PlaybookValidation.Check(name, shortName, purpose, prompt, inputs, await HasPagePartAsync(record.Id, patch.Parts));
         var template = patch.Template is null ? record.TemplateRef : await CheckTemplateAsync(actor, patch.Template, record.TemplateRef);
         if (shortName != record.ShortName && await ShortNameTakenAsync(record.OwnerId, shortName, record.Id))
         {
@@ -111,6 +115,7 @@ public sealed class Playbooks(
         record.TemplateRef = template;
         Stamp(record, actor);
         await SaveAsync(shortName);
+        await parts.WriteAsync(actor, record, patch.Parts, patch.MakePagesPublic);
         await transaction.CommitAsync();
         return await EditorAsync(actor, record);
     }
@@ -156,6 +161,7 @@ public sealed class Playbooks(
         };
         db.Playbooks.Add(record);
         await SaveAsync(shortName);
+        await parts.CopyAsync(source.Id, record.Id);
         await transaction.CommitAsync();
         return await EditorAsync(actor, record);
     }
@@ -218,6 +224,12 @@ public sealed class Playbooks(
             : throw new PlaybookRefusedException(PlaybookErrorCodes.TEMPLATE_UNKNOWN, "template", $"There's no template '{templateRef}' you can use.");
     }
 
+    // Whether the playbook will have a page part after this save: the new list when one is sent, else the rows it has.
+    private async Task<bool> HasPagePartAsync(string playbookId, IReadOnlyList<PlaybookPartWrite>? written)
+        => written is null
+            ? await db.PlaybookParts.AnyAsync(p => p.PlaybookId == playbookId && p.Kind == PlaybookPartKind.Page)
+            : written.Any(p => p.Kind == PlaybookPartKind.Page);
+
     private async Task<bool> ShortNameTakenAsync(Guid owner, string shortName, string? except)
         => await db.Playbooks.AnyAsync(p => p.OwnerId == owner && p.ShortName == shortName && p.DeletedAt == null && p.Id != except);
 
@@ -246,10 +258,9 @@ public sealed class Playbooks(
         var isOwner = actor.PresenterId == record.OwnerId;
         var template = await TemplateViewAsync(actor, record.TemplateRef);
         var owner = isOwner ? null : await OwnerNameAsync(record.OwnerId);
-        var sharedWith = 0;
         return new PlaybookEditorView(
             record.Id, record.Name, record.ShortName, record.Purpose, template, record.Prompt, ReadInputs(record), record.Revision,
-            access.CanEdit(actor, record), owner, Sharing(record.Visibility), sharedWith,
+            access.CanEdit(actor, record), owner, record.Visibility, await parts.ViewsAsync(actor, record),
             PlaybookDates.Created(dates, record), PlaybookDates.LastEdit(dates, record), $"{urls.Base}/playbooks/{record.Id}");
     }
 
@@ -259,6 +270,7 @@ public sealed class Playbooks(
 
     private async Task<List<(RowSource Source, PlaybookRowView View)>> RowsAsync(ICurrentActor actor, IReadOnlyList<RowSource> sources)
     {
+        var summaries = await parts.SummariesAsync(actor, [.. sources.Select(s => s.Id)]);
         var owners = sources.Select(r => r.OwnerId).Distinct().ToList();
         var names = await db.Users.AsNoTracking().Where(u => owners.Contains(u.Id)).ToDictionaryAsync(u => u.Id, u => u.Name);
         var templates = new Dictionary<string, PlaybookTemplateView?>();
@@ -274,7 +286,7 @@ public sealed class Playbooks(
             var owner = actor.PresenterId == source.OwnerId ? null : names[source.OwnerId];
             rows.Add((source, new PlaybookRowView(
                 source.Id, source.ShortName, source.Name, source.Purpose, template,
-                inputs.Count(i => i.Required), inputs.Count(i => !i.Required), Sharing(source.Visibility), owner, dates.Ago(source.UpdatedAt))));
+                inputs.Count(i => i.Required), inputs.Count(i => !i.Required), source.Visibility, summaries[source.Id], owner, dates.Ago(source.UpdatedAt))));
         }
         return rows;
     }
@@ -292,9 +304,6 @@ public sealed class Playbooks(
     private static IReadOnlyList<PlaybookInput> ReadInputs(PlaybookRecord record) => ReadInputs(record.InputsJson);
 
     private static List<PlaybookInput> ReadInputs(string json) => JsonSerializer.Deserialize<List<PlaybookInput>>(json, JSON) ?? [];
-
-    // TODO: the views carry DeckSharing until they move to Visibility; Public shows as Link and Private as Private.
-    private static DeckSharing Sharing(Visibility visibility) => visibility == Visibility.Public ? DeckSharing.Link : DeckSharing.Private;
 
     private static NotFoundException NotFound(string id) => new($"No playbook {id}.");
 

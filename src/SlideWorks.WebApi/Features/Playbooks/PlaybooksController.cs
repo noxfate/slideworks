@@ -9,7 +9,7 @@ namespace SlideWorks.WebApi.Features.Playbooks;
 // caller may not see is 404; a refusal is PlaybookErrors' 400, or 409 for a stale revision.
 [Route("api/playbooks")]
 [PlaybookErrors]
-public class PlaybooksController(IPlaybooks playbooks, ICurrentActor actor) : ApiControllerBase
+public class PlaybooksController(IPlaybooks playbooks, IPlaybookJoined joined, ICurrentActor actor) : ApiControllerBase
 {
     [HttpGet]
     [ProducesResponseType<PlaybooksView>(StatusCodes.Status200OK)]
@@ -27,6 +27,12 @@ public class PlaybooksController(IPlaybooks playbooks, ICurrentActor actor) : Ap
     [ProducesResponseType<ErrorResponse>(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType<ErrorResponse>(StatusCodes.Status404NotFound)]
     public Task<PlaybookEditorView> Get(string id) => playbooks.GetAsync(actor, id);
+
+    [HttpGet("{id}/joined")]
+    [ProducesResponseType<PlaybookJoinedView>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ErrorResponse>(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType<ErrorResponse>(StatusCodes.Status404NotFound)]
+    public Task<PlaybookJoinedView> Joined(string id) => joined.JoinedAsync(actor, id);
 
     [HttpPut("{id}")]
     [ProducesResponseType<PlaybookEditorView>(StatusCodes.Status200OK)]

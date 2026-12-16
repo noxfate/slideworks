@@ -1,4 +1,4 @@
-using SlideWorks.WebApi.Features.Decks;
+using SlideWorks.WebApi.Features.Pages;
 
 namespace SlideWorks.WebApi.Features.Playbooks.Views;
 
@@ -12,6 +12,7 @@ public sealed record PlaybookRowView(
     PlaybookTemplateView? Template,
     int RequiredInputs,
     int OptionalInputs,
-    DeckSharing Sharing,
+    Visibility Visibility,
+    PlaybookPartsSummary Parts,
     string? Owner,
     string Updated);

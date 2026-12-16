@@ -1,14 +1,10 @@
 import { PLAYBOOKS_TEST_IDS } from '../testIds';
 import { Link } from 'react-router-dom';
-import type { PlaybookRowView, PlaybookSharingLevel } from '../types';
+import type { PlaybookRowView, PlaybookVisibility } from '../types';
 
 export type RowKind = 'mine' | 'shared';
 
-const SHARING: Record<PlaybookSharingLevel, string> = {
-  private: 'Private',
-  named: 'Named people',
-  link: 'Link',
-};
+const VISIBILITY: Record<PlaybookVisibility, string> = { private: 'Private', public: 'Public' };
 
 const NOT_USABLE = { notShared: 'not shared with you', archived: 'archived', missing: 'missing' };
 
@@ -77,7 +73,7 @@ export function PlaybookRow({
       </td>
       <td className={CELL}>
         <span className="inline-flex rounded-full bg-panel-2 px-2 py-0.5 text-xs font-medium whitespace-nowrap text-ink-muted">
-          {SHARING[row.sharing]}
+          {VISIBILITY[row.visibility]}
         </span>
       </td>
       <td className={`${CELL} whitespace-nowrap text-ink-muted`}>{row.updated}</td>

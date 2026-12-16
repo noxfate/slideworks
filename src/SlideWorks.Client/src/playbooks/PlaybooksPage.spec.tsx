@@ -20,7 +20,7 @@ test.describe('PlaybooksPage', () => {
     await expect(sprint).toContainText('Sprint review');
     await expect(sprint).toContainText('sprint-review');
     await expect(sprint).toContainText('2 + 2 optional');
-    await expect(sprint).toContainText('Named people');
+    await expect(sprint).toContainText('Public');
     await expect(sprint.getByRole('link', { name: 'Edit Sprint review' })).toBeVisible();
     await expect(page.locator('[data-playbook-id="pbk_Bq7mXr2Vc9Hd"]')).toContainText(
       'None. The agent picks',
@@ -60,7 +60,7 @@ test.describe('PlaybooksPage', () => {
   });
 
   test('duplicates a shared playbook and opens the copy', async ({ mount, page }) => {
-    const copy = { ...playbooks.shared[0], id: 'pbk_Cp9zXk3Lm4Qw' };
+    const copy = { ...playbooks.public[0], id: 'pbk_Cp9zXk3Lm4Qw' };
     const requests = await stubPlaybooksApi(page, { duplicate: { status: 201, json: copy } });
     await mount(<PlaybooksPageHarness />);
     await page.getByRole('button', { name: 'Duplicate Project kickoff' }).click();
@@ -71,7 +71,9 @@ test.describe('PlaybooksPage', () => {
   });
 
   test('shows the empty state with no playbooks', async ({ mount, page }) => {
-    await stubPlaybooksApi(page, { list: { status: 200, json: { mine: [], shared: [] } } });
+    await stubPlaybooksApi(page, {
+      list: { status: 200, json: { mine: [], public: [], notice: null } },
+    });
     await mount(<PlaybooksPageHarness />);
     await expect(page.getByText('Save how you build a deck, once')).toBeVisible();
     await expect(

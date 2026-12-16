@@ -1,0 +1,43 @@
+using System.Text;
+using SlideWorks.WebApi.Features.Playbooks.Data;
+
+namespace SlideWorks.WebApi.Features.Playbooks;
+
+// The one place a playbook's parts become the prompt an agent reads (SW-1430 C4). Pure: get_playbook and the joined route
+// both call it.
+public static class PromptJoin
+{
+    // The parts that are joined: every page part, and the own text unless it is empty.
+    public static IReadOnlyList<ResolvedPart> Included(IReadOnlyList<ResolvedPart> parts)
+        => [.. parts.Where(p => p.Kind == PlaybookPartKind.Page || !string.IsNullOrWhiteSpace(p.Text))];
+
+    public static string From(IReadOnlyList<ResolvedPart> parts)
+    {
+        if (parts.All(p => p.Kind != PlaybookPartKind.Page))
+        {
+            return parts.FirstOrDefault(p => p.Kind == PlaybookPartKind.Prompt)?.Text ?? "";
+        }
+        var included = Included(parts);
+        var text = new StringBuilder($"This prompt is joined from {included.Count} parts. Follow all of them; where they disagree, the later part wins.\n\n");
+        for (var i = 0; i < included.Count; i++)
+        {
+            text.Append(Part(i + 1, included[i])).Append("\n\n");
+        }
+        return text.ToString();
+    }
+
+    private static string Part(int number, ResolvedPart part)
+    {
+        if (part.Kind == PlaybookPartKind.Prompt)
+        {
+            return $"<!-- part {number} · this playbook's own text -->\n{part.Text}";
+        }
+        var by = part.OwnerName is null ? "yours" : $"by {part.OwnerName}";
+        if (part.Missing is { } missing)
+        {
+            var verb = missing.Why == "deleted" ? "deleted the page" : "made the page private";
+            return $"<!-- part {number} · page {part.ShortName} · {by} -->\nThis part is missing: its owner {verb} on {missing.Since}. Build without it, and tell the person at the end that part {number} ({part.Name}) was skipped.";
+        }
+        return $"<!-- part {number} · page {part.ShortName} · {by} · revision {part.Revision} -->\n{part.Text}";
+    }
+}

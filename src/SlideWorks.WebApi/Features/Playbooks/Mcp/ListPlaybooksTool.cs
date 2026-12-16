@@ -17,7 +17,7 @@ public sealed class ListPlaybooksTool
         {
             var view = await playbooks.ListAsync(actor);
             var entries = new List<PlaybookListEntry>();
-            foreach (var row in view.Mine.Concat(view.Shared))
+            foreach (var row in view.Mine.Concat(view.Public))
             {
                 // The list rows carry only counts of inputs, so the names come from the playbook itself.
                 var playbook = await playbooks.GetAsync(actor, row.Id);

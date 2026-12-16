@@ -29,7 +29,7 @@ public class GetPlaybookToolTests : ApiTestFixture
     [Test]
     public async Task GetPlaybook_WhenShortNameAmbiguous_ShouldReturnCandidatesOnWire()
     {
-        var shared = Playbooks.List.Shared[0];
+        var shared = Playbooks.List.Public[0];
         var mine = Playbooks.List.Mine[0];
         var before = Playbooks.Resolution;
         Playbooks.Resolution = new PlaybookResolution(null, [mine, shared]);

@@ -36,7 +36,7 @@ public class ListPlaybooksToolTests : ApiTestFixture
         var result = await McpWire.CallToolAsync(Factory, agent.Tokens.AccessToken, "list_playbooks", "{}");
 
         var entries = result.GetProperty("structuredContent").GetProperty("playbooks").EnumerateArray().ToList();
-        var expected = Playbooks.List.Mine.Concat(Playbooks.List.Shared).ToList();
+        var expected = Playbooks.List.Mine.Concat(Playbooks.List.Public).ToList();
         entries.Select(e => e.GetProperty("id").GetString()).ShouldBe(expected.Select(r => r.Id));
         for (var i = 0; i < entries.Count; i++)
         {

@@ -65,6 +65,12 @@ public class PlaybookValidationTests
     }
 
     [Test]
+    public void Check_WhenPromptEmptyAndHasPagePart_ShouldAccept()
+    {
+        Should.NotThrow(() => PlaybookValidation.Check("Name", "ab", "Purpose", "", NONE, hasPagePart: true));
+    }
+
+    [Test]
     public void Check_WhenPromptOver50000_ShouldRefuseWithCount()
     {
         var error = Should.Throw<PlaybookRefusedException>(() => PlaybookValidation.Check("Name", "ab", "Purpose", new string('x', 50_001), NONE));
