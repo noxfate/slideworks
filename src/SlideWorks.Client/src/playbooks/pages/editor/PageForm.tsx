@@ -27,7 +27,7 @@ const draftOf = (view: PageEditorView): PageWrite => ({
 });
 
 // The form: name, short name, what it is for and the text; read-only when `view.canEdit` is false. Save is held back until
-// everything is filled and the text is within the limit. The draft follows the page only when a different page or revision
+// everything is filled; the server refuses a text over the limit. The draft follows the page only when a different page or revision
 // arrives (a save, or "Load their version"): a visibility change doesn't bump the revision and leaves the draft alone.
 export function PageForm({ view, isNew, onSaved }: PageFormProps) {
   const readOnly = !view.canEdit;
@@ -47,8 +47,9 @@ export function PageForm({ view, isNew, onSaved }: PageFormProps) {
 
   const change = (patch: Partial<PageWrite>) => setDraft((current) => ({ ...current, ...patch }));
   const over = draft.text.length - TEXT_LIMIT;
+  // Over the limit the save still goes to the server, which refuses with its own sentence (shown under the counter).
   const filled = Object.values(draft).every((value) => value.trim() !== '');
-  const canSave = !readOnly && !saving && filled && over <= 0;
+  const canSave = !readOnly && !saving && filled;
 
   const submit = (event: FormEvent) => {
     event.preventDefault();

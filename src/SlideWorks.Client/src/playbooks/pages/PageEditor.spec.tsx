@@ -97,17 +97,31 @@ test.describe('PageEditor', () => {
     expect(requests.filter((request) => request.call === 'duplicate')).toHaveLength(1);
   });
 
-  test('text over 50,000 blocks Save', async ({ mount, page }) => {
-    await stubPagesApi(page, { get: { json: own } });
+  test("text over 50,000 shows the server's sentence under the counter", async ({
+    mount,
+    page,
+  }) => {
+    const message = 'The text is 50,001 characters. The limit is 50,000.';
+    const requests = await stubPagesApi(page, {
+      get: { json: own },
+      save: { status: 400, json: { error: 'text_invalid', field: 'text', message } },
+    });
     await mount(<PageEditorHarness />, at(own));
     const save = page.getByRole('button', { name: 'Save', exact: true });
     const text = page.getByLabel('Text', { exact: true });
     await text.fill('a'.repeat(50_000));
     await expect(page.getByTestId(PAGE_EDITOR_TEST_IDS.counter)).toHaveText('50,000 / 50,000');
-    await expect(save).toBeEnabled();
     await text.fill('a'.repeat(50_001));
     await expect(page.getByTestId(PAGE_EDITOR_TEST_IDS.counter)).toHaveText('50,001 / 50,000');
-    await expect(save).toBeDisabled();
+    await expect(page.getByTestId(PAGE_EDITOR_TEST_IDS.counter)).toHaveClass(/text-bad/);
+    await expect(save).toBeEnabled();
+    await save.click();
+
+    const under = page
+      .getByTestId(PAGE_EDITOR_TEST_IDS.counter)
+      .locator('xpath=following-sibling::*[1]');
+    await expect(under).toHaveText(message);
+    expect(requests.filter((request) => request.call === 'save')).toHaveLength(1);
   });
 
   test('screenshot: page editor', async ({ mount, page }) => {

@@ -31,7 +31,7 @@ function dialogOf(view: PageEditorView, { target, answer }: Pending) {
   const lines: string[] = [];
   if (answer.othersLosing > 0) {
     lines.push(
-      `It's in ${used} playbooks. ${answer.othersLosing} by other people lose it: the part shows as missing there, and their runs skip it.`,
+      `It's in ${used === 1 ? '1 playbook' : `${used} playbooks`}. ${answer.othersLosing} by other people lose it: the part shows as missing there, and their runs skip it.`,
     );
   }
   const names = answer.playbooksMadePrivate.map((playbook) => playbook.name);

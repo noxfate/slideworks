@@ -62,6 +62,11 @@ function LoadedEditor({ id }: { id: string | null }) {
     };
   }, [id]);
 
+  // A visibility change refreshes only what it changes. The form keeps its draft and the revision it was opened at, so a
+  // save after someone else's edit meets the normal 409 conflict card.
+  const refreshVisibility = (next: PageEditorView) =>
+    setView((current) => ({ ...current, visibility: next.visibility, usedIn: next.usedIn }));
+
   if (load.kind === 'loading')
     return <div data-testid={PAGES_TEST_IDS.editorPage} aria-busy="true" />;
   if (load.kind === 'failed') {
@@ -76,7 +81,7 @@ function LoadedEditor({ id }: { id: string | null }) {
     <div data-testid={PAGES_TEST_IDS.editorPage}>
       {!isNew && <PageEditorHeader view={view} />}
       {!isNew && !view.canEdit && <PageReadOnlyBanner view={view} />}
-      {!isNew && view.canEdit && <PageVisibilitySwitch view={view} onChanged={setView} />}
+      {!isNew && view.canEdit && <PageVisibilitySwitch view={view} onChanged={refreshVisibility} />}
       <PageForm view={view} isNew={isNew} onSaved={setView} />
       {!isNew && <PageUsedInCard view={view} />}
       <PageAboutCard view={view} />

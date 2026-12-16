@@ -91,6 +91,44 @@ test.describe('PageVisibilitySwitch', () => {
     expect(requests.filter((request) => request.call === 'save')).toHaveLength(0);
   });
 
+  test('a newer revision from the re-read keeps the typed draft', async ({ mount, page }) => {
+    const newer = {
+      ...privatePage,
+      revision: publicPage.revision + 1,
+      purpose: 'Changed by someone',
+    };
+    const requests = await stubPagesApi(page, {
+      get: [{ json: publicPage }, { json: newer }],
+      visibility: [answer({}), answer({ applied: true })],
+      save: {
+        status: 409,
+        json: { error: 'revision_stale', message: 'This page changed after you opened it.' },
+      },
+    });
+    await mount(<PageEditorHarness />, at);
+    await page.getByLabel('What it is for').fill('Unsaved edit');
+    await page.getByTestId(PAGE_EDITOR_TEST_IDS.visibilityPrivate).click();
+    await expect(page.getByTestId(PAGE_EDITOR_TEST_IDS.visibilityPrivate)).toBeChecked();
+    await expect(page.getByLabel('What it is for')).toHaveValue('Unsaved edit');
+
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
+    await expect(page.getByTestId(PAGE_EDITOR_TEST_IDS.conflictCard)).toBeVisible();
+    const saves = requests.filter((request) => request.call === 'save');
+    expect((saves[0].body as { revision: number }).revision).toBe(publicPage.revision);
+  });
+
+  test('one playbook reads "1 playbook" in the make private dialog', async ({ mount, page }) => {
+    await stubPagesApi(page, {
+      get: { json: { ...publicPage, usedIn: { yours: [], others: 1 } } },
+      visibility: answer({ othersLosing: 1 }),
+    });
+    await mount(<PageEditorHarness />, at);
+    await page.getByTestId(PAGE_EDITOR_TEST_IDS.visibilityPrivate).click();
+    await expect(page.getByRole('dialog')).toContainText(
+      "It's in 1 playbook. 1 by other people lose it: the part shows as missing there, and their runs skip it.",
+    );
+  });
+
   test('making it private with no other use applies without a dialog', async ({ mount, page }) => {
     const requests = await stubPagesApi(page, {
       get: [{ json: publicPage }, { json: privatePage }],

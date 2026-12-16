@@ -35,7 +35,9 @@ export function PageDeleteDialog({ view, open, onClose }: PageDeleteDialogProps)
       lines={
         used === 0
           ? []
-          : [`It's in ${used} playbooks. The part shows as missing there, and their runs skip it.`]
+          : [
+              `It's in ${used === 1 ? '1 playbook' : `${used} playbooks`}. The part shows as missing there, and their runs skip it.`,
+            ]
       }
       confirmLabel="Delete page"
       busy={busy}
