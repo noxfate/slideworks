@@ -214,6 +214,7 @@ public class PageRoutesShapeTests : ApiTestFixture
 
         response.StatusCode.ShouldBe(HttpStatusCode.NoContent);
         Pages.Calls().ShouldContain("Delete pg_routesdel001");
+        Pages.MissingIn.ShouldBe(3);
     }
 
     [Test]

@@ -26,8 +26,8 @@ public sealed class FakePages : IPageQueries, IPageCommands
     // What Resolve answers: by default the Editor as the one match. Set one with Candidates to answer an ambiguous short name.
     public PageResolution? Resolution { get; set; }
 
-    // What Delete answers: how many other people's playbooks now show the page as missing.
-    public int MissingIn { get; set; } = 1;
+    // What Delete answers: every live playbook with a part on the page, the owner's own included (C6). From the sample's usedIn.
+    public int MissingIn { get; set; } = PageScreenShapes.Sample<PageEditorView>(PageScreenShapes.EDITOR_FILE) is { UsedIn: var used } ? used.Yours.Count + used.Others : 0;
 
     public PageScope? LastScope { get; private set; }
 

@@ -16,7 +16,7 @@ public interface IPageCommands
     // Owner only. Without confirm nothing is written and the view says what would happen.
     Task<PageVisibilityView> SetVisibilityAsync(ICurrentActor actor, string id, Visibility visibility, bool confirm);
 
-    // Owner only; a soft delete. The answer is how many other people's live playbooks now show the page as missing.
+    // Owner only; a soft delete. The answer is missingIn: how many live playbooks have a part on the page, the owner's own included.
     Task<int> DeleteAsync(ICurrentActor actor, string id);
 
     // A private copy the actor owns.

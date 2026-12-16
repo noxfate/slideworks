@@ -17,7 +17,7 @@ public sealed class PageCommandsStub : IPageCommands
 
     public Task<PageVisibilityView> SetVisibilityAsync(ICurrentActor actor, string id, Visibility visibility, bool confirm) => Task.FromResult(VISIBILITY);
 
-    public Task<int> DeleteAsync(ICurrentActor actor, string id) => Task.FromResult(PageQueriesStub.Editor.UsedIn.Others);
+    public Task<int> DeleteAsync(ICurrentActor actor, string id) => Task.FromResult(PageQueriesStub.Editor.UsedIn.Yours.Count + PageQueriesStub.Editor.UsedIn.Others);
 
     public Task<PageEditorView> DuplicateAsync(ICurrentActor actor, string id) => Task.FromResult(PageQueriesStub.Editor);
 }

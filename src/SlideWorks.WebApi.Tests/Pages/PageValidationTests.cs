@@ -68,6 +68,21 @@ public class PageValidationTests
         error.Message.ShouldBe("Short names use lowercase letters, digits and hyphens, 2 to 40 characters.");
     }
 
+    [Test]
+    public void PageValidation_WhenShortNameExactly40_ShouldPass()
+    {
+        Should.NotThrow(() => PageValidation.Check("Name", new string('a', 40), "Purpose", "Text"));
+    }
+
+    [Test]
+    public void PageValidation_WhenShortNameIs41_ShouldRefuseShortNameInvalid()
+    {
+        var error = Should.Throw<PageRefusedException>(() => PageValidation.Check("Name", new string('a', 41), "Purpose", "Text"));
+
+        error.Code.ShouldBe("short_name_invalid");
+        error.Field.ShouldBe("shortName");
+    }
+
     [TestCase("")]
     [TestCase(" ")]
     public void PageValidation_WhenPurposeBlank_ShouldRefusePurposeInvalid(string purpose)
