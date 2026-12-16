@@ -1,10 +1,194 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { duplicatePage, listPages, pageFailure } from './api';
+import { PageTable } from './list/PageTable';
+import { PagesEmpty } from './list/PagesEmpty';
+import { PAGES_LIST_TEST_IDS } from './list/testIds';
 import { PAGES_TEST_IDS } from './testIds';
+import type { PageRowView } from './types';
 
-// The Pages list. TODO: replaced by the real list.
+const DEBOUNCE_MS = 300;
+
+type Load =
+  | { kind: 'loading' }
+  // `query` is the search the rows and the cursor belong to.
+  | { kind: 'loaded'; query: string; rows: PageRowView[]; nextCursor: string | null }
+  | { kind: 'failed'; message: string };
+
+// /playbooks/pages: the person's pages and every public page, grouped Yours / Public, with server search and Load more.
+// Rows are grouped by owner (null is Yours); the order the server sends is kept inside each group.
 export function PagesPage() {
+  const navigate = useNavigate();
+  const [load, setLoad] = useState<Load>({ kind: 'loading' });
+  const [search, setSearch] = useState('');
+  const [q, setQ] = useState('');
+  const [moreError, setMoreError] = useState<string | null>(null);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [duplicating, setDuplicating] = useState(false);
+  const [duplicateError, setDuplicateError] = useState<string | null>(null);
+  // Only the newest list request may write its answer.
+  const latest = useRef(0);
+
+  const read = useCallback((query: string) => {
+    const mine = ++latest.current;
+    return listPages({ q: query }).then(
+      (view) => {
+        if (latest.current !== mine) return;
+        setMoreError(null);
+        setLoadingMore(false);
+        setLoad({ kind: 'loaded', query, rows: view.pages, nextCursor: view.nextCursor });
+      },
+      (error: unknown) => {
+        if (latest.current === mine) {
+          setLoadingMore(false);
+          setLoad({ kind: 'failed', message: pageFailure(error).message });
+        }
+      },
+    );
+  }, []);
+
+  useEffect(() => {
+    const timer = setTimeout(() => setQ(search.trim()), DEBOUNCE_MS);
+    return () => clearTimeout(timer);
+  }, [search]);
+
+  useEffect(() => {
+    void read(q);
+  }, [q, read]);
+
+  const retry = () => {
+    setLoad({ kind: 'loading' });
+    void read(q);
+  };
+
+  const loadMore = async () => {
+    // A cursor is only good for the search it came from.
+    if (load.kind !== 'loaded' || load.nextCursor === null || load.query !== q) return;
+    const mine = latest.current;
+    setLoadingMore(true);
+    setMoreError(null);
+    try {
+      const view = await listPages({ q, cursor: load.nextCursor });
+      if (latest.current === mine)
+        setLoad({
+          kind: 'loaded',
+          query: load.query,
+          rows: [...load.rows, ...view.pages],
+          nextCursor: view.nextCursor,
+        });
+    } catch (error) {
+      if (latest.current === mine) setMoreError(pageFailure(error).message);
+    } finally {
+      if (latest.current === mine) setLoadingMore(false);
+    }
+  };
+
+  const duplicate = async (row: PageRowView) => {
+    setDuplicating(true);
+    setDuplicateError(null);
+    try {
+      const copy = await duplicatePage(row.id);
+      navigate(`/playbooks/pages/${encodeURIComponent(copy.id)}`);
+    } catch (error) {
+      setDuplicateError(pageFailure(error).message);
+      setDuplicating(false);
+    }
+  };
+
+  const rows = load.kind === 'loaded' ? load.rows : [];
+  const yours = rows.filter((row) => row.owner === null);
+  const others = rows.filter((row) => row.owner !== null);
+
   return (
-    <section data-testid={PAGES_TEST_IDS.listPage}>
-      <h1 className="text-lg font-bold text-ink">Pages</h1>
+    <section data-testid={PAGES_TEST_IDS.listPage} className="grid gap-5">
+      <header className="flex flex-wrap items-center gap-3">
+        <h1 className="text-lg font-bold tracking-tight text-ink">Pages</h1>
+        <div className="ml-auto flex flex-wrap items-center gap-3">
+          <input
+            type="search"
+            aria-label="Search pages"
+            placeholder="Search pages"
+            data-testid={PAGES_LIST_TEST_IDS.search}
+            className="field w-full py-1.5 sm:w-56"
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+          />
+          <Link
+            to="/playbooks/pages/new"
+            data-testid={PAGES_LIST_TEST_IDS.newPage}
+            className="btn-primary py-1.5"
+          >
+            + New page
+          </Link>
+        </div>
+      </header>
+
+      {duplicateError !== null && (
+        <p
+          role="alert"
+          data-testid={PAGES_LIST_TEST_IDS.actionError}
+          className="text-meta text-bad"
+        >
+          {duplicateError}
+        </p>
+      )}
+
+      {load.kind === 'failed' && (
+        <div
+          data-testid={PAGES_LIST_TEST_IDS.failed}
+          className="panel flex flex-wrap items-center gap-3 px-4 py-3"
+        >
+          <p role="alert" className="text-meta text-bad">
+            Couldn&apos;t load pages. {load.message}
+          </p>
+          <button
+            type="button"
+            data-testid={PAGES_LIST_TEST_IDS.retry}
+            className="btn-ghost"
+            onClick={retry}
+          >
+            Retry
+          </button>
+        </div>
+      )}
+
+      {load.kind === 'loaded' && rows.length === 0 && q === '' && <PagesEmpty />}
+      {load.kind === 'loaded' && rows.length === 0 && q !== '' && (
+        <p data-testid={PAGES_LIST_TEST_IDS.noMatch} className="text-meta text-ink-muted">
+          No pages match “{q}”.
+        </p>
+      )}
+      {rows.length > 0 && (
+        <PageTable
+          groups={[
+            { kind: 'yours', label: 'Yours', rows: yours },
+            { kind: 'public', label: 'Public', rows: others },
+          ]}
+          duplicating={duplicating}
+          onDuplicate={(row) => void duplicate(row)}
+        />
+      )}
+
+      {moreError !== null && (
+        <p
+          role="alert"
+          data-testid={PAGES_LIST_TEST_IDS.actionError}
+          className="text-meta text-bad"
+        >
+          {moreError}
+        </p>
+      )}
+      {load.kind === 'loaded' && load.nextCursor !== null && load.query === q && (
+        <button
+          type="button"
+          data-testid={PAGES_LIST_TEST_IDS.loadMore}
+          disabled={loadingMore}
+          className="btn-ghost justify-self-center"
+          onClick={() => void loadMore()}
+        >
+          Load more
+        </button>
+      )}
     </section>
   );
 }

@@ -1,0 +1,96 @@
+import { Link } from 'react-router-dom';
+import type { PageRowView } from '../types';
+import { PAGES_LIST_TEST_IDS } from './testIds';
+
+export type PageRowKind = 'yours' | 'public';
+
+// "1 playbook" or "{n} playbooks".
+export const playbooksText = (n: number) => (n === 1 ? '1 playbook' : `${n} playbooks`);
+
+// The second line of Used in: others' use of your page, or your use of someone else's. Null when there is none.
+export function usedInSecondLine(row: PageRowView, kind: PageRowKind): string | null {
+  if (kind === 'yours') {
+    const others = row.usedIn.playbooks - row.usedIn.yours;
+    return others > 0 ? `${others} by someone else` : null;
+  }
+  return row.usedIn.yours > 0 ? `${row.usedIn.yours} of yours` : null;
+}
+
+const VISIBILITY = { private: 'Private', public: 'Public' } as const;
+const CELL = 'px-3 py-2 align-middle';
+const ACTION = 'text-meta font-medium text-accent-dark hover:underline';
+
+// One page of the list. Every string the row shows is the page's own and is drawn as text.
+export function PageRow({
+  row,
+  kind,
+  duplicating,
+  onDuplicate,
+}: {
+  row: PageRowView;
+  kind: PageRowKind;
+  duplicating: boolean;
+  onDuplicate(row: PageRowView): void;
+}) {
+  const href = `/playbooks/pages/${encodeURIComponent(row.id)}`;
+  const second = usedInSecondLine(row, kind);
+  return (
+    <tr
+      data-testid={PAGES_LIST_TEST_IDS.row}
+      data-page-id={row.id}
+      className="border-b border-edge last:border-b-0 hover:bg-ground/50"
+    >
+      <td className={CELL}>
+        <span data-testid={PAGES_LIST_TEST_IDS.rowName} className="block font-semibold text-ink">
+          {row.name}
+        </span>
+        <span className="block font-mono text-[12px] text-ink-muted">{row.shortName}</span>
+        {kind === 'public' && row.owner !== null && (
+          <span className="block text-[12px] text-ink-muted">by {row.owner}</span>
+        )}
+      </td>
+      <td className={`${CELL} max-w-sm text-ink-muted`}>{row.purpose}</td>
+      <td className={CELL}>
+        <span className="inline-flex rounded-full bg-panel-2 px-2 py-0.5 text-xs font-medium whitespace-nowrap text-ink-muted">
+          {VISIBILITY[row.visibility]}
+        </span>
+      </td>
+      <td className={CELL} data-testid={PAGES_LIST_TEST_IDS.rowUsedIn}>
+        <span className="block whitespace-nowrap text-ink">
+          {playbooksText(row.usedIn.playbooks)}
+        </span>
+        {second !== null && (
+          <span className="block text-[12px] whitespace-nowrap text-ink-muted">{second}</span>
+        )}
+      </td>
+      <td className={`${CELL} font-mono text-[12.5px] whitespace-nowrap text-ink-muted`}>
+        {row.length.toLocaleString('en-US')}
+      </td>
+      <td className={`${CELL} whitespace-nowrap text-ink-muted`}>{row.updated}</td>
+      <td className={`${CELL} text-right whitespace-nowrap`}>
+        <span className="inline-flex items-center gap-3">
+          <Link
+            to={href}
+            aria-label={`${kind === 'yours' ? 'Edit' : 'View'} ${row.name}`}
+            data-testid={PAGES_LIST_TEST_IDS.rowOpen}
+            className={ACTION}
+          >
+            {kind === 'yours' ? 'Edit' : 'View'}
+          </Link>
+          {kind === 'public' && (
+            <button
+              type="button"
+              aria-label={`Duplicate ${row.name}`}
+              data-testid={PAGES_LIST_TEST_IDS.rowDuplicate}
+              disabled={duplicating}
+              className={ACTION}
+              onClick={() => onDuplicate(row)}
+            >
+              Duplicate
+            </button>
+          )}
+        </span>
+      </td>
+    </tr>
+  );
+}
