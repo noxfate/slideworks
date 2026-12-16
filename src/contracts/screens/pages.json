@@ -1,0 +1,75 @@
+{
+  "pages": [
+    {
+      "id": "pg_Rb8vJm4Xt6Ne",
+      "shortName": "house-deck-rules",
+      "name": "House deck rules",
+      "purpose": "Slide count, titles, speaker notes and plain words for every deck we make",
+      "visibility": "public",
+      "owner": "Mira Okafor",
+      "usedIn": {
+        "playbooks": 14,
+        "yours": 1
+      },
+      "length": 269,
+      "updated": "2 hours ago"
+    },
+    {
+      "id": "pg_Hs2qYk9Dc5Vw",
+      "shortName": "releases-and-incidents",
+      "name": "Releases and incidents",
+      "purpose": "Releases and incidents in a date range from the analytics MCP, with a fallback when it isn't there",
+      "visibility": "public",
+      "owner": "Alex Chen",
+      "usedIn": {
+        "playbooks": 5,
+        "yours": 0
+      },
+      "length": 180,
+      "updated": "4 Dec"
+    },
+    {
+      "id": "pg_Zf6tLp3Gm7Ba",
+      "shortName": "incident-timeline",
+      "name": "Incident timeline",
+      "purpose": "A minute-by-minute timeline from the incident channel and the pager",
+      "visibility": "public",
+      "owner": "Alex Chen",
+      "usedIn": {
+        "playbooks": 2,
+        "yours": 0
+      },
+      "length": 174,
+      "updated": "1 Dec"
+    },
+    {
+      "id": "pg_K3m9QaV2xR8t",
+      "shortName": "shiplean-sprint-data",
+      "name": "ShipLean sprint data",
+      "purpose": "How to read a sprint's goal, closed items and carried-over items from the ShipLean MCP",
+      "visibility": "public",
+      "owner": null,
+      "usedIn": {
+        "playbooks": 3,
+        "yours": 2
+      },
+      "length": 360,
+      "updated": "Yesterday"
+    },
+    {
+      "id": "pg_Wd5nHc7Pz2Lq",
+      "shortName": "stakeholder-voice",
+      "name": "Stakeholder voice",
+      "purpose": "Write for people who weren't in the room: outcomes, not ticket titles",
+      "visibility": "private",
+      "owner": null,
+      "usedIn": {
+        "playbooks": 2,
+        "yours": 2
+      },
+      "length": 163,
+      "updated": "3 days ago"
+    }
+  ],
+  "nextCursor": null
+}
