@@ -34,6 +34,6 @@ public class PlaybookStorePairTests : ApiTestFixture
         route.GetProperty("prompt").GetString().ShouldBe("Read the sprint, one slide per area.");
         route.GetProperty("inputs")[0].GetProperty("name").GetString().ShouldBe("sprint");
         route.GetProperty("lastEdit").GetString().ShouldBe("just now, Claude via MCP");
-        route.GetProperty("sharing").GetString().ShouldBe("private");
+        route.GetProperty("visibility").GetString().ShouldBe("private");
     }
 }

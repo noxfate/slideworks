@@ -83,7 +83,7 @@ public class PlaybookWriteToolsTests : ApiTestFixture
     public async Task UpdatePlaybook_WhenShortNameAmbiguous_ShouldRefuseWithCandidates()
     {
         var mine = Playbooks.List.Mine[0];
-        var shared = Playbooks.List.Shared[0];
+        var shared = Playbooks.List.Public[0];
         var before = Playbooks.Resolution;
         var updatesBefore = Playbooks.Calls().Count(c => c.StartsWith("Update "));
         Playbooks.Resolution = new PlaybookResolution(null, [mine, shared]);

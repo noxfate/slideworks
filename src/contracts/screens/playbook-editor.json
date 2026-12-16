@@ -39,8 +39,56 @@
   "revision": 7,
   "canEdit": false,
   "owner": "Sam Rivera",
-  "sharing": "link",
-  "sharedWith": 0,
+  "visibility": "public",
+  "parts": [
+    {
+      "kind": "page",
+      "pageId": "pg_K3m9QaV2xR8t",
+      "shortName": "shiplean-sprint-data",
+      "name": "ShipLean sprint data",
+      "owner": "Sam Rivera",
+      "visibility": "public",
+      "revision": 4,
+      "length": 360,
+      "missing": null
+    },
+    {
+      "kind": "page",
+      "pageId": "pg_Rb8vJm4Xt6Ne",
+      "shortName": "house-deck-rules",
+      "name": "House deck rules",
+      "owner": "Mira Okafor",
+      "visibility": "public",
+      "revision": 2,
+      "length": 269,
+      "missing": null
+    },
+    {
+      "kind": "prompt",
+      "pageId": null,
+      "shortName": null,
+      "name": null,
+      "owner": null,
+      "visibility": null,
+      "revision": null,
+      "length": 306,
+      "missing": null
+    },
+    {
+      "kind": "page",
+      "pageId": "pg_Wd5nHc7Pz2Lq",
+      "shortName": "stakeholder-voice",
+      "name": "Stakeholder voice",
+      "owner": "Sam Rivera",
+      "visibility": null,
+      "revision": null,
+      "length": null,
+      "missing": {
+        "why": "private",
+        "since": "16 Dec 2026"
+      }
+    }
+  ],
   "created": "3 Dec 2026",
   "lastEdit": "2 min ago, Claude via MCP",
   "url": "https://slideworks.example/playbooks/pbk_7Hq2xVm4Tn8K"

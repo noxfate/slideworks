@@ -6,8 +6,8 @@ namespace SlideWorks.WebApi.Features.Playbooks;
 // PlaybookRefusedException naming the field. The template is checked by the store, which can look it up.
 public static class PlaybookValidation
 {
-    // Every field of a finished playbook. Name and purpose are compared trimmed; the caller stores the trimmed values.
-    public static void Check(string name, string shortName, string purpose, string prompt, IReadOnlyList<PlaybookInput> inputs)
+    // Every field of a finished playbook. The own text may be empty only when there is a page part (D19). Name and purpose are compared trimmed; the caller stores the trimmed values.
+    public static void Check(string name, string shortName, string purpose, string prompt, IReadOnlyList<PlaybookInput> inputs, bool hasPagePart = false)
     {
         if (name.Trim().Length is 0 or > PlaybookLimits.NAME_MAX)
         {
@@ -21,13 +21,13 @@ public static class PlaybookValidation
         {
             throw Refuse(PlaybookErrorCodes.PURPOSE_INVALID, "purpose", "Say what it is for in up to 160 characters.");
         }
-        CheckPrompt(prompt);
+        CheckPrompt(prompt, hasPagePart);
         CheckInputs(inputs);
     }
 
-    private static void CheckPrompt(string prompt)
+    private static void CheckPrompt(string prompt, bool hasPagePart)
     {
-        if (string.IsNullOrWhiteSpace(prompt))
+        if (string.IsNullOrWhiteSpace(prompt) && !hasPagePart)
         {
             throw Refuse(PlaybookErrorCodes.PROMPT_INVALID, "prompt", "The prompt is empty.");
         }

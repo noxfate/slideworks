@@ -56,7 +56,7 @@ public class PlaybookToolsSkeletonTests : ApiTestFixture
     public async Task GetPlaybook_WhenShortNameIsAmbiguous_ShouldReturnCandidates()
     {
         var before = Playbooks.Resolution;
-        Playbooks.Resolution = new PlaybookResolution(null, Playbooks.List.Mine.Concat(Playbooks.List.Shared).Take(2).ToList());
+        Playbooks.Resolution = new PlaybookResolution(null, Playbooks.List.Mine.Concat(Playbooks.List.Public).Take(2).ToList());
         try
         {
             var result = await CallAsync("get_playbook", """{"playbook":"sprint-review"}""");
