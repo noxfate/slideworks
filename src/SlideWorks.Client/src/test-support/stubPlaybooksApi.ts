@@ -1,6 +1,13 @@
 import type { Page } from 'playwright/test';
 import { looks } from './fixtures/screens';
-import { playbookEditor, playbookPublic, playbookSharing, playbooks } from './fixtures/playbooks';
+import {
+  playbookEditor,
+  playbookJoined,
+  playbookPublic,
+  playbookSharing,
+  playbookVisibility,
+  playbooks,
+} from './fixtures/playbooks';
 
 type StubbedResponse = { status?: number; json?: unknown } | 'network-down';
 // One answer for every request of a call, or a list answered in order (the last one repeats).
@@ -19,6 +26,9 @@ export type PlaybookCall =
   | 'setSharing'
   | 'publicPage'
   | 'use'
+  | 'visibility'
+  | 'joined'
+  | 'dismissNotice'
   | 'looks';
 
 // One request the page made: which call, the playbook it was for, and the body it sent.
@@ -36,10 +46,13 @@ const CALLS: readonly { call: PlaybookCall; method: string; path: RegExp }[] = [
   { call: 'setSharing', method: 'PUT', path: new RegExp(`^/api/playbooks/${ONE}/sharing$`) },
   { call: 'publicPage', method: 'GET', path: new RegExp(`^/api/playbooks/${ONE}/public$`) },
   { call: 'use', method: 'POST', path: new RegExp(`^/api/playbooks/${ONE}/use$`) },
+  { call: 'visibility', method: 'PUT', path: new RegExp(`^/api/playbooks/${ONE}/visibility$`) },
+  { call: 'joined', method: 'GET', path: new RegExp(`^/api/playbooks/${ONE}/joined$`) },
+  { call: 'dismissNotice', method: 'POST', path: /^\/api\/playbooks\/notice\/dismiss$/ },
 ];
 
 // What each call answers unless a spec says otherwise: the screen samples, in the status the server uses (201 for a new or
-// duplicated playbook, 204 with no body for delete and use).
+// duplicated playbook, 204 with no body for delete, use and dismissNotice).
 const DEFAULTS: { [C in PlaybookCall]: { status: number; json?: unknown } } = {
   list: { status: 200, json: playbooks },
   create: { status: 201, json: playbookEditor },
@@ -51,6 +64,9 @@ const DEFAULTS: { [C in PlaybookCall]: { status: number; json?: unknown } } = {
   setSharing: { status: 200, json: playbookSharing },
   publicPage: { status: 200, json: playbookPublic },
   use: { status: 204 },
+  visibility: { status: 200, json: playbookVisibility },
+  joined: { status: 200, json: playbookJoined },
+  dismissNotice: { status: 204 },
   looks: { status: 200, json: looks },
 };
 

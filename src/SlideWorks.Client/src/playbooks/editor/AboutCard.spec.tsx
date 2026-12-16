@@ -8,8 +8,7 @@ const own: PlaybookEditorView = {
   ...playbookEditor,
   canEdit: true,
   owner: null,
-  sharing: 'named',
-  sharedWith: 3,
+  visibility: 'public',
   created: '9 Dec',
   lastEdit: '2 min ago, Claude via MCP',
 };
@@ -19,7 +18,7 @@ test.describe('AboutCard', () => {
     const card = await mount(<AboutCard view={own} sharing={null} />);
     await expect(card).toContainText('Owner');
     await expect(card).toContainText('You');
-    await expect(card).toContainText('Named people · 3');
+    await expect(card).toContainText('Public');
     await expect(card).toContainText('9 Dec');
     await expect(card).toContainText('2 min ago, Claude via MCP');
     await expect(card).toContainText('There are no versions.');

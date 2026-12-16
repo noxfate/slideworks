@@ -1,18 +1,14 @@
 import { PLAYBOOKS_TEST_IDS } from '../testIds';
 import type {
   PlaybookEditorView,
-  PlaybookSharingLevel,
   PlaybookSharingView,
   PlaybookTemplateView,
+  PlaybookVisibility,
 } from '../types';
 
 export type AboutCardProps = { view: PlaybookEditorView; sharing: PlaybookSharingView | null };
 
-const LEVEL: Record<PlaybookSharingLevel, string> = {
-  private: 'Private',
-  named: 'Named people',
-  link: 'Anyone with the link',
-};
+const VISIBILITY: Record<PlaybookVisibility, string> = { private: 'Private', public: 'Public' };
 
 const REASON = {
   notShared: 'it is not shared with you',
@@ -20,9 +16,8 @@ const REASON = {
   missing: 'it no longer exists',
 } as const;
 
-// "Private", or "Named people · 3": the level and how many people it reaches.
 function sharedText(view: PlaybookEditorView) {
-  return view.sharing === 'private' ? LEVEL.private : `${LEVEL[view.sharing]} · ${view.sharedWith}`;
+  return VISIBILITY[view.visibility];
 }
 
 // The owner's warning (D10) from `sharing`; failing that, whoever is reading (owner or not) is told when they cannot use the template.

@@ -4,10 +4,13 @@ import { ApiError, api } from '../api/client';
 import type {
   PlaybookEditorView,
   PlaybookFailure,
+  PlaybookJoinedView,
   PlaybookPublicView,
   PlaybookSaveRequest,
   PlaybookSharingUpdate,
   PlaybookSharingView,
+  PlaybookVisibility,
+  PlaybookVisibilityView,
   PlaybookWrite,
   PlaybooksView,
 } from './types';
@@ -24,6 +27,15 @@ export const savePlaybook = (id: string, request: PlaybookSaveRequest) =>
 export const deletePlaybook = (id: string) => api.del<void>(of(id));
 export const duplicatePlaybook = (id: string) =>
   api.post<PlaybookEditorView>(`${of(id)}/duplicate`);
+// Owner only. Going public refuses private_pages unless makePagesPublic (the "Make both public" button).
+export const setPlaybookVisibility = (
+  id: string,
+  visibility: PlaybookVisibility,
+  makePagesPublic = false,
+) => api.put<PlaybookVisibilityView>(`${of(id)}/visibility`, { visibility, makePagesPublic });
+// What the agent reads: the saved playbook's parts joined, for the person asking.
+export const getJoinedPrompt = (id: string) => api.get<PlaybookJoinedView>(`${of(id)}/joined`);
+export const dismissPlaybookNotice = () => api.post<void>(`${root}/notice/dismiss`);
 export const getPlaybookSharing = (id: string) => api.get<PlaybookSharingView>(`${of(id)}/sharing`);
 export const setPlaybookSharing = (id: string, update: PlaybookSharingUpdate) =>
   api.put<PlaybookSharingView>(`${of(id)}/sharing`, update);

@@ -15,7 +15,7 @@ type Load =
 const matches = (row: PlaybookRowView, needle: string) =>
   [row.name, row.shortName, row.purpose].some((text) => text.toLowerCase().includes(needle));
 
-// /playbooks: the person's own playbooks and "Shared with you", with the agent banner, search and Duplicate.
+// /playbooks: the person's own playbooks and "Public", with the agent banner, search and Duplicate.
 export function PlaybooksPage() {
   const navigate = useNavigate();
   const [load, setLoad] = useState<Load>({ kind: 'loading' });
@@ -56,8 +56,8 @@ export function PlaybooksPage() {
   const view = load.kind === 'loaded' ? load.view : null;
   const needle = search.trim().toLowerCase();
   const mine = view ? view.mine.filter((row) => matches(row, needle)) : [];
-  const shared = view ? view.shared.filter((row) => matches(row, needle)) : [];
-  const total = view ? view.mine.length + view.shared.length : 0;
+  const shared = view ? view.public.filter((row) => matches(row, needle)) : [];
+  const total = view ? view.mine.length + view.public.length : 0;
 
   return (
     <section data-testid={PLAYBOOKS_TEST_IDS.page} className="grid gap-5">
@@ -115,7 +115,7 @@ export function PlaybooksPage() {
         <PlaybookTable
           groups={[
             { kind: 'mine', label: 'Yours', rows: mine },
-            { kind: 'shared', label: 'Shared with you', rows: shared },
+            { kind: 'shared', label: 'Public', rows: shared },
           ]}
           duplicating={duplicating}
           onDuplicate={(row) => void duplicate(row)}
