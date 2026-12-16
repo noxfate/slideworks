@@ -402,6 +402,9 @@ public static class ScreenShapes
         PlaybookScreenShapes.EDITOR_FILE => PlaybookScreenShapes.Editor,
         PlaybookScreenShapes.SHARING_FILE => PlaybookScreenShapes.Sharing,
         PlaybookScreenShapes.PUBLIC_FILE => PlaybookScreenShapes.Public,
+        PageScreenShapes.LIST_FILE => PageScreenShapes.List,
+        PageScreenShapes.EDITOR_FILE => PageScreenShapes.Editor,
+        PageScreenShapes.VISIBILITY_FILE => PageScreenShapes.Visibility,
         _ => new JsonShapeOptions { OpaquePaths = ["slides[].slots"] },
     };
 }
