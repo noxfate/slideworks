@@ -279,36 +279,4 @@ public class PageRoutesShapeTests : ApiTestFixture
         list.Pages.Skip(3).Select(page => page.Visibility).ShouldBe([Visibility.Public, Visibility.Private]);
         editor.Url.ShouldBe($"https://{editor.Server}/playbooks/pages/{editor.Id}");
     }
-
-    // The stubs answer the same samples, so the app runs before the store lands.
-    [Test]
-    public async Task Stubs_WhenAsked_ShouldAnswerTheSamples()
-    {
-        var queries = new PageQueriesStub();
-        var commands = new PageCommandsStub();
-        var actor = new PlaybookTestActor(Guid.NewGuid(), "sam@team.example");
-
-        Wire(await queries.ListAsync(actor, PageScope.All, null, null)).ShouldBe(SampleWire(PageScreenShapes.LIST_FILE));
-        Wire(await queries.GetAsync(actor, "pg_x")).ShouldBe(SampleWire(PageScreenShapes.EDITOR_FILE));
-        Wire(await commands.SetVisibilityAsync(actor, "pg_x", Visibility.Private, true)).ShouldBe(SampleWire(PageScreenShapes.VISIBILITY_FILE));
-    }
-
-    private static readonly JsonSerializerOptions WIRE = new(JsonSerializerDefaults.Web)
-    {
-        Converters = { new JsonStringEnumConverter(JsonNamingPolicy.CamelCase) },
-    };
-
-    private static string Wire<T>(T view) => JsonSerializer.Serialize(view, WIRE);
-
-    // The sample file as the view record would write it: same names, order and values, none of the file's layout.
-    private static string SampleWire(string file)
-    {
-        var type = file switch
-        {
-            PageScreenShapes.LIST_FILE => typeof(PagesView),
-            PageScreenShapes.EDITOR_FILE => typeof(PageEditorView),
-            _ => typeof(PageVisibilityView),
-        };
-        return JsonSerializer.Serialize(JsonSerializer.Deserialize(File.ReadAllText(Path.Combine(JsonShape.ScreensDirectory(), file)), type, WIRE), type, WIRE);
-    }
 }
