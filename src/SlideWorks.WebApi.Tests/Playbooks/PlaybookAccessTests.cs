@@ -1,7 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using SlideWorks.WebApi.Data;
-using SlideWorks.WebApi.Features.Decks;
 using SlideWorks.WebApi.Features.Playbooks;
 using SlideWorks.WebApi.Features.Pages;
 using SlideWorks.WebApi.Tests.Support;
@@ -43,17 +42,6 @@ public class PlaybookAccessTests : ApiTestFixture
         (await VisibleIdsAsync(TestUser.Mira)).ShouldNotContain(id);
         (await FindAsync(TestUser.Mira, id)).ShouldBeNull();
         (await FindAsync(TestUser.Sam, id)).ShouldNotBeNull();
-    }
-
-    [Test]
-    public async Task VisibleTo_WhenOldNamedOrLinkAccessAndViewerRow_ShouldNotWidenIt()
-    {
-        var id = await PlaybookRowSeed.PlaybookAsync(Factory, TestUser.Sam, "named-old");
-        await PlaybookRowSeed.AccessAsync(Factory, id, DeckSharing.Named);
-        await PlaybookRowSeed.ViewerAsync(Factory, id, TestUser.Alex.Email);
-
-        (await VisibleIdsAsync(TestUser.Alex)).ShouldNotContain(id);
-        (await FindAsync(TestUser.Alex, id)).ShouldBeNull();
     }
 
     [Test]

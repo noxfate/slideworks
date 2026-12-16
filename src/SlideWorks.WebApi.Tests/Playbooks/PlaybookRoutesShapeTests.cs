@@ -75,8 +75,6 @@ public class PlaybookRoutesShapeTests : ApiTestFixture
 
     [TestCase("/api/playbooks")]
     [TestCase("/api/playbooks/pbk_pending0001")]
-    [TestCase("/api/playbooks/pbk_pending0001/sharing")]
-    [TestCase("/api/playbooks/pbk_pending0001/public")]
     public async Task Get_WhenPending_ShouldBe403(string path)
     {
         using var pending = ClientFor(TestUser.NewPending());

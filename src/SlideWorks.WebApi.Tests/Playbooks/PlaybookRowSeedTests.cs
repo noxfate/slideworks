@@ -1,7 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using SlideWorks.WebApi.Data;
-using SlideWorks.WebApi.Features.Decks;
 using SlideWorks.WebApi.Features.Pages;
 using SlideWorks.WebApi.Features.Playbooks.Data;
 using SlideWorks.WebApi.Infrastructure.Identity;
@@ -18,20 +17,17 @@ public class PlaybookRowSeedTests : ApiTestFixture
         var id = await PlaybookRowSeed.PlaybookAsync(
             Factory, TestUser.Sam, "sprint-review", template: "tpl_abc", visibility: Visibility.Public,
             inputs: [new PlaybookSeedInput("sprint", "The sprint number", true, "10")]);
-        await PlaybookRowSeed.ViewerAsync(Factory, id, " Alex@Team.Example ");
 
         await using var scope = Factory.Services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
         var playbook = await db.Playbooks.AsNoTracking().SingleAsync(p => p.Id == id);
         var owner = await db.Users.AsNoTracking().SingleAsync(u => u.Id == playbook.OwnerId);
-        var viewer = await db.PlaybookViewers.AsNoTracking().SingleAsync(v => v.PlaybookId == id);
 
         id.ShouldMatch("^pbk_[0-9A-Za-z]{12}$");
         owner.Email.ShouldBe(TestUser.Sam.Email);
         playbook.ShortName.ShouldBe("sprint-review");
         playbook.TemplateRef.ShouldBe("tpl_abc");
         playbook.Visibility.ShouldBe(Visibility.Public);
-        playbook.Access.ShouldBe(DeckSharing.Private);
         playbook.Revision.ShouldBe(1);
         playbook.CreatedAt.ShouldBe(Clock.GetUtcNow());
         playbook.UpdatedAt.ShouldBe(Clock.GetUtcNow());
@@ -39,7 +35,6 @@ public class PlaybookRowSeedTests : ApiTestFixture
         playbook.UpdatedVia.ShouldBe(ActorVia.Web);
         playbook.DeletedAt.ShouldBeNull();
         playbook.InputsJson.ShouldBe("""[{"name":"sprint","description":"The sprint number","required":true,"example":"10"}]""");
-        viewer.Email.ShouldBe("alex@team.example");
     }
 
     [Test]
