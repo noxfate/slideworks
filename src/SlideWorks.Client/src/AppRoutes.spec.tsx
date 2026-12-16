@@ -17,6 +17,8 @@ import { stubPlaybooksApi } from './test-support/stubPlaybooksApi';
 import { stubTemplatesApi } from './test-support/stubTemplatesApi';
 import { TEMPLATES_TEST_IDS } from './templates/testIds';
 import { PLAYBOOKS_TEST_IDS } from './playbooks/testIds';
+import { PAGES_TEST_IDS } from './playbooks/pages/testIds';
+import { stubPagesApi } from './test-support/stubPagesApi';
 
 test('signed out → /signin', async ({ mount, page }) => {
   await stubApi(page, { '/api/me': { status: 401, json: { error: 'Not signed in' } } });
@@ -294,13 +296,61 @@ test('playbooks routes resolve inside the shell', async ({ mount, page }) => {
   for (const [path, testId] of [
     ['/playbooks/new', PLAYBOOKS_TEST_IDS.editor],
     ['/playbooks/pbk_7Hq2xVm4Tn8K', PLAYBOOKS_TEST_IDS.editor],
-    ['/pb/pbk_7Hq2xVm4Tn8K', PLAYBOOKS_TEST_IDS.publicPage],
   ]) {
     await page.getByTestId('goto-path').fill(path);
     await page.getByTestId('goto').click();
     await expect(page.getByTestId(testId)).toBeVisible();
     await expect(page.getByTestId('app-shell')).toBeVisible();
     await expect(page.getByTestId('location')).toHaveText(path);
+  }
+});
+
+test('old pb link opens the playbook', async ({ mount, page }) => {
+  await stubApi(page, { '/api/me': { json: me } });
+  const requests = await stubPlaybooksApi(page);
+  await mount(
+    <GoTo>
+      <LocationProbe>
+        <AppRoutes />
+      </LocationProbe>
+    </GoTo>,
+    { hooksConfig: { route: '/decks' } },
+  );
+  await expect(page.getByTestId('app-shell')).toBeVisible();
+  await page.getByTestId('goto-path').fill('/pb/pbk_7Hq2xVm4Tn8K');
+  await page.getByTestId('goto').click();
+  await expect(page.getByTestId(PLAYBOOKS_TEST_IDS.editor)).toBeVisible();
+  await expect(page.getByTestId('location')).toHaveText('/playbooks/pbk_7Hq2xVm4Tn8K');
+  expect(requests.filter((r) => r.call === 'get').map((r) => r.id)).toEqual(['pbk_7Hq2xVm4Tn8K']);
+});
+
+test('pages routes resolve inside the shell', async ({ mount, page }) => {
+  await stubApi(page, { '/api/me': { json: me } });
+  await stubPlaybooksApi(page);
+  await stubPagesApi(page);
+  await mount(
+    <GoTo>
+      <LocationProbe>
+        <AppRoutes />
+      </LocationProbe>
+    </GoTo>,
+    { hooksConfig: { route: '/decks' } },
+  );
+  await expect(page.getByTestId('app-shell')).toBeVisible();
+
+  for (const [path, testId] of [
+    ['/playbooks/pages', PAGES_TEST_IDS.listPage],
+    ['/playbooks/pages/new', PAGES_TEST_IDS.editorPage],
+    ['/playbooks/pages/pg_K3m9QaV2xR8t', PAGES_TEST_IDS.editorPage],
+  ]) {
+    await page.getByTestId('goto-path').fill(path);
+    await page.getByTestId('goto').click();
+    await expect(page.getByTestId(testId)).toBeVisible();
+    await expect(page.getByTestId('app-shell')).toBeVisible();
+    await expect(page.getByTestId('location')).toHaveText(path);
+    // Nothing more: the other area's roots are not mounted.
+    await expect(page.getByTestId(PLAYBOOKS_TEST_IDS.page)).toHaveCount(0);
+    await expect(page.getByTestId(PLAYBOOKS_TEST_IDS.editor)).toHaveCount(0);
   }
 });
 

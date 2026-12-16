@@ -2,7 +2,9 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
+using SlideWorks.WebApi.Features.Pages;
 using SlideWorks.WebApi.Features.Playbooks;
+using SlideWorks.WebApi.Features.Playbooks.Data;
 using SlideWorks.WebApi.Features.Playbooks.Views;
 using SlideWorks.WebApi.Tests.Dtos;
 using SlideWorks.WebApi.Tests.Support;
@@ -25,18 +27,19 @@ public class PlaybookRoutesShapeTests : ApiTestFixture
         inputs = new[] { new { name = "sprint", description = "The sprint", required = true, example = "Sprint 10" } },
     };
 
+    private static readonly string[] PART_FIELDS = ["kind", "pageId", "shortName", "name", "owner", "visibility", "revision", "length", "missing"];
+
     protected override Action<IServiceCollection>? ConfigureTestServices => services =>
     {
         FakePlaybooks.Register(services);
-        FakePlaybookSharing.Register(services);
+        FakePlaybookParts.Register(services);
+        FakePlaybookVisibility.Register(services);
     };
 
     private FakePlaybooks Playbooks => Factory.Services.GetRequiredService<FakePlaybooks>();
 
-    private FakePlaybookSharing Sharing => Factory.Services.GetRequiredService<FakePlaybookSharing>();
-
     [Test]
-    public async Task GetPlaybooks_WhenCalled_ShouldMatchScreenSample()
+    public async Task List_WhenCalled_ShouldHavePublicGroupAndNotice()
     {
         var response = await Client.GetAsync("/api/playbooks");
 
@@ -44,8 +47,16 @@ public class PlaybookRoutesShapeTests : ApiTestFixture
         var view = await response.Content.ReadFromJsonAsync<JsonElement>();
         JsonShape.AssertMatches(view, PlaybookScreenShapes.LIST_FILE, PlaybookScreenShapes.List);
         view.GetProperty("mine").GetArrayLength().ShouldBe(3);
-        view.GetProperty("shared")[0].GetProperty("template").GetProperty("reason").GetString().ShouldBe("notShared");
-        view.GetProperty("mine")[1].GetProperty("sharing").GetString().ShouldBe("named");
+        view.GetProperty("public")[0].GetProperty("template").GetProperty("reason").GetString().ShouldBe("notShared");
+        view.GetProperty("public")[0].GetProperty("visibility").GetString().ShouldBe("public");
+        view.GetProperty("mine")[0].GetProperty("visibility").GetString().ShouldBe("private");
+        view.GetProperty("mine")[2].GetProperty("parts").GetRawText().ShouldBe("""{"pages":2,"ownText":true,"missing":1}""");
+        view.GetProperty("notice").GetProperty("lines").EnumerateArray().Select(line => line.GetString()).ShouldBe(
+        [
+            "Sharing for playbooks is now Private or Public.",
+            "Quarterly update was shared by link, so it's Public now.",
+            "Board update was shared with 2 named people, so it's Private now. Make it Public if they still need it.",
+        ]);
         Playbooks.Calls().ShouldContain("List");
     }
 
@@ -58,41 +69,134 @@ public class PlaybookRoutesShapeTests : ApiTestFixture
         var view = await response.Content.ReadFromJsonAsync<JsonElement>();
         JsonShape.AssertMatches(view, PlaybookScreenShapes.EDITOR_FILE, PlaybookScreenShapes.Editor);
         view.GetProperty("inputs").GetArrayLength().ShouldBe(4);
+        view.GetProperty("visibility").GetString().ShouldBe("public");
+        var parts = view.GetProperty("parts").EnumerateArray().ToList();
+        parts.Select(part => part.GetProperty("kind").GetString()).ShouldBe(["page", "page", "prompt", "page"]);
+        parts.ShouldAllBe(part => part.EnumerateObject().Select(p => p.Name).SequenceEqual(PART_FIELDS));
+        parts[3].GetProperty("missing").GetProperty("why").GetString().ShouldBe("private");
+        parts[3].GetProperty("length").ValueKind.ShouldBe(JsonValueKind.Null);
         view.GetProperty("lastEdit").GetString().ShouldBe("2 min ago, Claude via MCP");
         Playbooks.Calls().ShouldContain("Get pbk_routesget001");
     }
 
     [Test]
-    public async Task GetSharing_WhenCalled_ShouldMatchScreenSample()
+    public async Task Joined_WhenCalled_ShouldMatchJoinedSample()
     {
-        var response = await Client.GetAsync("/api/playbooks/pbk_routesshr001/sharing");
+        var id = await PlaybookRowSeed.PlaybookAsync(Factory, TestUser.Sam, "routes-joined");
 
-        response.StatusCode.ShouldBe(HttpStatusCode.OK);
-        var body = await response.Content.ReadAsStringAsync();
-        JsonShape.AssertMatches(JsonDocument.Parse(body).RootElement, PlaybookScreenShapes.SHARING_FILE, PlaybookScreenShapes.Sharing);
-        body.ShouldContain("\"level\":\"named\"", Case.Sensitive);
-        body.ShouldContain("\"canShareTemplate\":true", Case.Sensitive);
-        Sharing.Calls().ShouldContain("Get pbk_routesshr001");
-    }
-
-    [Test]
-    public async Task GetPublic_WhenSignedIn_ShouldMatchScreenSample()
-    {
-        var response = await Client.GetAsync("/api/playbooks/pbk_routespub001/public");
+        var response = await Client.GetAsync($"/api/playbooks/{id}/joined");
 
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
         var view = await response.Content.ReadFromJsonAsync<JsonElement>();
-        JsonShape.AssertMatches(view, PlaybookScreenShapes.PUBLIC_FILE, PlaybookScreenShapes.Public);
-        view.GetProperty("inputs").EnumerateArray().Select(input => input.GetProperty("name").GetString()).ShouldBe(["sprint", "quarter", "team", "highlights"]);
-        Sharing.Calls().ShouldContain("Public pbk_routespub001 signedIn");
+        JsonShape.AssertMatches(view, PlaybookScreenShapes.JOINED_FILE, PlaybookScreenShapes.Joined);
+        var sample = PlaybookScreenShapes.Sample<PlaybookJoinedView>(PlaybookScreenShapes.JOINED_FILE);
+        view.GetProperty("text").GetString().ShouldBe(sample.Text);
+        sample.Length.ShouldBe(sample.Text.Length);
+        view.GetProperty("parts").GetInt32().ShouldBe(4);
+        view.GetProperty("missing").GetInt32().ShouldBe(1);
+    }
+
+    [Test]
+    public async Task Joined_WhenPlaybookNotVisible_ShouldBe404()
+    {
+        var id = await PlaybookRowSeed.PlaybookAsync(Factory, TestUser.Sam, "routes-joined-private");
+
+        using var response = await ClientFor(TestUser.Alex).GetAsync($"/api/playbooks/{id}/joined");
+
+        response.StatusCode.ShouldBe(HttpStatusCode.NotFound);
+    }
+
+    [Test]
+    public void EditorSample_WhenParts_ShouldCountLengthsFromTheirTexts()
+    {
+        var resolved = FakePlaybookParts.SampleResolved();
+        var parts = FakePlaybookParts.EditorSample.Parts;
+
+        resolved.Where(part => part.Text is not null).Select(part => part.Text!.Length).ShouldBe(parts.Where(part => part.Length is not null).Select(part => part.Length!.Value));
+        PlaybookScreenShapes.Sample<PlaybooksView>(PlaybookScreenShapes.LIST_FILE).Mine[1].Parts.ShouldBe(new PlaybookPartsSummary(3, true, 1));
+    }
+
+    [Test]
+    public async Task Visibility_WhenCalled_ShouldMatchVisibilitySample()
+    {
+        var visibility = Factory.Services.GetRequiredService<FakePlaybookVisibility>();
+
+        var response = await Client.PutAsJsonAsync("/api/playbooks/pbk_routesvis001/visibility", new { visibility = "public", makePagesPublic = true });
+
+        response.StatusCode.ShouldBe(HttpStatusCode.OK);
+        var view = await response.Content.ReadFromJsonAsync<JsonElement>();
+        JsonShape.AssertMatches(view, PlaybookScreenShapes.VISIBILITY_FILE, PlaybookScreenShapes.Visibility);
+        view.GetProperty("pagesMadePublic")[0].GetProperty("name").GetString().ShouldBe("Stakeholder voice");
+        visibility.Calls().ShouldContain("Set pbk_routesvis001");
+        visibility.LastVisibility.ShouldBe(Visibility.Public);
+        visibility.LastMakePagesPublic.ShouldBe(true);
+    }
+
+    [Test]
+    public async Task Visibility_WhenMakePagesPublicLeftOut_ShouldDefaultToFalse()
+    {
+        var visibility = Factory.Services.GetRequiredService<FakePlaybookVisibility>();
+
+        using var response = await Client.PutAsJsonAsync("/api/playbooks/pbk_routesvis002/visibility", new { visibility = "private" });
+
+        response.StatusCode.ShouldBe(HttpStatusCode.OK);
+        visibility.LastVisibility.ShouldBe(Visibility.Private);
+        visibility.LastMakePagesPublic.ShouldBe(false);
+    }
+
+    [Test]
+    public async Task DismissNotice_WhenCalled_ShouldAnswer204()
+    {
+        var visibility = Factory.Services.GetRequiredService<FakePlaybookVisibility>();
+
+        using var response = await Client.PostAsync("/api/playbooks/notice/dismiss", content: null);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        visibility.Calls().ShouldContain("DismissNotice");
+    }
+
+    [Test]
+    public async Task Update_WhenPartsAndMakePagesPublicSent_ShouldHandThemToTheService()
+    {
+        var body = new
+        {
+            name = "Routes form", shortName = "routes-form", purpose = "A form", template = (string?)null, prompt = "", inputs = Array.Empty<object>(), revision = 7,
+            parts = new object[] { new { kind = "page", pageId = "pg_routesparts1" }, new { kind = "prompt" } },
+            makePagesPublic = true,
+        };
+
+        using var response = await Client.PutAsJsonAsync("/api/playbooks/pbk_routesparts01", body);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.OK);
+        Playbooks.LastPatch!.Parts.ShouldBe([new PlaybookPartWrite(PlaybookPartKind.Page, "pg_routesparts1"), new PlaybookPartWrite(PlaybookPartKind.Prompt)]);
+        Playbooks.LastPatch.MakePagesPublic.ShouldBeTrue();
+    }
+
+    [Test]
+    public async Task Create_WhenPartHasNoKind_ShouldAnswer400()
+    {
+        var body = new { name = "Routes form", shortName = "routes-nokind", purpose = "A form", template = (string?)null, prompt = "Build.", inputs = Array.Empty<object>(), parts = new object[] { new { pageId = "pg_routesparts1" } } };
+        var before = Playbooks.Calls().Count;
+
+        using var response = await Client.PostAsJsonAsync("/api/playbooks", body);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        Playbooks.Calls().Count.ShouldBe(before);
+    }
+
+    [Test]
+    public async Task Create_WhenPartsLeftOut_ShouldHandOnNullParts()
+    {
+        using var response = await Client.PostAsJsonAsync("/api/playbooks", FORM);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.Created);
+        Playbooks.LastWrite!.Parts.ShouldBeNull();
+        Playbooks.LastWrite.MakePagesPublic.ShouldBeFalse();
     }
 
     // The playbook page needs a signed-in person (D26), unlike the template page.
     [TestCase("GET", "/api/playbooks")]
     [TestCase("GET", "/api/playbooks/pbk_signedout001")]
-    [TestCase("GET", "/api/playbooks/pbk_signedout001/sharing")]
-    [TestCase("GET", "/api/playbooks/pbk_signedout001/public")]
-    [TestCase("POST", "/api/playbooks/pbk_signedout001/use")]
     [TestCase("DELETE", "/api/playbooks/pbk_signedout001")]
     public async Task Call_WhenSignedOut_ShouldBe401(string method, string path)
     {
@@ -106,8 +210,6 @@ public class PlaybookRoutesShapeTests : ApiTestFixture
 
     [TestCase("/api/playbooks")]
     [TestCase("/api/playbooks/pbk_pending0001")]
-    [TestCase("/api/playbooks/pbk_pending0001/sharing")]
-    [TestCase("/api/playbooks/pbk_pending0001/public")]
     public async Task Get_WhenPending_ShouldBe403(string path)
     {
         using var pending = ClientFor(TestUser.NewPending());
@@ -182,25 +284,6 @@ public class PlaybookRoutesShapeTests : ApiTestFixture
     }
 
     [Test]
-    public async Task PutSharing_WhenCalled_ShouldHandTheLevelAndViewersToTheService()
-    {
-        var response = await Client.PutAsJsonAsync("/api/playbooks/pbk_routesset001/sharing", new { level = "named", viewers = new[] { "alex@team.example" } });
-
-        response.StatusCode.ShouldBe(HttpStatusCode.OK);
-        JsonShape.AssertMatches(await response.Content.ReadFromJsonAsync<JsonElement>(), PlaybookScreenShapes.SHARING_FILE, PlaybookScreenShapes.Sharing);
-        Sharing.Calls().ShouldContain("Set pbk_routesset001 Named alex@team.example");
-    }
-
-    [Test]
-    public async Task Use_WhenSignedIn_ShouldAnswer204()
-    {
-        var response = await Client.PostAsync("/api/playbooks/pbk_routesuse001/use", content: null);
-
-        response.StatusCode.ShouldBe(HttpStatusCode.NoContent);
-        Sharing.Calls().ShouldContain("Use pbk_routesuse001");
-    }
-
-    [Test]
     public async Task Update_WhenTheServiceRefuses_ShouldAnswer400WithTheCodeFieldAndMessage()
     {
         Playbooks.Refuse(new PlaybookRefusedException(PlaybookErrorCodes.SHORT_NAME_TAKEN, "shortName", "You already have a playbook called routes-form."));
@@ -235,5 +318,5 @@ public class PlaybookRoutesShapeTests : ApiTestFixture
         }
     }
 
-    private IEnumerable<string> Calls() => Playbooks.Calls().Concat(Sharing.Calls());
+    private IEnumerable<string> Calls() => Playbooks.Calls();
 }

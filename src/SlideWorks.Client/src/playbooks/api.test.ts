@@ -1,19 +1,22 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '../api/client';
-import { playbookEditor, playbookSharing } from '../test-support/fixtures/playbooks';
+import {
+  playbookEditor,
+  playbookJoined,
+  playbookVisibility,
+} from '../test-support/fixtures/playbooks';
 import { stubFetch } from '../test-support/stubFetch';
 import {
   createPlaybook,
   deletePlaybook,
+  dismissPlaybookNotice,
   duplicatePlaybook,
+  getJoinedPrompt,
   getPlaybook,
-  getPlaybookPublic,
-  getPlaybookSharing,
   listPlaybooks,
   playbookFailure,
   savePlaybook,
-  setPlaybookSharing,
-  usePlaybook,
+  setPlaybookVisibility,
 } from './api';
 import type { PlaybookWrite } from './types';
 
@@ -41,8 +44,8 @@ function sent(fetchMock: ReturnType<typeof stubFetch>) {
 
 describe('playbooks api', () => {
   it('lists with GET /api/playbooks', async () => {
-    const fetchMock = stubFetch(200, { mine: [], shared: [] });
-    await expect(listPlaybooks()).resolves.toEqual({ mine: [], shared: [] });
+    const fetchMock = stubFetch(200, { mine: [], public: [], notice: null });
+    await expect(listPlaybooks()).resolves.toEqual({ mine: [], public: [], notice: null });
     expect(sent(fetchMock)).toMatchObject({ method: 'GET', path: '/api/playbooks' });
   });
 
@@ -89,41 +92,49 @@ describe('playbooks api', () => {
     });
   });
 
-  it('reads sharing with GET and sets it with PUT /api/playbooks/{id}/sharing', async () => {
-    let fetchMock = stubFetch(200, playbookSharing);
-    await getPlaybookSharing('pbk_7Hq2xVm4Tn8K');
-    expect(sent(fetchMock)).toMatchObject({
-      method: 'GET',
-      path: '/api/playbooks/pbk_7Hq2xVm4Tn8K/sharing',
-    });
+  it('creates and saves with the parts and makePagesPublic in the body', async () => {
+    const parts = [
+      { kind: 'page' as const, pageId: 'pg_K3m9QaV2xR8t' },
+      { kind: 'prompt' as const },
+    ];
+    const created = stubFetch(201, playbookEditor);
+    await createPlaybook({ ...write, parts, makePagesPublic: true });
+    expect(sent(created).body).toEqual({ ...write, parts, makePagesPublic: true });
+    const fetchMock = stubFetch(200, playbookEditor);
+    await savePlaybook('pbk_7Hq2xVm4Tn8K', { ...write, parts, revision: 7 });
+    expect(sent(fetchMock).body).toEqual({ ...write, parts, revision: 7 });
+  });
 
-    fetchMock = stubFetch(200, playbookSharing);
-    await setPlaybookSharing('pbk_7Hq2xVm4Tn8K', {
-      level: 'named',
-      viewers: ['alex@team.example'],
-    });
+  it('sets visibility with PUT /api/playbooks/{id}/visibility', async () => {
+    const fetchMock = stubFetch(200, playbookVisibility);
+    await expect(setPlaybookVisibility('pbk_7Hq2xVm4Tn8K', 'public', true)).resolves.toEqual(
+      playbookVisibility,
+    );
     expect(sent(fetchMock)).toEqual({
       method: 'PUT',
-      path: '/api/playbooks/pbk_7Hq2xVm4Tn8K/sharing',
-      body: { level: 'named', viewers: ['alex@team.example'] },
+      path: '/api/playbooks/pbk_7Hq2xVm4Tn8K/visibility',
+      body: { visibility: 'public', makePagesPublic: true },
     });
+    const again = stubFetch(200, playbookVisibility);
+    await setPlaybookVisibility('pbk_7Hq2xVm4Tn8K', 'private');
+    expect(sent(again).body).toEqual({ visibility: 'private', makePagesPublic: false });
   });
 
-  it('reads the link page with GET /api/playbooks/{id}/public', async () => {
-    const fetchMock = stubFetch(200, { id: 'pbk_7Hq2xVm4Tn8K' });
-    await getPlaybookPublic('pbk_7Hq2xVm4Tn8K');
+  it('reads what the agent reads with GET /api/playbooks/{id}/joined', async () => {
+    const fetchMock = stubFetch(200, playbookJoined);
+    await expect(getJoinedPrompt('pbk_7Hq2xVm4Tn8K')).resolves.toEqual(playbookJoined);
     expect(sent(fetchMock)).toMatchObject({
       method: 'GET',
-      path: '/api/playbooks/pbk_7Hq2xVm4Tn8K/public',
+      path: '/api/playbooks/pbk_7Hq2xVm4Tn8K/joined',
     });
   });
 
-  it('adds to my playbooks with POST /api/playbooks/{id}/use', async () => {
+  it('dismisses the notice with POST /api/playbooks/notice/dismiss', async () => {
     const fetchMock = stubFetch(204);
-    await usePlaybook('pbk_7Hq2xVm4Tn8K');
+    await dismissPlaybookNotice();
     expect(sent(fetchMock)).toMatchObject({
       method: 'POST',
-      path: '/api/playbooks/pbk_7Hq2xVm4Tn8K/use',
+      path: '/api/playbooks/notice/dismiss',
     });
   });
 

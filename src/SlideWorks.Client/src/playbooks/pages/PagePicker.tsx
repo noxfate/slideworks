@@ -1,0 +1,341 @@
+import { useEffect, useId, useState } from 'react';
+import { ModalDialog } from '../../components/sharing/ModalDialog';
+import { listPages, pageFailure } from './api';
+import { PICKER_TEST_IDS } from './picker/testIds';
+import { PAGE_GONE, usePageText } from './picker/usePageText';
+import { PAGES_TEST_IDS } from './testIds';
+import type { PageRowView, PageScope } from './types';
+
+export type PagePickerProps = {
+  open: boolean;
+  playbookName: string;
+  // The ids of the pages already in the playbook.
+  inPlaybook: string[];
+  onPick(row: PageRowView): void;
+  onClose(): void;
+};
+
+const SEARCH_DELAY_MS = 300;
+const TABS: { scope: PageScope; label: string; testId: string }[] = [
+  { scope: 'all', label: 'All', testId: PICKER_TEST_IDS.tabAll },
+  { scope: 'yours', label: 'Yours', testId: PICKER_TEST_IDS.tabYours },
+  { scope: 'public', label: 'Public', testId: PICKER_TEST_IDS.tabPublic },
+];
+
+// Picks a page to add to a playbook: search and scope on the left, the selected page's text on the right.
+export function PagePicker({ open, ...rest }: PagePickerProps) {
+  // Mounts fresh on every open, so search, scope and selection never carry over.
+  return open ? <OpenPicker {...rest} /> : null;
+}
+
+type Listing =
+  | { kind: 'loading' }
+  | { kind: 'failed'; message: string }
+  | {
+      kind: 'loaded';
+      rows: PageRowView[];
+      next: string | null;
+      more: boolean;
+      failed: string | null;
+    };
+
+function OpenPicker({ playbookName, inPlaybook, onPick, onClose }: Omit<PagePickerProps, 'open'>) {
+  const titleId = useId();
+  const [scope, setScope] = useState<PageScope>('all');
+  const [typed, setTyped] = useState('');
+  const [q, setQ] = useState('');
+  const [attempt, setAttempt] = useState(0);
+  const key = `${scope}|${q}|${attempt}`;
+  const [answer, setAnswer] = useState<{ key: string; listing: Listing } | null>(null);
+  const listing: Listing = answer?.key === key ? answer.listing : { kind: 'loading' };
+  const [selected, setSelected] = useState<PageRowView | null>(null);
+  const preview = usePageText(selected?.id ?? null);
+
+  useEffect(() => {
+    const timer = setTimeout(() => setQ(typed.trim()), SEARCH_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, [typed]);
+
+  useEffect(() => {
+    let current = true;
+    listPages({ scope, q }).then(
+      (view) => {
+        if (current) {
+          setAnswer({
+            key,
+            listing: {
+              kind: 'loaded',
+              rows: view.pages,
+              next: view.nextCursor,
+              more: false,
+              failed: null,
+            },
+          });
+        }
+      },
+      (error: unknown) => {
+        if (current)
+          setAnswer({ key, listing: { kind: 'failed', message: pageFailure(error).message } });
+      },
+    );
+    return () => {
+      current = false;
+    };
+  }, [scope, q, key]);
+
+  const loadMore = () => {
+    if (listing.kind !== 'loaded' || listing.next === null || listing.more) return;
+    const { rows, next } = listing;
+    setAnswer({ key, listing: { ...listing, more: true, failed: null } });
+    listPages({ scope, q, cursor: next }).then(
+      (view) =>
+        setAnswer((now) =>
+          now?.key === key
+            ? {
+                key,
+                listing: {
+                  kind: 'loaded',
+                  rows: [...rows, ...view.pages],
+                  next: view.nextCursor,
+                  more: false,
+                  failed: null,
+                },
+              }
+            : now,
+        ),
+      (error: unknown) =>
+        setAnswer((now) =>
+          now?.key === key && now.listing.kind === 'loaded'
+            ? { key, listing: { ...now.listing, more: false, failed: pageFailure(error).message } }
+            : now,
+        ),
+    );
+  };
+
+  // Add waits for the selected page's text: a page the person has not been able to read is not added.
+  const readable = selected !== null && preview.kind === 'loaded';
+  const add = () => {
+    if (selected === null || !readable) return;
+    onPick(selected);
+    onClose();
+  };
+
+  const rows = listing.kind === 'loaded' ? listing.rows : [];
+  const yours = rows.filter((row) => row.owner === null);
+  const others = rows.filter((row) => row.owner !== null);
+
+  return (
+    <ModalDialog
+      labelledBy={titleId}
+      describedBy={titleId}
+      testId={PAGES_TEST_IDS.picker}
+      widthClassName="max-w-4xl"
+      onClose={onClose}
+    >
+      <div className="grid gap-0">
+        <h2 id={titleId} className="border-b border-line p-4 text-base font-bold text-ink">
+          Add a page to “{playbookName}”
+        </h2>
+        <div className="flex items-center gap-2 border-b border-line p-3">
+          <input
+            type="search"
+            data-testid={PICKER_TEST_IDS.search}
+            aria-label="Search pages"
+            className="field flex-1"
+            placeholder="Search by name, what it's for or owner"
+            value={typed}
+            onChange={(event) => setTyped(event.target.value)}
+          />
+          <div role="group" aria-label="Show" className="flex gap-1">
+            {TABS.map((tab) => (
+              <button
+                key={tab.scope}
+                type="button"
+                data-testid={tab.testId}
+                aria-pressed={scope === tab.scope}
+                className={scope === tab.scope ? 'btn-primary' : 'btn-ghost'}
+                onClick={() => setScope(tab.scope)}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className="grid min-h-80 grid-cols-[1fr_1fr]">
+          <div
+            data-testid={PICKER_TEST_IDS.list}
+            className="max-h-96 overflow-y-auto border-r border-line"
+          >
+            {listing.kind === 'loading' && <p className="p-4 text-meta text-ink-muted">Loading…</p>}
+            {listing.kind === 'failed' && (
+              <div data-testid={PICKER_TEST_IDS.loadError} role="alert" className="grid gap-2 p-4">
+                <p className="text-meta text-ink">Couldn't load pages.</p>
+                <p className="text-meta text-ink-muted">{listing.message}</p>
+                <button
+                  type="button"
+                  data-testid={PICKER_TEST_IDS.retry}
+                  className="btn-ghost justify-self-start"
+                  onClick={() => setAttempt((n) => n + 1)}
+                >
+                  Retry
+                </button>
+              </div>
+            )}
+            {listing.kind === 'loaded' && rows.length === 0 && (
+              <p data-testid={PICKER_TEST_IDS.empty} className="p-4 text-meta text-ink-muted">
+                {q === '' ? 'No pages yet.' : `No pages match “${q}”.`}
+              </p>
+            )}
+            <Group
+              title="Yours"
+              rows={yours}
+              selectedId={selected?.id ?? null}
+              inPlaybook={inPlaybook}
+              onSelect={setSelected}
+            />
+            <Group
+              title="Public"
+              rows={others}
+              selectedId={selected?.id ?? null}
+              inPlaybook={inPlaybook}
+              onSelect={setSelected}
+            />
+            {listing.kind === 'loaded' && listing.next !== null && (
+              <div className="grid gap-1 p-3">
+                {listing.failed !== null && (
+                  <p role="alert" className="text-meta text-ink-muted">
+                    {listing.failed}
+                  </p>
+                )}
+                <button
+                  type="button"
+                  data-testid={PICKER_TEST_IDS.loadMore}
+                  className="btn-ghost"
+                  disabled={listing.more}
+                  onClick={loadMore}
+                >
+                  Load more
+                </button>
+              </div>
+            )}
+          </div>
+          <div data-testid={PICKER_TEST_IDS.preview} className="grid content-start gap-3 p-4">
+            {selected === null && (
+              <p className="text-meta text-ink-muted">
+                Select a page to read it before you add it.
+              </p>
+            )}
+            {selected !== null && (
+              <>
+                <h3 className="text-base font-bold text-ink">{selected.name}</h3>
+                {preview.kind === 'loading' && <p className="text-meta text-ink-muted">Loading…</p>}
+                {(preview.kind === 'gone' || preview.kind === 'failed') && (
+                  <p
+                    data-testid={PICKER_TEST_IDS.previewError}
+                    role="alert"
+                    className="text-meta text-ink-muted"
+                  >
+                    {preview.kind === 'gone' ? PAGE_GONE : preview.message}
+                  </p>
+                )}
+                {preview.kind === 'loaded' && (
+                  <>
+                    <p className="text-meta text-ink-muted">
+                      {preview.page.owner === null ? 'Yours' : `By ${preview.page.owner}`} ·
+                      revision {preview.page.revision} · {preview.page.text.length} characters
+                    </p>
+                    <pre
+                      data-testid={PICKER_TEST_IDS.previewText}
+                      className="max-h-64 overflow-auto whitespace-pre-wrap rounded-lg bg-slate-900 p-3 font-mono text-xs text-white"
+                    >
+                      {preview.page.text}
+                    </pre>
+                  </>
+                )}
+              </>
+            )}
+          </div>
+        </div>
+        <div className="flex items-center justify-between gap-2 border-t border-line p-3">
+          <p className="text-meta text-ink-muted">It goes at the end. Move it in the list after.</p>
+          <div className="flex gap-2">
+            <button
+              type="button"
+              data-testid={PICKER_TEST_IDS.cancel}
+              className="btn-ghost"
+              onClick={onClose}
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              data-testid={PICKER_TEST_IDS.add}
+              className="btn-primary"
+              disabled={!readable}
+              onClick={add}
+            >
+              Add
+            </button>
+          </div>
+        </div>
+      </div>
+    </ModalDialog>
+  );
+}
+
+function Group({
+  title,
+  rows: group,
+  selectedId,
+  inPlaybook,
+  onSelect,
+}: {
+  title: string;
+  rows: PageRowView[];
+  selectedId: string | null;
+  inPlaybook: string[];
+  onSelect(row: PageRowView): void;
+}) {
+  if (group.length === 0) return null;
+  return (
+    <section aria-label={title}>
+      <h3 className="bg-surface px-4 py-1 text-xs font-bold uppercase text-ink-muted">{title}</h3>
+      <ul>
+        {group.map((row) => (
+          <li key={row.id}>
+            <label
+              data-testid={PICKER_TEST_IDS.row(row.id)}
+              className="flex cursor-pointer items-start gap-3 border-b border-line px-4 py-2"
+            >
+              <input
+                type="radio"
+                name="page-picker-choice"
+                className="mt-1"
+                checked={selectedId === row.id}
+                onChange={() => onSelect(row)}
+              />
+              <span className="grid flex-1 gap-0.5">
+                <span className="flex justify-between gap-2">
+                  <span className="text-sm font-semibold text-ink">{row.name}</span>
+                  {inPlaybook.includes(row.id) && (
+                    <span
+                      data-testid={PICKER_TEST_IDS.inPlaybook}
+                      className="text-xs font-semibold text-emerald-700"
+                    >
+                      In this playbook
+                    </span>
+                  )}
+                </span>
+                <span className="text-meta text-ink-muted">
+                  {row.shortName} · {row.owner === null ? 'Yours' : `By ${row.owner}`} ·{' '}
+                  {row.visibility === 'public' ? 'Public' : 'Private'}
+                </span>
+                <span className="text-meta text-ink-muted">{row.purpose}</span>
+              </span>
+            </label>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}

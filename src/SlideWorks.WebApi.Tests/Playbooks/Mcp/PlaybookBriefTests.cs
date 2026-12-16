@@ -1,4 +1,5 @@
 using SlideWorks.WebApi.Features.Playbooks;
+using SlideWorks.WebApi.Features.Playbooks.Data;
 using SlideWorks.WebApi.Features.Playbooks.Mcp;
 using SlideWorks.WebApi.Features.Playbooks.Views;
 using SlideWorks.WebApi.Tests.Support;
@@ -11,14 +12,18 @@ public class PlaybookBriefTests
 {
     private static readonly PlaybookTemplateView _usable = new("tpl_Tq8mW2xK5nRb", "Team updates", true, null);
 
+    // A playbook with no pages: its own text is the only part, as the store resolves it.
+    private static PlaybookBriefInput Input(PlaybookEditorView playbook, string source)
+        => new(playbook, source, [new ResolvedPart(PlaybookPartKind.Prompt, null, null, null, null, null, null, null, playbook.Prompt, null)]);
+
     private static PlaybookEditorView Sample => PlaybookScreenShapes.Sample<PlaybookEditorView>(PlaybookScreenShapes.EDITOR_FILE);
 
     [Test]
-    public void From_WhenSprintReviewIsYours_ShouldWriteTheWholeBrief()
+    public void From_WhenNoPages_ShouldMatchTheSw1405BriefExactly()
     {
         var playbook = Sample with { Template = _usable, Owner = null };
 
-        var (markdown, steps) = PlaybookBrief.From(new PlaybookBriefInput(playbook, "yours"));
+        var (markdown, steps) = PlaybookBrief.From(Input(playbook, "yours"));
 
         markdown.ShouldBe($"""
             # Playbook: Sprint review  (sprint-review · pbk_7Hq2xVm4Tn8K · revision 7)
@@ -60,11 +65,11 @@ public class PlaybookBriefTests
     [Test]
     public void From_WhenTemplateUsable_ShouldNameItInStepFour()
     {
-        var (markdown, steps) = PlaybookBrief.From(new PlaybookBriefInput(Sample with { Template = _usable }, "shared"));
+        var (markdown, steps) = PlaybookBrief.From(Input(Sample with { Template = _usable }, "public"));
 
         steps[3].ShouldContain("template \"tpl_Tq8mW2xK5nRb\"");
         steps[3].ShouldNotContain("template \"Team updates\"");
-        markdown.ShouldContain("By Sam Rivera, shared with you.");
+        markdown.ShouldContain("By Sam Rivera, public.");
         markdown.ShouldContain("Team updates (tpl_Tq8mW2xK5nRb). You can use it.");
     }
 
@@ -75,7 +80,7 @@ public class PlaybookBriefTests
     {
         var template = new PlaybookTemplateView("tpl_Nw1kickoff9", "Northwind kickoff", false, reason);
 
-        var (markdown, steps) = PlaybookBrief.From(new PlaybookBriefInput(Sample with { Template = template }, "shared"));
+        var (markdown, steps) = PlaybookBrief.From(Input(Sample with { Template = template }, "public"));
 
         steps[3].ShouldContain("leave template out");
         steps[3].ShouldContain("Tell the person their deck isn't on Northwind kickoff and why.");
@@ -86,7 +91,7 @@ public class PlaybookBriefTests
     [Test]
     public void From_WhenNoTemplate_ShouldSayTheDefaultIsUsed()
     {
-        var (markdown, steps) = PlaybookBrief.From(new PlaybookBriefInput(Sample with { Template = null }, "yours"));
+        var (markdown, steps) = PlaybookBrief.From(Input(Sample with { Template = null }, "yours"));
 
         steps[3].ShouldContain("without the template argument");
         markdown.ShouldContain("## Template\n\nNone. create_deck uses the default template.\n");
@@ -101,7 +106,7 @@ public class PlaybookBriefTests
             new("alpha", "Has a | pipe\nand a line break", false, "a"),
         ];
 
-        var (markdown, _) = PlaybookBrief.From(new PlaybookBriefInput(Sample with { Inputs = inputs }, "yours"));
+        var (markdown, _) = PlaybookBrief.From(Input(Sample with { Inputs = inputs }, "yours"));
 
         markdown.ShouldContain("| zeta | yes | Last by name, first here | z |\n| alpha | no | Has a \\| pipe and a line break | a |\n");
     }
@@ -111,7 +116,7 @@ public class PlaybookBriefTests
     {
         PlaybookInput[] inputs = [new("path", @"Ends in \| here", true, "x")];
 
-        var (markdown, _) = PlaybookBrief.From(new PlaybookBriefInput(Sample with { Inputs = inputs }, "yours"));
+        var (markdown, _) = PlaybookBrief.From(Input(Sample with { Inputs = inputs }, "yours"));
 
         markdown.ShouldContain(@"| path | yes | Ends in \\\| here | x |");
     }
@@ -121,7 +126,7 @@ public class PlaybookBriefTests
     {
         var template = new PlaybookTemplateView("tpl_x", "X", false, "weird");
 
-        Should.Throw<InvalidOperationException>(() => PlaybookBrief.From(new PlaybookBriefInput(Sample with { Template = template }, "yours")));
+        Should.Throw<InvalidOperationException>(() => PlaybookBrief.From(Input(Sample with { Template = template }, "yours")));
     }
 
     [Test]
@@ -129,10 +134,23 @@ public class PlaybookBriefTests
     {
         var prompt = "## Who\nLine one.\n\n```\n| not | a table |\n```";
 
-        var (markdown, _) = PlaybookBrief.From(new PlaybookBriefInput(Sample with { Inputs = [], Prompt = prompt }, "yours"));
+        var (markdown, _) = PlaybookBrief.From(Input(Sample with { Inputs = [], Prompt = prompt }, "yours"));
 
         markdown.ShouldContain("## Inputs\n\nThis playbook takes no inputs.\n");
         markdown.ShouldNotContain("| name |");
         markdown.ShouldEndWith("## Prompt\n\n" + prompt + "\n");
+    }
+
+    [Test]
+    public void From_WhenPagesAndOwnText_ShouldJoinUnderPrompt()
+    {
+        var resolved = FakePlaybookParts.SampleResolved();
+
+        var (markdown, _) = PlaybookBrief.From(new PlaybookBriefInput(Sample, "yours", resolved));
+
+        markdown.ShouldContain("## Prompt\n\n" + PromptJoin.From(resolved) + "\n");
+        markdown.ShouldContain("This prompt is joined from");
+        markdown.ShouldContain("This part is missing:");
+        markdown.ShouldNotContain("## Prompt\n\n" + Sample.Prompt + "\n");
     }
 }

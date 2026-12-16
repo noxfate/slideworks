@@ -1,14 +1,10 @@
 import { PLAYBOOKS_TEST_IDS } from '../testIds';
 import { Link } from 'react-router-dom';
-import type { PlaybookRowView, PlaybookSharingLevel } from '../types';
+import type { PlaybookRowView, PlaybookVisibility } from '../types';
 
-export type RowKind = 'mine' | 'shared';
+export type RowKind = 'mine' | 'public';
 
-const SHARING: Record<PlaybookSharingLevel, string> = {
-  private: 'Private',
-  named: 'Named people',
-  link: 'Link',
-};
+const VISIBILITY: Record<PlaybookVisibility, string> = { private: 'Private', public: 'Public' };
 
 const NOT_USABLE = { notShared: 'not shared with you', archived: 'archived', missing: 'missing' };
 
@@ -19,6 +15,13 @@ export function inputsText(row: PlaybookRowView): string {
   if (optional === 0) return `${required}`;
   if (required === 0) return `${optional} optional`;
   return `${required} + ${optional} optional`;
+}
+
+// "3 pages + own text", "1 page", or "own text" when there are no pages.
+export function partsText({ parts }: PlaybookRowView): string {
+  if (parts.pages === 0) return 'own text';
+  const pages = parts.pages === 1 ? '1 page' : `${parts.pages} pages`;
+  return parts.ownText ? `${pages} + own text` : pages;
 }
 
 const CELL = 'px-3 py-2 align-middle';
@@ -49,7 +52,7 @@ export function PlaybookRow({
           {row.name}
         </span>
         <span className="block font-mono text-[12px] text-ink-muted">{row.shortName}</span>
-        {kind === 'shared' && row.owner !== null && (
+        {kind === 'public' && row.owner !== null && (
           <span className="block text-[12px] text-ink-muted">by {row.owner}</span>
         )}
       </td>
@@ -75,9 +78,24 @@ export function PlaybookRow({
       <td className={`${CELL} font-mono text-[12.5px] whitespace-nowrap text-ink-muted`}>
         {inputsText(row)}
       </td>
+      <td className={`${CELL} whitespace-nowrap text-ink-muted`}>
+        <span data-testid={PLAYBOOKS_TEST_IDS.rowParts}>{partsText(row)}</span>
+        {row.parts.missing > 0 && (
+          <span
+            data-testid={PLAYBOOKS_TEST_IDS.rowMissing}
+            title="A page in this playbook is private or deleted. Runs skip it."
+            className="ml-1.5 inline-flex rounded-full bg-warn-soft px-2 py-0.5 text-xs font-medium text-warn"
+          >
+            {row.parts.missing} missing
+          </span>
+        )}
+      </td>
       <td className={CELL}>
-        <span className="inline-flex rounded-full bg-panel-2 px-2 py-0.5 text-xs font-medium whitespace-nowrap text-ink-muted">
-          {SHARING[row.sharing]}
+        <span
+          data-testid={PLAYBOOKS_TEST_IDS.rowVisibility}
+          className="inline-flex rounded-full bg-panel-2 px-2 py-0.5 text-xs font-medium whitespace-nowrap text-ink-muted"
+        >
+          {VISIBILITY[row.visibility]}
         </span>
       </td>
       <td className={`${CELL} whitespace-nowrap text-ink-muted`}>{row.updated}</td>

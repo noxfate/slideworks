@@ -36,14 +36,6 @@ function OpenDeleteDialog({ view, onClose }: Omit<DeleteDialogProps, 'open'>) {
     onClose(true);
   };
 
-  // C6 words it for several people; one person and nobody get the same sentence with the people part fitted.
-  const loses =
-    view.sharedWith === 0
-      ? ''
-      : view.sharedWith === 1
-        ? ", and the 1 person it's shared with loses it"
-        : `, and the ${view.sharedWith} people it's shared with lose it`;
-
   return (
     <ModalDialog
       labelledBy={titleId}
@@ -57,7 +49,7 @@ function OpenDeleteDialog({ view, onClose }: Omit<DeleteDialogProps, 'open'>) {
           Delete &quot;{view.name}&quot;?
         </h2>
         <p id={hintId} className="text-meta text-ink-muted">
-          Agents can&apos;t find it after this{loses}. Decks made from it stay as they are.
+          Agents can&apos;t find it after this. Decks made from it stay as they are.
         </p>
         {error !== null && (
           <p role="alert" className="text-meta text-bad">

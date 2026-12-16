@@ -8,7 +8,8 @@ const COLUMNS = [
   { label: 'Purpose' },
   { label: 'Template' },
   { label: 'Inputs' },
-  { label: 'Sharing' },
+  { label: 'Parts' },
+  { label: 'Visibility' },
   { label: 'Updated' },
   { label: 'Actions', hidden: true },
 ];
@@ -38,7 +39,7 @@ export function PlaybookTable({
               data-testid={
                 group.kind === 'mine'
                   ? PLAYBOOKS_TEST_IDS.groupMine
-                  : PLAYBOOKS_TEST_IDS.groupShared
+                  : PLAYBOOKS_TEST_IDS.groupPublic
               }
             >
               <tr>

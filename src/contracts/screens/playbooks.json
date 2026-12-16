@@ -13,7 +13,12 @@
       },
       "requiredInputs": 1,
       "optionalInputs": 1,
-      "sharing": "private",
+      "visibility": "private",
+      "parts": {
+        "pages": 0,
+        "ownText": true,
+        "missing": 0
+      },
       "owner": null,
       "updated": "1 hour ago"
     },
@@ -30,7 +35,12 @@
       },
       "requiredInputs": 2,
       "optionalInputs": 2,
-      "sharing": "named",
+      "visibility": "public",
+      "parts": {
+        "pages": 3,
+        "ownText": true,
+        "missing": 1
+      },
       "owner": null,
       "updated": "2 min ago"
     },
@@ -42,12 +52,17 @@
       "template": null,
       "requiredInputs": 1,
       "optionalInputs": 0,
-      "sharing": "private",
+      "visibility": "public",
+      "parts": {
+        "pages": 2,
+        "ownText": true,
+        "missing": 1
+      },
       "owner": null,
       "updated": "yesterday"
     }
   ],
-  "shared": [
+  "public": [
     {
       "id": "pbk_Nw4kT8pQz2Lm",
       "shortName": "kickoff",
@@ -61,9 +76,21 @@
       },
       "requiredInputs": 1,
       "optionalInputs": 1,
-      "sharing": "link",
+      "visibility": "public",
+      "parts": {
+        "pages": 1,
+        "ownText": true,
+        "missing": 0
+      },
       "owner": "Mira Okafor",
       "updated": "3 days ago"
     }
-  ]
+  ],
+  "notice": {
+    "lines": [
+      "Sharing for playbooks is now Private or Public.",
+      "Quarterly update was shared by link, so it's Public now.",
+      "Board update was shared with 2 named people, so it's Private now. Make it Public if they still need it."
+    ]
+  }
 }

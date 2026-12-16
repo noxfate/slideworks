@@ -1,14 +1,13 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using SlideWorks.WebApi.Data;
-using SlideWorks.WebApi.Features.Decks;
 using SlideWorks.WebApi.Features.Playbooks;
-using SlideWorks.WebApi.Features.Sharing;
+using SlideWorks.WebApi.Features.Pages;
 using SlideWorks.WebApi.Tests.Support;
 
 namespace SlideWorks.WebApi.Tests.Playbooks;
 
-// Sam owns every playbook; Alex is the person it is shared with or not; Mira is a stranger.
+// Sam owns every playbook; Alex and Mira are other signed-in people, who see a playbook only when it is Public.
 [TestFixture]
 public class PlaybookAccessTests : ApiTestFixture
 {
@@ -26,45 +25,29 @@ public class PlaybookAccessTests : ApiTestFixture
     }
 
     [Test]
-    public async Task VisibleTo_WhenNamedViewer_ShouldIncludeIt()
+    public async Task VisibleTo_WhenPublicPlaybookOfSomeoneElse_ShouldInclude()
     {
-        var id = await PlaybookRowSeed.PlaybookAsync(Factory, TestUser.Sam, "named-one", access: DeckSharing.Named);
-        await PlaybookRowSeed.ViewerAsync(Factory, id, TestUser.Alex.Email);
+        var id = await PlaybookRowSeed.PlaybookAsync(Factory, TestUser.Sam, "public-one", visibility: Visibility.Public);
 
         (await VisibleIdsAsync(TestUser.Alex)).ShouldContain(id);
-        (await FindAsync(TestUser.Alex, id)).ShouldNotBeNull();
+        (await VisibleIdsAsync(TestUser.Mira)).ShouldContain(id);
+        (await FindAsync(TestUser.Mira, id)).ShouldNotBeNull();
     }
 
     [Test]
-    public async Task VisibleTo_WhenLinkViewerWithRow_ShouldIncludeItAndWithoutRowNot()
+    public async Task VisibleTo_WhenPrivatePlaybookOfSomeoneElse_ShouldExclude()
     {
-        var id = await PlaybookRowSeed.PlaybookAsync(Factory, TestUser.Sam, "link-one", access: DeckSharing.Link);
-        await PlaybookRowSeed.ViewerAsync(Factory, id, TestUser.Alex.Email);
+        var id = await PlaybookRowSeed.PlaybookAsync(Factory, TestUser.Sam, "private-one");
 
-        (await VisibleIdsAsync(TestUser.Alex)).ShouldContain(id);
         (await VisibleIdsAsync(TestUser.Mira)).ShouldNotContain(id);
         (await FindAsync(TestUser.Mira, id)).ShouldBeNull();
-    }
-
-    [Test]
-    public async Task VisibleTo_WhenStranger_ShouldNotIncludeAPrivateOrNamedOne()
-    {
-        var priv = await PlaybookRowSeed.PlaybookAsync(Factory, TestUser.Sam, "stranger-priv");
-        var named = await PlaybookRowSeed.PlaybookAsync(Factory, TestUser.Sam, "stranger-named", access: DeckSharing.Named);
-        await PlaybookRowSeed.ViewerAsync(Factory, named, TestUser.Alex.Email);
-
-        var visible = await VisibleIdsAsync(TestUser.Mira);
-
-        visible.ShouldNotContain(priv);
-        visible.ShouldNotContain(named);
-        (await FindAsync(TestUser.Mira, named)).ShouldBeNull();
+        (await FindAsync(TestUser.Sam, id)).ShouldNotBeNull();
     }
 
     [Test]
     public async Task VisibleTo_WhenDeleted_ShouldBeVisibleToNobody()
     {
-        var id = await PlaybookRowSeed.PlaybookAsync(Factory, TestUser.Sam, "deleted-one", access: DeckSharing.Named);
-        await PlaybookRowSeed.ViewerAsync(Factory, id, TestUser.Alex.Email);
+        var id = await PlaybookRowSeed.PlaybookAsync(Factory, TestUser.Sam, "deleted-one", visibility: Visibility.Public);
         await PlaybookRowSeed.DeletedAsync(Factory, id);
 
         (await FindAsync(TestUser.Sam, id)).ShouldBeNull();
@@ -72,30 +55,9 @@ public class PlaybookAccessTests : ApiTestFixture
     }
 
     [Test]
-    public async Task VisibleTo_WhenPrivateWithViewerRow_ShouldNotShowItToTheViewer()
-    {
-        var id = await PlaybookRowSeed.PlaybookAsync(Factory, TestUser.Sam, "private-row", access: DeckSharing.Named);
-        await PlaybookRowSeed.ViewerAsync(Factory, id, TestUser.Alex.Email);
-        await PlaybookRowSeed.AccessAsync(Factory, id, DeckSharing.Private);
-
-        (await FindAsync(TestUser.Alex, id)).ShouldBeNull();
-        (await FindAsync(TestUser.Sam, id)).ShouldNotBeNull();
-    }
-
-    [Test]
-    public async Task VisibleTo_WhenViewerRowEmailHasOtherCase_ShouldMatchAfterNormalising()
-    {
-        var id = await PlaybookRowSeed.PlaybookAsync(Factory, TestUser.Sam, "case-one", access: DeckSharing.Named);
-        await PlaybookRowSeed.ViewerAsync(Factory, id, TestUser.Alex.Email.ToUpperInvariant());
-
-        (await FindAsync(TestUser.Alex, id)).ShouldNotBeNull();
-    }
-
-    [Test]
     public async Task CanEdit_WhenAgentOfOwner_ShouldBeTrue()
     {
-        var id = await PlaybookRowSeed.PlaybookAsync(Factory, TestUser.Sam, "edit-one", access: DeckSharing.Named);
-        await PlaybookRowSeed.ViewerAsync(Factory, id, TestUser.Alex.Email);
+        var id = await PlaybookRowSeed.PlaybookAsync(Factory, TestUser.Sam, "edit-one", visibility: Visibility.Public);
         var sam = await ActorAsync(TestUser.Sam);
         var agent = sam with { Agent = true };
         var alex = await ActorAsync(TestUser.Alex);
@@ -122,7 +84,7 @@ public class PlaybookAccessTests : ApiTestFixture
         var actor = await ActorAsync(person);
         await using var scope = Factory.Services.CreateAsyncScope();
         var access = scope.ServiceProvider.GetRequiredService<IPlaybookAccess>();
-        return await access.VisibleTo(actor, ViewerEmails.Normalize(actor.Email!)).Select(p => p.Id).ToListAsync();
+        return await access.VisibleTo(actor).Select(p => p.Id).ToListAsync();
     }
 
     private async Task<object?> FindAsync(TestUser person, string id)

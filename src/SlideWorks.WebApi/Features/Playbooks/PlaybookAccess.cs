@@ -1,9 +1,8 @@
 using Agoda.IoC.Core;
 using Microsoft.EntityFrameworkCore;
 using SlideWorks.WebApi.Data;
-using SlideWorks.WebApi.Features.Decks;
+using SlideWorks.WebApi.Features.Pages;
 using SlideWorks.WebApi.Features.Playbooks.Data;
-using SlideWorks.WebApi.Features.Sharing;
 using SlideWorks.WebApi.Infrastructure.Identity;
 
 namespace SlideWorks.WebApi.Features.Playbooks;
@@ -12,20 +11,12 @@ namespace SlideWorks.WebApi.Features.Playbooks;
 public sealed class PlaybookAccess(AppDbContext db) : IPlaybookAccess
 {
     public async Task<PlaybookRecord?> FindVisibleAsync(ICurrentActor actor, string id)
-    {
-        var email = actor.Email is { } own ? ViewerEmails.Normalize(own) : null;
-        return await VisibleTo(actor, email).AsNoTracking().SingleOrDefaultAsync(p => p.Id == id);
-    }
+        => await VisibleTo(actor).AsNoTracking().SingleOrDefaultAsync(p => p.Id == id);
 
-    public IQueryable<PlaybookRecord> VisibleTo(ICurrentActor actor, string? normalizedEmail)
+    public IQueryable<PlaybookRecord> VisibleTo(ICurrentActor actor)
     {
         var me = actor.PresenterId;
-        var email = normalizedEmail;
-        // Viewer rows are stored lower-case (ViewerEmails.Normalize), so the comparison is exact.
-        var shared = db.PlaybookViewers.Where(v => v.Email == email).Select(v => v.PlaybookId);
-        return db.Playbooks.Where(p => p.DeletedAt == null
-            && ((me != null && p.OwnerId == me)
-                || (email != null && (p.Access == DeckSharing.Named || p.Access == DeckSharing.Link) && shared.Contains(p.Id))));
+        return db.Playbooks.Where(p => p.DeletedAt == null && (p.Visibility == Visibility.Public || (me != null && p.OwnerId == me)));
     }
 
     public bool CanEdit(ICurrentActor actor, PlaybookRecord playbook)

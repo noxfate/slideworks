@@ -1,0 +1,79 @@
+using System.Text.RegularExpressions;
+
+namespace SlideWorks.AcceptanceTests.Pages;
+
+// One page's editor at /playbooks/pages/{id}, or /playbooks/pages/new.
+public sealed partial class PageEditorPage(IPage page)
+{
+    public const string NEW_PATH = "/playbooks/pages/new";
+
+    public ILocator Root => page.GetByTestId("page-editor");
+
+    // The picker and the view panel are opened from a playbook's editor; they have no page of their own.
+    public ILocator Picker => page.GetByTestId("page-picker");
+
+    public ILocator ViewPanel => page.GetByTestId("page-view-panel");
+
+    public ILocator Header => page.GetByTestId("page-editor-header");
+
+    public ILocator More => page.GetByTestId("page-editor-more");
+
+    public ILocator DuplicateItem => page.GetByTestId("page-editor-duplicate");
+
+    public ILocator DeleteItem => page.GetByTestId("page-editor-delete");
+
+    public ILocator Form => page.GetByTestId("page-editor-form");
+
+    public ILocator NameField => page.GetByTestId("page-editor-name");
+
+    public ILocator ShortNameField => page.GetByTestId("page-editor-short-name");
+
+    public ILocator PurposeField => page.GetByTestId("page-editor-purpose");
+
+    public ILocator TextField => page.GetByTestId("page-editor-text");
+
+    public ILocator Counter => page.GetByTestId("page-editor-counter");
+
+    public ILocator Save => page.GetByTestId("page-editor-save");
+
+    public ILocator ConflictCard => page.GetByTestId("page-editor-conflict");
+
+    public ILocator LoadTheirs => page.GetByTestId("page-editor-load-theirs");
+
+    public ILocator SaveMine => page.GetByTestId("page-editor-save-mine");
+
+    public ILocator ReadOnlyBanner => page.GetByTestId("page-editor-read-only");
+
+    public ILocator DuplicateToMine => page.GetByTestId("page-editor-duplicate-to-mine");
+
+    public ILocator VisibilitySwitch => page.GetByTestId("page-editor-visibility");
+
+    public ILocator MakePrivate => page.GetByTestId("page-editor-visibility-private");
+
+    public ILocator MakePublic => page.GetByTestId("page-editor-visibility-public");
+
+    public ILocator VisibilityError => page.GetByTestId("page-editor-visibility-error");
+
+    public ILocator UsedInCard => page.GetByTestId("page-editor-used-in");
+
+    public ILocator AboutCard => page.GetByTestId("page-editor-about");
+
+    // The confirmation dialog shared by the visibility change and delete (VisibilityConfirmDialog).
+    public ILocator ConfirmDialog => page.GetByTestId("page-visibility-dialog");
+
+    public ILocator ConfirmButton => page.GetByTestId("page-visibility-confirm");
+
+    public ILocator CancelButton => page.GetByTestId("page-visibility-cancel");
+
+    // The URL a new page's save lands on; the id is the `id` group.
+    public static Regex SavedUrl() => SAVED_URL();
+
+    [GeneratedRegex(@"/playbooks/pages/(?<id>(?!new$)[^/?#]+)$")]
+    private static partial Regex SAVED_URL();
+
+    public static string PathOf(string id) => $"/playbooks/pages/{id}";
+
+    public async Task GotoAsync(string id) => await page.GotoAsync(PathOf(id));
+
+    public async Task GotoNewAsync() => await page.GotoAsync(NEW_PATH);
+}

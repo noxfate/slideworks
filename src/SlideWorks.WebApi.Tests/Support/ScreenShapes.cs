@@ -400,8 +400,11 @@ public static class ScreenShapes
         TemplateScreenShapes.PUBLIC_FILE => TemplateScreenShapes.Public,
         PlaybookScreenShapes.LIST_FILE => PlaybookScreenShapes.List,
         PlaybookScreenShapes.EDITOR_FILE => PlaybookScreenShapes.Editor,
-        PlaybookScreenShapes.SHARING_FILE => PlaybookScreenShapes.Sharing,
-        PlaybookScreenShapes.PUBLIC_FILE => PlaybookScreenShapes.Public,
+        PlaybookScreenShapes.JOINED_FILE => PlaybookScreenShapes.Joined,
+        PlaybookScreenShapes.VISIBILITY_FILE => PlaybookScreenShapes.Visibility,
+        PageScreenShapes.LIST_FILE => PageScreenShapes.List,
+        PageScreenShapes.EDITOR_FILE => PageScreenShapes.Editor,
+        PageScreenShapes.VISIBILITY_FILE => PageScreenShapes.Visibility,
         _ => new JsonShapeOptions { OpaquePaths = ["slides[].slots"] },
     };
 }

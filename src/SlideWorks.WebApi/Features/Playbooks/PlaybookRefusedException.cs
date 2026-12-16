@@ -9,4 +9,8 @@ public sealed class PlaybookRefusedException(string code, string? field, string 
     public string Code { get; } = code;
 
     public string? Field { get; } = field;
+
+    // Someone who can see a playbook tries to change it: the one wording, for every service that refuses it.
+    public static PlaybookRefusedException NotOwner()
+        => new(PlaybookErrorCodes.NOT_OWNER, null, "Only the owner can change this playbook. Duplicate it to make your own copy.");
 }

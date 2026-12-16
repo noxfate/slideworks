@@ -1,6 +1,6 @@
 // The Playbooks area's wire types (contract C3), mirroring the samples under src/contracts/screens/playbook*.json.
 // Enums are camelCase strings and dates are pre-formatted strings.
-export type PlaybookSharingLevel = 'private' | 'link' | 'named';
+export type PlaybookVisibility = 'private' | 'public';
 
 export type PlaybookTemplateReason = 'notShared' | 'archived' | 'missing';
 
@@ -26,13 +26,49 @@ export type PlaybookRowView = {
   template: PlaybookTemplateView | null;
   requiredInputs: number;
   optionalInputs: number;
-  sharing: PlaybookSharingLevel;
-  // The owner's name on a shared row; null on the person's own.
+  visibility: PlaybookVisibility;
+  parts: PlaybookPartsSummary;
+  // The owner's name on a public row; null on the person's own.
   owner: string | null;
   updated: string;
 };
 
-export type PlaybooksView = { mine: PlaybookRowView[]; shared: PlaybookRowView[] };
+// A row's parts at a glance: page parts, whether the playbook has its own text, and page parts missing for the reader.
+export type PlaybookPartsSummary = { pages: number; ownText: boolean; missing: number };
+
+// The one-time notice about the old sharing levels; the server words the lines.
+export type PlaybookNoticeView = { lines: string[] };
+
+export type PlaybooksView = {
+  mine: PlaybookRowView[];
+  public: PlaybookRowView[];
+  notice: PlaybookNoticeView | null;
+};
+
+export type PlaybookPartMissing = { why: 'private' | 'deleted'; since: string };
+
+// A prompt part sets only `kind` and `length`. A missing page keeps its name; its visibility, revision and length are null.
+export type PlaybookPartView = {
+  kind: 'page' | 'prompt';
+  pageId: string | null;
+  shortName: string | null;
+  name: string | null;
+  owner: string | null;
+  visibility: PlaybookVisibility | null;
+  revision: number | null;
+  length: number | null;
+  missing: PlaybookPartMissing | null;
+};
+
+// A part in a save: a page by id, or the playbook's own text (no page id).
+export type PlaybookPartWrite = { kind: 'page' | 'prompt'; pageId?: string };
+
+export type PlaybookVisibilityView = {
+  visibility: PlaybookVisibility;
+  pagesMadePublic: { id: string; name: string }[];
+};
+
+export type PlaybookJoinedView = { text: string; length: number; parts: number; missing: number };
 
 export type PlaybookEditorView = {
   id: string;
@@ -45,8 +81,8 @@ export type PlaybookEditorView = {
   revision: number;
   canEdit: boolean;
   owner: string | null;
-  sharing: PlaybookSharingLevel;
-  sharedWith: number;
+  visibility: PlaybookVisibility;
+  parts: PlaybookPartView[];
   created: string;
   // Pre-worded by the server, e.g. "2 min ago, Claude via MCP".
   lastEdit: string;
@@ -61,37 +97,12 @@ export type PlaybookWrite = {
   template: string | null;
   prompt: string;
   inputs: PlaybookInput[];
+  // Left out on a save keeps the parts (create: the own text alone).
+  parts?: PlaybookPartWrite[];
+  makePagesPublic?: boolean;
 };
 
 export type PlaybookSaveRequest = PlaybookWrite & { revision: number };
-
-export type PlaybookSharingUpdate = { level: PlaybookSharingLevel; viewers?: string[] };
-
-export type PlaybookTemplateWarning = {
-  templateId: string;
-  templateName: string;
-  // The named viewers who cannot use the template.
-  people: string[];
-  // True only when the caller owns that template.
-  canShareTemplate: boolean;
-};
-
-export type PlaybookSharingView = {
-  level: PlaybookSharingLevel;
-  viewers: string[];
-  link: string;
-  templateWarning: PlaybookTemplateWarning | null;
-};
-
-export type PlaybookPublicView = {
-  id: string;
-  name: string;
-  owner: string;
-  purpose: string;
-  inputs: { name: string; required: boolean }[];
-  templateName: string | null;
-  prompt: string;
-};
 
 // A refused playbook call as the client hands it on: field is the form field the message belongs under, if any.
 export type PlaybookFailure = {

@@ -29,19 +29,19 @@ public class ListPlaybooksToolTests : ApiTestFixture
     }
 
     [Test]
-    public async Task ListPlaybooks_WhenCalled_ShouldListMineThenSharedWithTemplateRefAndInputNames()
+    public async Task ListPlaybooks_WhenCalled_ShouldListMineThenPublicWithTemplateRefAndInputNames()
     {
         await using var agent = await McpTestClient.ConnectAsAsync(Factory, TestUser.Sam, "Claude");
 
         var result = await McpWire.CallToolAsync(Factory, agent.Tokens.AccessToken, "list_playbooks", "{}");
 
         var entries = result.GetProperty("structuredContent").GetProperty("playbooks").EnumerateArray().ToList();
-        var expected = Playbooks.List.Mine.Concat(Playbooks.List.Shared).ToList();
+        var expected = Playbooks.List.Mine.Concat(Playbooks.List.Public).ToList();
         entries.Select(e => e.GetProperty("id").GetString()).ShouldBe(expected.Select(r => r.Id));
         for (var i = 0; i < entries.Count; i++)
         {
             entries[i].GetProperty("template").GetString().ShouldBe(expected[i].Template?.Ref);
-            entries[i].GetProperty("source").GetString().ShouldBe(expected[i].Owner == null ? "yours" : "shared");
+            entries[i].GetProperty("source").GetString().ShouldBe(expected[i].Owner == null ? "yours" : "public");
         }
         var inputs = entries[0].GetProperty("inputs").EnumerateArray().Select(i => (i.GetProperty("name").GetString()!, i.GetProperty("required").GetBoolean())).ToList();
         inputs.ShouldBe(Playbooks.Editor.Inputs.Select(i => (i.Name, i.Required)));

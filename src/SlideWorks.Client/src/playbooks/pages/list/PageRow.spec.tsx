@@ -1,0 +1,30 @@
+import { expect, test } from '@playwright/experimental-ct-react';
+import { pages } from '../../../test-support/fixtures/pages';
+import { PageRow } from './PageRow';
+import { PAGES_LIST_TEST_IDS as IDS } from './testIds';
+
+const row = pages.pages[0];
+
+test('draws the page text as text, never as markup', async ({ mount, page }) => {
+  const hostile = { ...row, name: '<b>Bold</b>', purpose: '<img src=x onerror=alert(1)>' };
+  await mount(
+    <table>
+      <tbody>
+        <PageRow row={hostile} kind="public" duplicating={false} onDuplicate={() => {}} />
+      </tbody>
+    </table>,
+  );
+  await expect(page.getByTestId(IDS.rowName)).toHaveText('<b>Bold</b>');
+  await expect(page.locator('b, img')).toHaveCount(0);
+});
+
+test('disables Duplicate while a copy is being made', async ({ mount, page }) => {
+  await mount(
+    <table>
+      <tbody>
+        <PageRow row={row} kind="public" duplicating onDuplicate={() => {}} />
+      </tbody>
+    </table>,
+  );
+  await expect(page.getByTestId(IDS.rowDuplicate)).toBeDisabled();
+});

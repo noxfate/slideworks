@@ -1,6 +1,8 @@
 using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
+using SlideWorks.WebApi.Features.Pages;
 using SlideWorks.WebApi.Features.Playbooks;
+using SlideWorks.WebApi.Features.Playbooks.Data;
 using SlideWorks.WebApi.Features.Playbooks.Views;
 using SlideWorks.WebApi.Tests.Decks;
 using SlideWorks.WebApi.Tests.Mcp;
@@ -15,7 +17,14 @@ namespace SlideWorks.WebApi.Tests.Playbooks.Mcp;
 [CancelAfter(60000)]
 public class PlaybookWriteToolsTests : ApiTestFixture
 {
-    protected override Action<IServiceCollection>? ConfigureTestServices => FakePlaybooks.Register;
+    protected override Action<IServiceCollection>? ConfigureTestServices => services =>
+    {
+        FakePlaybooks.Register(services);
+        FakePlaybookParts.Register(services);
+        FakePages.Register(services);
+    };
+
+    private FakePages Pages => Factory.Services.GetRequiredService<FakePages>();
 
     private FakePlaybooks Playbooks => Factory.Services.GetRequiredService<FakePlaybooks>();
 
@@ -83,7 +92,7 @@ public class PlaybookWriteToolsTests : ApiTestFixture
     public async Task UpdatePlaybook_WhenShortNameAmbiguous_ShouldRefuseWithCandidates()
     {
         var mine = Playbooks.List.Mine[0];
-        var shared = Playbooks.List.Shared[0];
+        var shared = Playbooks.List.Public[0];
         var before = Playbooks.Resolution;
         var updatesBefore = Playbooks.Calls().Count(c => c.StartsWith("Update "));
         Playbooks.Resolution = new PlaybookResolution(null, [mine, shared]);
@@ -102,6 +111,99 @@ public class PlaybookWriteToolsTests : ApiTestFixture
         {
             Playbooks.Resolution = before;
         }
+    }
+
+    [Test]
+    public async Task UpdatePlaybook_WhenPartsByShortName_ShouldResolvePages()
+    {
+        var result = await CallAsync("update_playbook", """{"playbook":"pbk_sample","parts":["shiplean-sprint-data","prompt","pg_Rb8vJm4Xt6Ne"],"makePagesPublic":true}""");
+
+        IsError(result).ShouldBeFalse();
+        Pages.LastIds["Resolve"].ShouldBe("shiplean-sprint-data");
+        var patch = Playbooks.LastPatch.ShouldNotBeNull();
+        patch.Parts.ShouldBe([
+            new PlaybookPartWrite(PlaybookPartKind.Page, Pages.Editor.Id),
+            new PlaybookPartWrite(PlaybookPartKind.Prompt),
+            new PlaybookPartWrite(PlaybookPartKind.Page, "pg_Rb8vJm4Xt6Ne"),
+        ]);
+        patch.MakePagesPublic.ShouldBeTrue();
+    }
+
+    [Test]
+    public async Task UpdatePlaybook_WhenPartShortNameAmbiguous_ShouldRefuseWithCandidates()
+    {
+        var mine = Pages.List.Pages[0];
+        var other = Pages.List.Pages[1];
+        var before = Pages.Resolution;
+        var updatesBefore = Playbooks.Calls().Count(c => c.StartsWith("Update "));
+        Pages.Resolution = new PageResolution(null, [mine, other]);
+        try
+        {
+            var result = await CallAsync("update_playbook", """{"playbook":"pbk_sample","parts":["twin-page","prompt"]}""");
+
+            IsError(result).ShouldBeTrue();
+            var text = McpWire.TextOf(result);
+            text.ShouldContain("More than one page is called 'twin-page'. Ask the person which one they mean");
+            text.ShouldContain($"- {mine.Id}: {mine.Name}");
+            text.ShouldContain($"- {other.Id}: {other.Name}");
+            Playbooks.Calls().Count(c => c.StartsWith("Update ")).ShouldBe(updatesBefore);
+        }
+        finally
+        {
+            Pages.Resolution = before;
+        }
+    }
+
+    [Test]
+    public async Task UpdatePlaybook_WhenPartsLeftOut_ShouldKeepThem()
+    {
+        await CallAsync("update_playbook", """{"playbook":"pbk_sample","name":"Renamed"}""");
+
+        var patch = Playbooks.LastPatch.ShouldNotBeNull();
+        patch.Parts.ShouldBeNull();
+        patch.MakePagesPublic.ShouldBeFalse();
+    }
+
+    [Test]
+    public async Task UpdatePlaybook_WhenPartIsPgId_ShouldPassItThroughWithoutResolving()
+    {
+        var resolvesBefore = Pages.Calls().Count(c => c.StartsWith("Resolve "));
+
+        await CallAsync("update_playbook", """{"playbook":"pbk_sample","parts":["pg_Unknown00000","prompt"]}""");
+
+        Pages.Calls().Count(c => c.StartsWith("Resolve ")).ShouldBe(resolvesBefore);
+        Playbooks.LastPatch.ShouldNotBeNull().Parts.ShouldBe([new PlaybookPartWrite(PlaybookPartKind.Page, "pg_Unknown00000"), new PlaybookPartWrite(PlaybookPartKind.Prompt)]);
+    }
+
+    [Test]
+    public async Task UpdatePlaybook_WhenPrivatePagesRefused_ShouldAnswerTheServersMessage()
+    {
+        const string MESSAGE = "It uses 1 private page, Sprint data. A public playbook can only use public pages, or people who run it would get text they can't see.";
+        var updatesBefore = Playbooks.Calls().Count(c => c.StartsWith("Update "));
+        Playbooks.UpdateFailure = new PlaybookRefusedException("private_pages", null, MESSAGE);
+        try
+        {
+            var result = await CallAsync("update_playbook", """{"playbook":"pbk_sample","parts":["prompt"]}""");
+
+            IsError(result).ShouldBeTrue();
+            Playbooks.Calls().Count(c => c.StartsWith("Update ")).ShouldBe(updatesBefore + 1);
+            McpWire.TextOf(result).ShouldBe($"private_pages: {MESSAGE} Ask the person whether to make those pages public, then call again with makePagesPublic: true.");
+        }
+        finally
+        {
+            Playbooks.UpdateFailure = null;
+        }
+    }
+
+    [Test]
+    public async Task CreatePlaybook_WhenPartsGiven_ShouldPassThemInOrder()
+    {
+        const string ARGS = """{"name":"Parts","shortName":"parts-one","purpose":"Uses pages","prompt":"","inputs":[],"parts":["house-deck-rules"]}""";
+
+        var result = await CallAsync("create_playbook", ARGS);
+
+        IsError(result).ShouldBeFalse();
+        Playbooks.LastWrite.ShouldNotBeNull().Parts.ShouldBe([new PlaybookPartWrite(PlaybookPartKind.Page, Pages.Editor.Id)]);
     }
 
     [Test]

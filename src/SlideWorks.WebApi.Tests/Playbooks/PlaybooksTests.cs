@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
 using SlideWorks.WebApi.Features.Decks;
+using SlideWorks.WebApi.Features.Pages;
 using SlideWorks.WebApi.Features.Playbooks;
 using SlideWorks.WebApi.Infrastructure;
 using SlideWorks.WebApi.Tests.Support;
@@ -20,7 +21,7 @@ public class PlaybooksTests : ApiTestFixture
     {
         var view = await CreateAsync(ShortName());
 
-        view.GetProperty("sharing").GetString().ShouldBe("private");
+        view.GetProperty("visibility").GetString().ShouldBe("private");
         view.GetProperty("revision").GetInt64().ShouldBe(1);
         view.GetProperty("canEdit").GetBoolean().ShouldBeTrue();
         view.GetProperty("lastEdit").GetString().ShouldBe($"just now, {TestUser.Sam.Name} via the web");
@@ -140,6 +141,20 @@ public class PlaybooksTests : ApiTestFixture
     }
 
     [Test]
+    public async Task Get_WhenOldPlaybookWithNoRows_ShouldAnswerOnePromptPart()
+    {
+        var id = await PlaybookRowSeed.PlaybookAsync(Factory, TestUser.Sam, ShortName(), prompt: "Build the deck from the data.");
+
+        var view = await Client.GetFromJsonAsync<JsonElement>($"/api/playbooks/{id}");
+
+        var parts = view.GetProperty("parts").EnumerateArray().ToList();
+        parts.Count.ShouldBe(1);
+        parts[0].GetProperty("kind").GetString().ShouldBe("prompt");
+        parts[0].GetProperty("length").GetInt32().ShouldBe("Build the deck from the data.".Length);
+        parts[0].GetProperty("pageId").ValueKind.ShouldBe(JsonValueKind.Null);
+    }
+
+    [Test]
     public async Task Delete_WhenOwner_ShouldHideFromEveryoneAndFreeShortName()
     {
         var shortName = ShortName();
@@ -152,7 +167,7 @@ public class PlaybooksTests : ApiTestFixture
         using var alex = await ClientFor(TestUser.Alex).GetAsync($"/api/playbooks/{id}");
         sam.StatusCode.ShouldBe(HttpStatusCode.NotFound);
         alex.StatusCode.ShouldBe(HttpStatusCode.NotFound);
-        (await ClientFor(TestUser.Alex).GetFromJsonAsync<JsonElement>("/api/playbooks")).GetProperty("shared").EnumerateArray()
+        (await ClientFor(TestUser.Alex).GetFromJsonAsync<JsonElement>("/api/playbooks")).GetProperty("public").EnumerateArray()
             .Select(row => row.GetProperty("id").GetString()).ShouldNotContain(id);
         using var again = await Client.PostAsJsonAsync("/api/playbooks", Form(shortName));
         again.StatusCode.ShouldBe(HttpStatusCode.Created);
@@ -170,7 +185,7 @@ public class PlaybooksTests : ApiTestFixture
         var copy = await response.Content.ReadFromJsonAsync<JsonElement>();
         copy.GetProperty("name").GetString().ShouldBe("Sprint review (copy)");
         copy.GetProperty("shortName").GetString().ShouldBe($"{shortName}-copy");
-        copy.GetProperty("sharing").GetString().ShouldBe("private");
+        copy.GetProperty("visibility").GetString().ShouldBe("private");
         copy.GetProperty("canEdit").GetBoolean().ShouldBeTrue();
         copy.GetProperty("owner").ValueKind.ShouldBe(JsonValueKind.Null);
         copy.GetProperty("revision").GetInt64().ShouldBe(1);
@@ -214,10 +229,10 @@ public class PlaybooksTests : ApiTestFixture
 
         var mine = sam.GetProperty("mine").EnumerateArray().Select(r => r.GetProperty("id").GetString()).ToList();
         mine.IndexOf(newer.GetProperty("id").GetString()).ShouldBeLessThan(mine.IndexOf(older.GetProperty("id").GetString()));
-        var shared = alex.GetProperty("shared").EnumerateArray().Single(r => r.GetProperty("id").GetString() == sharedId);
+        var shared = alex.GetProperty("public").EnumerateArray().Single(r => r.GetProperty("id").GetString() == sharedId);
         shared.GetProperty("owner").GetString().ShouldBe(TestUser.Sam.Name);
         alex.GetProperty("mine").EnumerateArray().Select(r => r.GetProperty("id").GetString()).ShouldNotContain(sharedId);
-        sam.GetProperty("shared").EnumerateArray().Select(r => r.GetProperty("id").GetString()).ShouldNotContain(sharedId);
+        sam.GetProperty("public").EnumerateArray().Select(r => r.GetProperty("id").GetString()).ShouldNotContain(sharedId);
     }
 
     [Test]
@@ -304,8 +319,7 @@ public class PlaybooksTests : ApiTestFixture
     private async Task<string> SharedWithAlexAsync(string? shortName = null, string name = "Shared playbook", string? template = null)
     {
         var id = await PlaybookRowSeed.PlaybookAsync(Factory, TestUser.Sam, shortName ?? ShortName(), name: name, template: template,
-            inputs: [new PlaybookSeedInput("sprint", "The sprint", true, "Sprint 10")], access: DeckSharing.Named);
-        await PlaybookRowSeed.ViewerAsync(Factory, id, TestUser.Alex.Email);
+            inputs: [new PlaybookSeedInput("sprint", "The sprint", true, "Sprint 10")], visibility: Visibility.Public);
         return id;
     }
 

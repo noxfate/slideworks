@@ -2,6 +2,7 @@ using System.ComponentModel;
 using Microsoft.Extensions.Logging;
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
+using SlideWorks.WebApi.Features.Playbooks.Data;
 using SlideWorks.WebApi.Infrastructure.Identity;
 using SlideWorks.WebApi.Infrastructure.Mcp;
 
@@ -13,9 +14,11 @@ namespace SlideWorks.WebApi.Features.Playbooks.Mcp;
 public sealed partial class GetPlaybookTool
 {
     [McpServerTool(Name = "get_playbook", ReadOnly = true)]
-    [Description("Read a playbook and how to run it. The text is a brief: the steps to follow, the inputs to ask the person for, the template to build on and the playbook's prompt. The structured result has the playbook's details without the prompt. A short name that matches more than one playbook (yours and a shared one) answers the candidates: ask the person which one.")]
+    [Description("Read a playbook and how to run it. The text is a brief: the steps to follow, the inputs to ask the person for, the template to build on and the playbook's prompt, which may be joined from pages and its own text. If a part is marked missing, build without it and tell the person at the end which part was skipped. The structured result has the playbook's details and its parts without any text. A short name that matches more than one playbook (yours and a public one) answers the candidates: ask the person which one.")]
     public Task<CallToolResult> GetPlaybook(
         IPlaybooks playbooks,
+        IPlaybookParts parts,
+        IPlaybookAccess access,
         ICurrentActor actor,
         IPublicUrls urls,
         ILogger<GetPlaybookTool> logger,
@@ -33,14 +36,22 @@ public sealed partial class GetPlaybookTool
                     new GetPlaybookResult(null, null, null, candidates));
             }
 
-            var source = view.Owner == null ? "yours" : "shared";
-            LogRead(logger, view.Id, source);
-            var (markdown, steps) = PlaybookBrief.From(new PlaybookBriefInput(view, source));
-            var detail = new PlaybookDetail(view.Id, view.ShortName, view.Name, view.Purpose, view.Revision, source, view.Owner, view.Template, view.Inputs);
+            var source = view.Owner == null ? "yours" : "public";
+            var resolved = await parts.ResolveAsync(actor, view.Id);
+            var record = await access.FindVisibleAsync(actor, view.Id)
+                ?? throw new InvalidOperationException($"IPlaybooks.ResolveAsync found {view.Id} for the caller but IPlaybookAccess.FindVisibleAsync did not.");
+            LogRead(logger, view.Id, source, OthersPages(record.OwnerId, resolved));
+            var (markdown, steps) = PlaybookBrief.From(new PlaybookBriefInput(view, source, resolved));
+            var detail = new PlaybookDetail(view.Id, view.ShortName, view.Name, view.Purpose, view.Revision, source, view.Owner, view.Visibility, view.Template, view.Inputs, view.Parts);
             return (markdown, new GetPlaybookResult(detail, steps, PlaybookUrls.Editor(urls, view.Id), null));
         });
 
-    // The Measure's event (C7, D21): one per read of a single playbook, counted in Seq by Source. Candidates are not reads.
-    [LoggerMessage(Level = LogLevel.Information, EventName = "PlaybookRead", Message = "PlaybookRead {PlaybookId} {Source}")]
-    private static partial void LogRead(ILogger logger, string playbookId, string source);
+    // The joined, not missing, page parts whose page isn't the playbook owner's, compared by user id.
+    private static int OthersPages(Guid playbookOwnerId, IReadOnlyList<ResolvedPart> resolved)
+        => resolved.Count(p => p is { Kind: PlaybookPartKind.Page, Missing: null } && p.OwnerId != playbookOwnerId);
+
+    // The Measure's event (C7, D21, D26): one per read of a single playbook, counted in Seq by Source and OthersPages.
+    // Candidates are not reads.
+    [LoggerMessage(Level = LogLevel.Information, EventName = "PlaybookRead", Message = "PlaybookRead {PlaybookId} {Source} {OthersPages}")]
+    private static partial void LogRead(ILogger logger, string playbookId, string source, int othersPages);
 }

@@ -54,7 +54,21 @@ public sealed partial class PlaybookEditorPage(IPage page)
 
     public ILocator InputRequired(int n) => page.GetByTestId($"{INPUT_REQUIRED}{n}");
 
-    public ILocator Share => Header.GetByTestId("playbook-share");
+    // The owner's Private / Public switch in the header, its two options and a refused switch's message.
+    public ILocator VisibilitySwitch => Header.GetByTestId("playbook-visibility-switch");
+
+    public ILocator VisibilityPrivate => VisibilitySwitch.GetByTestId("playbook-visibility-private");
+
+    public ILocator VisibilityPublic => VisibilitySwitch.GetByTestId("playbook-visibility-public");
+
+    public ILocator VisibilityError => VisibilitySwitch.GetByTestId("playbook-visibility-error");
+
+    // "Make both public" and its Cancel: the Pages area's shared confirmation dialog.
+    public ILocator VisibilityDialog => page.GetByTestId("page-visibility-dialog");
+
+    public ILocator VisibilityConfirm => VisibilityDialog.GetByTestId("page-visibility-confirm");
+
+    public ILocator VisibilityCancel => VisibilityDialog.GetByTestId("page-visibility-cancel");
 
     public ILocator More => Header.GetByTestId("playbook-more");
 
@@ -64,7 +78,7 @@ public sealed partial class PlaybookEditorPage(IPage page)
 
     public ILocator DeleteConfirm => DeleteDialog.GetByTestId("playbook-delete-confirm");
 
-    // "Duplicate to my playbooks" on the read-only banner of a playbook shared with the person.
+    // "Duplicate to my playbooks" on the read-only banner of someone else's public playbook.
     public ILocator DuplicateToMine => ReadOnlyBanner.GetByTestId("playbook-duplicate-to-mine");
 
     // The card a save shows when the playbook changed after the editor opened it.

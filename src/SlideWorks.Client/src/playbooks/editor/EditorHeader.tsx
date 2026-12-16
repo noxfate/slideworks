@@ -3,15 +3,19 @@ import type { KeyboardEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { duplicatePlaybook, playbookFailure } from '../api';
 import { PLAYBOOKS_TEST_IDS } from '../testIds';
-import type { PlaybookEditorView } from '../types';
+import type { PlaybookEditorView, PlaybookVisibility } from '../types';
 import { DeleteDialog } from './DeleteDialog';
+import { VisibilitySwitch } from './VisibilitySwitch';
 
-export type EditorHeaderProps = { view: PlaybookEditorView; onShare(): void };
+export type EditorHeaderProps = {
+  view: PlaybookEditorView;
+  onVisibilityChanged(visibility: PlaybookVisibility): void;
+};
 
-// The editor's title row: back link, the name, when it was last saved and by whom, Share and the ⋯ menu (Duplicate, Delete…).
-// Share and the menu are the owner's: a playbook shared with the person (canEdit false) shows neither (D8); Duplicate for
+// The editor's title row: back link, the name, when it was last saved and by whom, the Private / Public switch and the ⋯ menu
+// (Duplicate, Delete…). The switch and the menu are the owner's: someone else's public playbook (canEdit false) shows neither; Duplicate for
 // them is on the read-only banner.
-export function EditorHeader({ view, onShare }: EditorHeaderProps) {
+export function EditorHeader({ view, onVisibilityChanged }: EditorHeaderProps) {
   const navigate = useNavigate();
   const [menuOpen, setMenuOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -62,14 +66,12 @@ export function EditorHeader({ view, onShare }: EditorHeaderProps) {
         <span className="flex-1" />
         {view.canEdit && (
           <>
-            <button
-              type="button"
-              data-testid={PLAYBOOKS_TEST_IDS.share}
-              className="btn-ghost"
-              onClick={onShare}
-            >
-              Share
-            </button>
+            <VisibilitySwitch
+              playbookId={view.id}
+              playbookName={view.name}
+              visibility={view.visibility}
+              onChanged={onVisibilityChanged}
+            />
             <div ref={rootRef} className="relative">
               <button
                 ref={toggleRef}

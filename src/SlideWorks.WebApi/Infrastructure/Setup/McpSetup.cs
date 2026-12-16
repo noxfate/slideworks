@@ -24,7 +24,7 @@ public static class McpSetup
         services.AddMcpServer(options =>
             {
                 options.ToolCollection ??= [];
-                options.ServerInstructions = "When the person asks you to use a playbook, or names a kind of deck they make often, call list_playbooks, then get_playbook, and follow its 'How to run it' steps.";
+                options.ServerInstructions = "When the person asks you to use a playbook, or names a kind of deck they make often, call list_playbooks, then get_playbook, and follow its 'How to run it' steps. A playbook may pull in pages; call try_page to try one page on its own.";
             })
             .WithHttpTransport(options => options.Stateless = true)
             .WithToolsFromAssembly(ApiMarker.Assembly)

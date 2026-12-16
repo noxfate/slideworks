@@ -4,10 +4,10 @@ import { ApiError, api } from '../api/client';
 import type {
   PlaybookEditorView,
   PlaybookFailure,
-  PlaybookPublicView,
+  PlaybookJoinedView,
   PlaybookSaveRequest,
-  PlaybookSharingUpdate,
-  PlaybookSharingView,
+  PlaybookVisibility,
+  PlaybookVisibilityView,
   PlaybookWrite,
   PlaybooksView,
 } from './types';
@@ -24,12 +24,15 @@ export const savePlaybook = (id: string, request: PlaybookSaveRequest) =>
 export const deletePlaybook = (id: string) => api.del<void>(of(id));
 export const duplicatePlaybook = (id: string) =>
   api.post<PlaybookEditorView>(`${of(id)}/duplicate`);
-export const getPlaybookSharing = (id: string) => api.get<PlaybookSharingView>(`${of(id)}/sharing`);
-export const setPlaybookSharing = (id: string, update: PlaybookSharingUpdate) =>
-  api.put<PlaybookSharingView>(`${of(id)}/sharing`, update);
-export const getPlaybookPublic = (id: string) => api.get<PlaybookPublicView>(`${of(id)}/public`);
-// "Add to my playbooks": adds a playbook shared with the caller to their own list.
-export const usePlaybook = (id: string) => api.post<void>(`${of(id)}/use`);
+// Owner only. Going public refuses private_pages unless makePagesPublic (the "Make both public" button).
+export const setPlaybookVisibility = (
+  id: string,
+  visibility: PlaybookVisibility,
+  makePagesPublic = false,
+) => api.put<PlaybookVisibilityView>(`${of(id)}/visibility`, { visibility, makePagesPublic });
+// What the agent reads: the saved playbook's parts joined, for the person asking.
+export const getJoinedPrompt = (id: string) => api.get<PlaybookJoinedView>(`${of(id)}/joined`);
+export const dismissPlaybookNotice = () => api.post<void>(`${root}/notice/dismiss`);
 
 const UNREACHABLE = "Can't reach SlideWorks.";
 const NO_REASON = "That didn't work. Try again.";

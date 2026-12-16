@@ -7,10 +7,20 @@ import type {
   PlaybookTemplateView,
   PlaybookWrite,
 } from '../types';
+import { VisibilityConfirmDialog } from '../pages/VisibilityConfirmDialog';
 import { InputsTable } from './InputsTable';
+import { JoinedPanel } from './parts/JoinedPanel';
+import { PartsEditor } from './parts/PartsEditor';
+import {
+  draftPartsOf,
+  hasOwnText,
+  pageIdsOf,
+  partsSignature,
+  writeParts,
+  type DraftPart,
+} from './parts/partsModel';
 import {
   NAME_LIMIT,
-  PROMPT_LIMIT,
   PROMPT_STARTER,
   PURPOSE_LIMIT,
   SHORT_NAME_LIMIT,
@@ -31,7 +41,9 @@ type Draft = {
   shortName: string;
   purpose: string;
   template: string | null;
+  // The own text, which is a part of `parts` (or set aside while that part is removed).
   prompt: string;
+  parts: DraftPart[];
   inputs: PlaybookInput[];
 };
 
@@ -48,6 +60,7 @@ const draftOf = (view: PlaybookEditorView, isNew: boolean): Draft => ({
   purpose: view.purpose,
   template: view.template?.ref ?? null,
   prompt: isNew && view.prompt === '' ? PROMPT_STARTER : view.prompt,
+  parts: draftPartsOf(view),
   inputs: view.inputs,
 });
 
@@ -72,7 +85,17 @@ export function PlaybookForm({ view, isNew, onSaved }: PlaybookFormProps) {
     setDraft(draftOf(view, isNew));
   }
 
-  const { saving, failure, conflict, save, saveOver, reloadTheirs } = usePlaybookSave({
+  const {
+    saving,
+    failure,
+    conflict,
+    privatePages,
+    save,
+    saveOver,
+    confirmPublic,
+    cancelPublic,
+    reloadTheirs,
+  } = usePlaybookSave({
     view,
     isNew,
     onSaved,
@@ -80,16 +103,28 @@ export function PlaybookForm({ view, isNew, onSaved }: PlaybookFormProps) {
   const looks = useLooks();
 
   const change = (patch: Partial<Draft>) => setDraft((current) => ({ ...current, ...patch }));
-  const write = (): PlaybookWrite => draft;
-  const over = draft.prompt.length - PROMPT_LIMIT;
-  const count = draft.prompt.length.toLocaleString('en-US');
-  const filled = [draft.name, draft.shortName, draft.purpose, draft.prompt].every(
-    (value) => value.trim() !== '',
-  );
+  const ownText = hasOwnText(draft.parts);
+  const write = (): PlaybookWrite => ({
+    name: draft.name,
+    shortName: draft.shortName,
+    purpose: draft.purpose,
+    template: draft.template,
+    prompt: ownText ? draft.prompt : '',
+    inputs: draft.inputs,
+    parts: writeParts(draft.parts),
+  });
+  // The own text may be empty only when a page is in the list (C3); a list with no part at all has nothing to run.
+  const hasPage = pageIdsOf(draft.parts).length > 0;
+  const promptOk = ownText ? hasPage || draft.prompt.trim() !== '' : hasPage;
+  const filled =
+    [draft.name, draft.shortName, draft.purpose].every((value) => value.trim() !== '') && promptOk;
+  // The joined panel shows the saved playbook; it says so while the draft's parts or own text differ from it.
+  const stale =
+    partsSignature(draft.parts, draft.prompt) !== partsSignature(draftPartsOf(view), view.prompt);
   const inputsOk =
     draft.inputs.every((row) => row.name !== '' && row.description.trim() !== '') &&
     badInputName(draft.inputs) === null;
-  const canSave = !readOnly && !saving && filled && over <= 0 && inputsOk;
+  const canSave = !readOnly && !saving && filled && inputsOk;
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -259,27 +294,16 @@ export function PlaybookForm({ view, isNew, onSaved }: PlaybookFormProps) {
         {under('template')}
       </label>
 
-      <label className="grid gap-1">
-        <span className={LABEL}>Prompt</span>
-        <span className="text-meta text-ink-muted">
-          The steps an agent follows. Say where each piece of data comes from, e.g. "use the
-          ShipLean MCP". Refer to inputs by their name.
-        </span>
-        <textarea
-          aria-label="Prompt"
-          data-testid={PLAYBOOKS_TEST_IDS.prompt}
-          className="field min-h-64 font-mono"
-          value={draft.prompt}
-          readOnly={readOnly}
-          onChange={(event) => change({ prompt: event.target.value })}
-        />
-        <span className={`text-meta ${over > 0 ? 'text-bad' : 'text-ink-muted'}`}>
-          {over > 0
-            ? `${count} / 50,000. Cut ${over.toLocaleString('en-US')} characters.`
-            : `${count} / 50,000`}
-        </span>
-        {under('prompt')}
-      </label>
+      <PartsEditor
+        parts={draft.parts}
+        ownText={draft.prompt}
+        readOnly={readOnly}
+        playbookName={draft.name}
+        ownTextError={under('prompt')}
+        onParts={(parts) => change({ parts })}
+        onOwnText={(prompt) => change({ prompt })}
+      />
+      {!isNew && <JoinedPanel playbookId={view.id} saved={view} stale={stale && !readOnly} />}
 
       <InputsTable
         inputs={draft.inputs}
@@ -287,6 +311,16 @@ export function PlaybookForm({ view, isNew, onSaved }: PlaybookFormProps) {
         onChange={(inputs) => change({ inputs })}
       />
       {under('inputs')}
+
+      <VisibilityConfirmDialog
+        open={privatePages !== null}
+        title={`Make "${draft.name}" public?`}
+        lines={privatePages === null ? [] : [privatePages]}
+        confirmLabel="Make both public"
+        busy={saving}
+        onConfirm={() => void confirmPublic(write())}
+        onCancel={cancelPublic}
+      />
     </form>
   );
 }

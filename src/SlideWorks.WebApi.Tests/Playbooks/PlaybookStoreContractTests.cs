@@ -32,8 +32,8 @@ public class PlaybookStoreContractTests : ApiTestFixture
         view.GetProperty("revision").GetInt64().ShouldBe(1);
         view.GetProperty("canEdit").GetBoolean().ShouldBeTrue();
         view.GetProperty("owner").ValueKind.ShouldBe(JsonValueKind.Null);
-        view.GetProperty("sharing").GetString().ShouldBe("private");
-        view.GetProperty("sharedWith").GetInt32().ShouldBe(0);
+        view.GetProperty("visibility").GetString().ShouldBe("private");
+        view.GetProperty("parts").GetArrayLength().ShouldBe(1);
         view.GetProperty("url").GetString().ShouldBe($"{TestAppFactory.PUBLIC_URL}/playbooks/{view.GetProperty("id").GetString()}");
     }
 
@@ -87,7 +87,7 @@ public class PlaybookStoreContractTests : ApiTestFixture
         copy.GetProperty("id").GetString().ShouldNotBe(id);
         copy.GetProperty("name").GetString().ShouldBe("Sprint review (copy)");
         copy.GetProperty("shortName").GetString().ShouldBe($"{shortName}-copy");
-        copy.GetProperty("sharing").GetString().ShouldBe("private");
+        copy.GetProperty("visibility").GetString().ShouldBe("private");
         copy.GetProperty("prompt").GetString().ShouldBe(created.GetProperty("prompt").GetString());
         copy.GetProperty("inputs").GetArrayLength().ShouldBe(2);
         copy.GetProperty("revision").GetInt64().ShouldBe(1);
@@ -106,7 +106,7 @@ public class PlaybookStoreContractTests : ApiTestFixture
         row.GetProperty("name").GetString().ShouldBe("Listed playbook");
         row.GetProperty("requiredInputs").GetInt32().ShouldBe(1);
         row.GetProperty("optionalInputs").GetInt32().ShouldBe(1);
-        row.GetProperty("sharing").GetString().ShouldBe("private");
+        row.GetProperty("visibility").GetString().ShouldBe("private");
         row.GetProperty("owner").ValueKind.ShouldBe(JsonValueKind.Null);
     }
 
