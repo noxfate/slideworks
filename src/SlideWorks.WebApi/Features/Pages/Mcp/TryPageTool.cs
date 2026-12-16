@@ -11,7 +11,7 @@ namespace SlideWorks.WebApi.Features.Pages.Mcp;
 public sealed class TryPageTool
 {
     [McpServerTool(Name = "try_page", ReadOnly = true)]
-    [Description("Try one page on its own. This builds nothing itself: the text is a brief, as if the page were a playbook with only that page in it. Follow it: ask for the inputs the page names, gather the data, build a deck titled 'Try: …' with create_deck, run check_deck and give the person the link, saying it's a try they can delete. A short name that matches more than one page answers the candidates: ask the person which one.")]
+    [Description("Try one page on its own: this builds nothing itself, it returns a brief for you to follow as if the page were a playbook with only that page in it. A short name that matches more than one page answers the candidates, so ask the person which one.")]
     public Task<CallToolResult> TryPage(
         IPageQueries pages,
         ICurrentActor actor,

@@ -15,13 +15,20 @@ public static class PageVisibilityChange
         _ => throw new BadRequestException("visibility: must be private or public"),
     };
 
-    public static async Task<PageVisibilityView> ApplyAsync(IPageCommands pages, ICurrentActor actor, string id, Visibility visibility)
+    // fieldsSaved is true when this call follows a successful create or field update: then a failure here leaves that
+    // change in place and says so. When it is the only write, a refusal is the server's own words and writes nothing.
+    public static async Task<PageVisibilityView> ApplyAsync(IPageCommands pages, ICurrentActor actor, string id, Visibility visibility, bool fieldsSaved)
     {
+        if (!fieldsSaved)
+        {
+            return await pages.SetVisibilityAsync(actor, id, visibility, confirm: true);
+        }
+
         try
         {
             return await pages.SetVisibilityAsync(actor, id, visibility, confirm: true);
         }
-        catch (Exception error) when (error is BadRequestException or NotFoundException or ConflictException or PageRefusedException)
+        catch (Exception error)
         {
             throw new BadRequestException($"The page was saved, but changing who can see it failed: {error.Message}");
         }

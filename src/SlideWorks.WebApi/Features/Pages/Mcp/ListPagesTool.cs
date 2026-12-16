@@ -11,7 +11,7 @@ namespace SlideWorks.WebApi.Features.Pages.Mcp;
 public sealed class ListPagesTool
 {
     [McpServerTool(Name = "list_pages", ReadOnly = true)]
-    [Description("List the pages you can use: your own, then other people's public ones. A page is a block of prompt text that playbooks reuse. Each entry has its id, short name, name, what it is for, whether it is private or public, whether it is yours or public, its owner, its length and how many playbooks use it. The list has no text: pick by purpose, then call get_page. 50 a page; pass nextCursor back as cursor for the next.")]
+    [Description("List the pages you can use, your own then other people's public ones, with how many playbooks use each but no text. Pick by purpose, then call get_page; pass nextCursor back as cursor for the next 50.")]
     public Task<CallToolResult> ListPages(
         IPageQueries pages,
         ICurrentActor actor,

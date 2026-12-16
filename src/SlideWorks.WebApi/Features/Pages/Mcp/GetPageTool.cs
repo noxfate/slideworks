@@ -12,7 +12,7 @@ namespace SlideWorks.WebApi.Features.Pages.Mcp;
 public sealed class GetPageTool
 {
     [McpServerTool(Name = "get_page", ReadOnly = true)]
-    [Description("Read a page: its details and its text. A short name that matches more than one page (yours and a public one) answers the candidates: ask the person which one.")]
+    [Description("Read a page: its details and its text. A short name that matches more than one page answers the candidates, so ask the person which one.")]
     public Task<CallToolResult> GetPage(
         IPageQueries pages,
         ICurrentActor actor,

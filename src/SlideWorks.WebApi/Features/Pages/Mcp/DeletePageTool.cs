@@ -11,7 +11,7 @@ namespace SlideWorks.WebApi.Features.Pages.Mcp;
 public sealed class DeletePageTool
 {
     [McpServerTool(Name = "delete_page", Destructive = true)]
-    [Description("Delete a page you own (a soft delete). Playbooks that use it show it as missing and runs skip it. Only the owner can delete; ask the person before you do. Returns missingIn, how many playbooks had the page.")]
+    [Description("Delete a page you own (a soft delete); playbooks that use it show it as missing, and missingIn says how many. Only the owner can delete, so ask the person first.")]
     public Task<CallToolResult> DeletePage(
         IPageQueries queries,
         IPageCommands pages,

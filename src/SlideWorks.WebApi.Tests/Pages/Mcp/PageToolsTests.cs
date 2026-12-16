@@ -259,6 +259,92 @@ public class PageToolsTests : ApiTestFixture
         }
     }
 
+    [TestCase("""{"page":"shiplean-sprint-data"}""")]
+    [TestCase("""{"page":"shiplean-sprint-data","revision":4}""")]
+    public async Task UpdatePage_WhenNoFieldOrVisibilityGiven_ShouldCallNeitherUpdateNorSetVisibility(string arguments)
+    {
+        var before = Pages.Calls().Count;
+
+        var result = await CallAsync("update_page", arguments);
+
+        var structured = Structured(result);
+        structured.GetProperty("page").GetProperty("id").GetString().ShouldBe(Sample.Id);
+        structured.GetProperty("missingIn").GetInt32().ShouldBe(0);
+        structured.GetProperty("playbooksMadePrivate").GetArrayLength().ShouldBe(0);
+        Pages.Calls().Skip(before).ShouldBe(["Resolve shiplean-sprint-data"]);
+    }
+
+    [Test]
+    public async Task UpdatePage_WhenVisibilityOnlyIsRefused_ShouldAnswerTheServerWordsWithoutWasSaved()
+    {
+        Pages.SetVisibilityFailure = new PageRefusedException(PageErrorCodes.NOT_OWNER, null, "Only the owner can change this page. Duplicate it to make your own copy.");
+        try
+        {
+            var result = await CallAsync("update_page", """{"page":"shiplean-sprint-data","visibility":"public"}""");
+
+            result.GetProperty("isError").GetBoolean().ShouldBeTrue();
+            McpWire.TextOf(result).ShouldBe("not_owner: Only the owner can change this page. Duplicate it to make your own copy.");
+        }
+        finally
+        {
+            Pages.SetVisibilityFailure = null;
+        }
+    }
+
+    [Test]
+    public async Task UpdatePage_WhenVisibilityFailsAfterFieldsSaved_ShouldSayThePageWasSaved()
+    {
+        var before = Pages.Calls().Count;
+        Pages.SetVisibilityFailure = new InvalidOperationException("the database went away");
+        try
+        {
+            var result = await CallAsync("update_page", """{"page":"shiplean-sprint-data","text":"New text.","visibility":"private"}""");
+
+            result.GetProperty("isError").GetBoolean().ShouldBeTrue();
+            McpWire.TextOf(result).ShouldBe("The page was saved, but changing who can see it failed: the database went away");
+            Pages.Calls().Skip(before).ShouldBe(["Resolve shiplean-sprint-data", $"Update {Sample.Id}"]);
+        }
+        finally
+        {
+            Pages.SetVisibilityFailure = null;
+        }
+    }
+
+    [Test]
+    public async Task CreatePage_WhenVisibilityFailsAfterCreate_ShouldSayThePageWasSaved()
+    {
+        Pages.SetVisibilityFailure = new InvalidOperationException("the database went away");
+        try
+        {
+            var result = await CallAsync("create_page", """{"name":"Wire page","shortName":"wire-split","purpose":"Checks it.","text":"Say it.","visibility":"public"}""");
+
+            result.GetProperty("isError").GetBoolean().ShouldBeTrue();
+            McpWire.TextOf(result).ShouldBe("The page was saved, but changing who can see it failed: the database went away");
+        }
+        finally
+        {
+            Pages.SetVisibilityFailure = null;
+        }
+    }
+
+    [Test]
+    public async Task CreatePage_WhenCreateIsRefused_ShouldAnswerTheServerWordsAndNotSetVisibility()
+    {
+        var before = Pages.Calls().Count;
+        Pages.Refuse(new PageRefusedException(PageErrorCodes.SHORT_NAME_TAKEN, "shortName", "You already have a page called wire-dup."));
+        try
+        {
+            var result = await CallAsync("create_page", """{"name":"Wire page","shortName":"wire-dup","purpose":"Checks it.","text":"Say it.","visibility":"public"}""");
+
+            McpWire.TextOf(result).ShouldBe("short_name_taken (shortName): You already have a page called wire-dup.");
+        }
+        finally
+        {
+            Pages.Refuse(null);
+        }
+        Pages.Calls().Count.ShouldBe(before);
+    }
+
     [Test]
     public async Task UpdatePage_WhenRevisionLeftOut_ShouldHandNullRevision()
     {

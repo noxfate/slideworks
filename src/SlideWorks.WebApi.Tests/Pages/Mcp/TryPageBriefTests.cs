@@ -17,45 +17,43 @@ public class TryPageBriefTests
     {
         var page = Sample with { Owner = null, Visibility = Visibility.Public };
 
-        TryPageBrief.From(page).ShouldBe($"""
-            # Trying a page: ShipLean sprint data  (shiplean-sprint-data · pg_K3m9QaV2xR8t · revision 4)
-            Yours, public.
-            You're trying one page on its own, as if it were a playbook with only this page in it.
-
-            ## How to run it
-
-            1. The page may name inputs in bold. A playbook would declare them. Ask the person for the ones you need, in one message.
-            2. Gather the data with your own tools.
-            3. Call create_deck with no template and a title that starts "Try: ", then build what the page describes.
-            4. Run check_deck. Fix every error and warning.
-            5. Give the person the link, and say it's a try they can delete.
-
-            ## Page
-
-            {page.Text}
-
-            """);
+        TryPageBrief.From(page).ShouldBe(Expected("Yours, public.", page.Text));
     }
 
     [Test]
-    public void From_WhenPageIsSomeoneElsesPublic_ShouldNameTheOwner()
+    public void From_WhenPageIsSomeoneElsesPublic_ShouldWriteTheWholeBriefNamingTheOwner()
     {
         var page = Sample with { Owner = "Mira Okafor", Visibility = Visibility.Public };
 
-        var lines = TryPageBrief.From(page).Split('\n');
-
-        lines[1].ShouldBe("By Mira Okafor, public.");
+        TryPageBrief.From(page).ShouldBe(Expected("By Mira Okafor, public.", page.Text));
     }
 
     [Test]
-    public void From_WhenPageIsSomeoneElsesPrivate_ShouldSayPrivate()
+    public void From_WhenPageIsSomeoneElsesPrivate_ShouldWriteTheWholeBriefSayingPrivate()
     {
         var page = Sample with { Owner = "Mira Okafor", Visibility = Visibility.Private };
 
-        var lines = TryPageBrief.From(page).Split('\n');
-
-        lines[1].ShouldBe("By Mira Okafor, private.");
+        TryPageBrief.From(page).ShouldBe(Expected("By Mira Okafor, private.", page.Text));
     }
+
+    private static string Expected(string whose, string text) => $"""
+        # Trying a page: ShipLean sprint data  (shiplean-sprint-data · pg_K3m9QaV2xR8t · revision 4)
+        {whose}
+        You're trying one page on its own, as if it were a playbook with only this page in it.
+
+        ## How to run it
+
+        1. The page may name inputs in bold. A playbook would declare them. Ask the person for the ones you need, in one message.
+        2. Gather the data with your own tools.
+        3. Call create_deck with no template and a title that starts "Try: ", then build what the page describes.
+        4. Run check_deck. Fix every error and warning.
+        5. Give the person the link, and say it's a try they can delete.
+
+        ## Page
+
+        {text}
+
+        """;
 
     [Test]
     public void Steps_WhenListed_ShouldBeTheFiveNumberedLinesOfTheBrief()

@@ -11,8 +11,8 @@ namespace SlideWorks.WebApi.Features.Pages.Mcp;
 [McpServerToolType]
 public sealed class UpdatePageTool
 {
-    [McpServerTool(Name = "update_page", Idempotent = true)]
-    [Description("Change a page you own; only the owner can. Give only the fields that change. Making a page private takes it out of other people's playbooks and makes your own public playbooks that use it private too, so tell the person how many first (get_page shows where it is used) and only then call this; the result says missingIn and playbooksMadePrivate. Pass revision (from get_page or your last result) to refuse the change if the page changed meanwhile; leave it out to build on the current one. Returns the new revision and url.")]
+    [McpServerTool(Name = "update_page")]
+    [Description("Change a page you own, giving only the fields that change; making it private takes it out of other people's playbooks and makes your own public playbooks that use it private, so tell the person how many (list_pages shows usedIn) before you do. A stale revision is refused and changes nothing.")]
     public Task<CallToolResult> UpdatePage(
         IPageQueries queries,
         IPageCommands pages,
@@ -30,7 +30,7 @@ public sealed class UpdatePageTool
             var wanted = visibility == null ? (Visibility?)null : PageVisibilityChange.Parse(visibility);
             var target = await PageTarget.ResolveAsync(queries, actor, page, "update_page");
             var fieldChanged = name != null || shortName != null || purpose != null || text != null;
-            var current = fieldChanged || wanted == null
+            var current = fieldChanged
                 ? await pages.UpdateAsync(actor, target.Id, new PagePatch(name, shortName, purpose, text), revision)
                 : target;
 
@@ -39,7 +39,7 @@ public sealed class UpdatePageTool
                 return new UpdatePageResult(new PageRef(current.Id, current.ShortName, current.Name, current.Visibility), current.Revision, PageUrls.Editor(urls, current.Id), 0, []);
             }
 
-            var applied = await PageVisibilityChange.ApplyAsync(pages, actor, current.Id, change);
+            var applied = await PageVisibilityChange.ApplyAsync(pages, actor, current.Id, change, fieldChanged);
             var madePrivate = change == Visibility.Private;
             return new UpdatePageResult(
                 new PageRef(current.Id, current.ShortName, current.Name, applied.Visibility),

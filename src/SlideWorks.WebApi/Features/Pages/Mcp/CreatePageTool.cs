@@ -12,7 +12,7 @@ namespace SlideWorks.WebApi.Features.Pages.Mcp;
 public sealed class CreatePageTool
 {
     [McpServerTool(Name = "create_page")]
-    [Description("Save a new page: a block of prompt text that playbooks reuse. It starts private; pass visibility \"public\" to make it public (everyone signed in to this server can then use it). Offer this when the person says 'save that as a page'. The text is plain text, up to 50,000 characters; it can name inputs in bold. Returns the page's id, revision and the url to give the person.")]
+    [Description("Save a new page, a block of prompt text that playbooks reuse; it starts private unless visibility is \"public\". Offer this when the person says 'save that as a page'.")]
     public Task<CallToolResult> CreatePage(
         IPageCommands pages,
         ICurrentActor actor,
@@ -27,7 +27,7 @@ public sealed class CreatePageTool
             var wanted = PageVisibilityChange.Parse(visibility ?? "private");
             var created = await pages.CreateAsync(actor, new PageWrite(name, shortName, purpose, text));
             var now = wanted == Visibility.Public
-                ? (await PageVisibilityChange.ApplyAsync(pages, actor, created.Id, wanted)).Visibility
+                ? (await PageVisibilityChange.ApplyAsync(pages, actor, created.Id, wanted, fieldsSaved: true)).Visibility
                 : created.Visibility;
             return new CreatePageResult(new PageRef(created.Id, created.ShortName, created.Name, now), created.Revision, PageUrls.Editor(urls, created.Id));
         });
