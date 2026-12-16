@@ -9,6 +9,22 @@ const mine = pages.pages.filter((row) => row.owner === null);
 const theirs = pages.pages.filter((row) => row.owner !== null);
 const taken = pages.pages[0];
 
+// What the server answers for a row: its own name, owner and visibility, with a text as long as the row says.
+const releasesText =
+  '## Releases and incidents\n- Use the analytics MCP for the dates in **from** and **to**.\n- List each release and incident by date.\n- If the MCP is down, say so and ask for the list.';
+const previewOf = (row: PageRowView, text: string) => ({
+  json: {
+    ...pageEditor,
+    id: row.id,
+    name: row.name,
+    shortName: row.shortName,
+    purpose: row.purpose,
+    owner: row.owner,
+    visibility: row.visibility,
+    text,
+  },
+});
+
 test.describe('PagePicker', () => {
   test("picker searches and shows the server's rows", async ({ mount, page }) => {
     const requests = await stubPagesApi(page);
@@ -158,7 +174,9 @@ test.describe('PagePicker', () => {
   });
 
   test('screenshot: page picker', async ({ mount, page }) => {
-    await stubPagesApi(page);
+    const selected = theirs[1];
+    expect(releasesText.length).toBe(selected.length);
+    await stubPagesApi(page, { get: previewOf(selected, releasesText) });
     await page.setViewportSize({ width: 1100, height: 760 });
     await mount(
       <PagePicker
@@ -169,8 +187,12 @@ test.describe('PagePicker', () => {
         onClose={() => {}}
       />,
     );
-    await page.getByTestId(PICKER_TEST_IDS.row(theirs[1].id)).click();
-    await expect(page.getByTestId(PICKER_TEST_IDS.previewText)).toBeVisible();
+    await page.getByTestId(PICKER_TEST_IDS.row(selected.id)).click();
+    await expect(page.getByTestId(PICKER_TEST_IDS.previewText)).toHaveText(releasesText);
+    const preview = page.getByTestId(PICKER_TEST_IDS.preview);
+    await expect(preview).toContainText(selected.name);
+    await expect(preview).toContainText(`By ${selected.owner}`);
+    await expect(preview).toContainText(`${selected.length} characters`);
     await expect(page.getByTestId('page-picker')).toHaveScreenshot('page-picker.png');
   });
 
