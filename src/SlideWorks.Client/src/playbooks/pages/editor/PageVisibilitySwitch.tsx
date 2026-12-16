@@ -1,22 +1,24 @@
 import { useState } from 'react';
 import { VisibilityConfirmDialog } from '../VisibilityConfirmDialog';
 import { getPage, pageFailure, setPageVisibility } from '../api';
-import type { PageEditorView, PageVisibility, PageVisibilityView } from '../types';
+import type { PageEditorView, PageUsedIn, PageVisibility, PageVisibilityView } from '../types';
 import { PAGE_EDITOR_TEST_IDS } from './testIds';
 
 export type PageVisibilitySwitchProps = {
   view: PageEditorView;
   // The page as it is on the server after a change; the editor replaces its view with it.
   onChanged(next: PageEditorView): void;
+  // Where the page is used, as the server has it when a change starts; the editor replaces only `usedIn` with it.
+  onUsedInChanged(usedIn: PageUsedIn): void;
 };
 
-type Pending = { target: PageVisibility; answer: PageVisibilityView };
+type Pending = { target: PageVisibility; answer: PageVisibilityView; usedIn: PageUsedIn };
 
 const plural = (names: string[]) => names.join(', ');
 
 // The dialog for a change the server answered without writing it: Make public always asks (it names the server); Make
 // private asks only when other people lose the page or the owner's public playbooks go private with it.
-function dialogOf(view: PageEditorView, { target, answer }: Pending) {
+function dialogOf(view: PageEditorView, { target, answer, usedIn }: Pending) {
   if (target === 'public') {
     return {
       title: `Make "${view.name}" public?`,
@@ -27,7 +29,7 @@ function dialogOf(view: PageEditorView, { target, answer }: Pending) {
       confirmLabel: 'Make public',
     };
   }
-  const used = view.usedIn.yours.length + view.usedIn.others;
+  const used = usedIn.yours.length + usedIn.others;
   const lines: string[] = [];
   if (answer.othersLosing > 0) {
     lines.push(
@@ -54,7 +56,11 @@ const OPTION = 'flex items-start gap-2';
 // the dialog from the answer, or applies at once when there is nothing to say. Confirming sends `confirm: true` and then
 // re-reads the page. A switch is not a save: the form's draft is left alone. A refusal shows the server's sentence and the
 // switch stays where it was.
-export function PageVisibilitySwitch({ view, onChanged }: PageVisibilitySwitchProps) {
+export function PageVisibilitySwitch({
+  view,
+  onChanged,
+  onUsedInChanged,
+}: PageVisibilitySwitchProps) {
   const [pending, setPending] = useState<Pending | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -78,15 +84,21 @@ export function PageVisibilitySwitch({ view, onChanged }: PageVisibilitySwitchPr
     setError(null);
     setBusy(true);
     let answer: PageVisibilityView;
+    let usedIn: PageUsedIn;
     try {
-      answer = await setPageVisibility(view.id, { visibility: target, confirm: false });
+      // The dry run and a fresh read together: the dialog counts from the page as it is now, not as the editor opened.
+      [answer, { usedIn }] = await Promise.all([
+        setPageVisibility(view.id, { visibility: target, confirm: false }),
+        getPage(view.id),
+      ]);
     } catch (failure) {
       setBusy(false);
       setError(pageFailure(failure).message);
       return;
     }
     setBusy(false);
-    const ask = { target, answer };
+    onUsedInChanged(usedIn);
+    const ask = { target, answer, usedIn };
     if (target === 'private' && dialogOf(view, ask).lines.length === 0) {
       await apply(target);
     } else {

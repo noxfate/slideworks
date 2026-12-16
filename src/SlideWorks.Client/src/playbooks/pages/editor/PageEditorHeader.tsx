@@ -1,16 +1,20 @@
 import { useEffect, useRef, useState } from 'react';
 import type { KeyboardEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { duplicatePage, pageFailure } from '../api';
-import type { PageEditorView } from '../types';
+import { duplicatePage, getPage, pageFailure } from '../api';
+import type { PageEditorView, PageUsedIn } from '../types';
 import { PageDeleteDialog } from './PageDeleteDialog';
 import { PAGE_EDITOR_TEST_IDS } from './testIds';
 
-export type PageEditorHeaderProps = { view: PageEditorView };
+export type PageEditorHeaderProps = {
+  view: PageEditorView;
+  // Where the page is used, re-read when Delete… is chosen; the editor replaces only `usedIn` with it.
+  onUsedInChanged(usedIn: PageUsedIn): void;
+};
 
 // The editor's title row: back link, the name, when it was last saved and by whom, and the ⋯ menu (Duplicate, Delete…).
 // The menu is the owner's: someone else's public page (canEdit false) has Duplicate on its banner instead.
-export function PageEditorHeader({ view }: PageEditorHeaderProps) {
+export function PageEditorHeader({ view, onUsedInChanged }: PageEditorHeaderProps) {
   const navigate = useNavigate();
   const [menuOpen, setMenuOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -47,6 +51,17 @@ export function PageEditorHeader({ view }: PageEditorHeaderProps) {
       setError(pageFailure(failure).message);
     } finally {
       setBusy(false);
+    }
+  };
+
+  const startDelete = async () => {
+    setMenuOpen(false);
+    setError(null);
+    try {
+      onUsedInChanged((await getPage(view.id)).usedIn);
+      setDeleting(true);
+    } catch (failure) {
+      setError(pageFailure(failure).message);
     }
   };
 
@@ -89,10 +104,7 @@ export function PageEditorHeader({ view }: PageEditorHeaderProps) {
                   role="menuitem"
                   data-testid={PAGE_EDITOR_TEST_IDS.deleteItem}
                   className="text-bad"
-                  onClick={() => {
-                    setMenuOpen(false);
-                    setDeleting(true);
-                  }}
+                  onClick={() => void startDelete()}
                 >
                   Delete…
                 </button>

@@ -20,6 +20,7 @@ export type PageRowView = {
 // Own pages first, then other people's public pages. The cursor is opaque; null means the last page.
 export type PagesView = { pages: PageRowView[]; nextCursor: string | null };
 
+export type PageUsedIn = { yours: PageUsedInYours[]; others: number };
 export type PageUsedInYours = { id: string; name: string; visibility: PageVisibility };
 
 export type PageEditorView = {
@@ -32,7 +33,7 @@ export type PageEditorView = {
   revision: number;
   canEdit: boolean;
   owner: string | null;
-  usedIn: { yours: PageUsedInYours[]; others: number };
+  usedIn: PageUsedIn;
   created: string;
   // Pre-worded by the server, e.g. "2 min ago, Claude via MCP".
   lastEdit: string;

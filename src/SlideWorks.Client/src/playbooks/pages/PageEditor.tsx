@@ -8,7 +8,7 @@ import { PageReadOnlyBanner } from './editor/PageReadOnlyBanner';
 import { PageUsedInCard } from './editor/PageUsedInCard';
 import { PageVisibilitySwitch } from './editor/PageVisibilitySwitch';
 import { PAGES_TEST_IDS } from './testIds';
-import type { PageEditorView } from './types';
+import type { PageEditorView, PageUsedIn } from './types';
 
 // What `new` starts from: an empty, private page the person can edit.
 const EMPTY: PageEditorView = {
@@ -67,6 +67,8 @@ function LoadedEditor({ id }: { id: string | null }) {
   const refreshVisibility = (next: PageEditorView) =>
     setView((current) => ({ ...current, visibility: next.visibility, usedIn: next.usedIn }));
 
+  const refreshUsedIn = (usedIn: PageUsedIn) => setView((current) => ({ ...current, usedIn }));
+
   if (load.kind === 'loading')
     return <div data-testid={PAGES_TEST_IDS.editorPage} aria-busy="true" />;
   if (load.kind === 'failed') {
@@ -79,9 +81,15 @@ function LoadedEditor({ id }: { id: string | null }) {
 
   return (
     <div data-testid={PAGES_TEST_IDS.editorPage}>
-      {!isNew && <PageEditorHeader view={view} />}
+      {!isNew && <PageEditorHeader view={view} onUsedInChanged={refreshUsedIn} />}
       {!isNew && !view.canEdit && <PageReadOnlyBanner view={view} />}
-      {!isNew && view.canEdit && <PageVisibilitySwitch view={view} onChanged={refreshVisibility} />}
+      {!isNew && view.canEdit && (
+        <PageVisibilitySwitch
+          view={view}
+          onChanged={refreshVisibility}
+          onUsedInChanged={refreshUsedIn}
+        />
+      )}
       <PageForm view={view} isNew={isNew} onSaved={setView} />
       {!isNew && <PageUsedInCard view={view} />}
       <PageAboutCard view={view} />
