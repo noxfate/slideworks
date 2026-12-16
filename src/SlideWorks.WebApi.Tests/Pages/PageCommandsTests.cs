@@ -208,7 +208,7 @@ public class PageCommandsTests : ApiTestFixture
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
         var after = await Client.GetFromJsonAsync<JsonElement>($"/api/pages/{id}");
         after.GetProperty("revision").GetInt64().ShouldBe(1);
-        after.GetProperty("lastEdit").GetString().ShouldBe(created.GetProperty("lastEdit").GetString());
+        after.GetProperty("lastEdit").GetString().ShouldBe($"10 min ago, {TestUser.Sam.Name} via the web");
         var stamp = await StampAsync(id);
         stamp.ShouldBe(now);
         stamp.ShouldNotBe(madePublicAt);
