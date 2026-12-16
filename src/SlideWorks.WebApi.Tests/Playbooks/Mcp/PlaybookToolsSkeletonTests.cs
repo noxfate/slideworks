@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
+using SlideWorks.WebApi.Features.Pages;
 using SlideWorks.WebApi.Features.Playbooks;
 using SlideWorks.WebApi.Features.Playbooks.Views;
 using SlideWorks.WebApi.Tests.Decks;
@@ -42,19 +43,28 @@ public class PlaybookToolsSkeletonTests : ApiTestFixture
     [Test]
     public async Task GetPlaybook_WhenCalledOnWire_ShouldReturnObject()
     {
-        var result = await CallAsync("get_playbook", """{"playbook":"sprint-review"}""");
-
-        var structured = Structured(result);
-        var playbook = structured.GetProperty("playbook");
-        foreach (var key in new[] { "id", "shortName", "name", "purpose", "revision", "source", "owner", "template", "inputs" })
+        var before = Playbooks.Editor;
+        Playbooks.Editor = before with { Id = await PlaybookRowSeed.PlaybookAsync(Factory, TestUser.Alex, "skeleton-wire", visibility: Visibility.Public) };
+        try
         {
-            playbook.TryGetProperty(key, out _).ShouldBeTrue(key);
+            var result = await CallAsync("get_playbook", """{"playbook":"sprint-review"}""");
+
+            var structured = Structured(result);
+            var playbook = structured.GetProperty("playbook");
+            foreach (var key in new[] { "id", "shortName", "name", "purpose", "revision", "source", "owner", "template", "inputs" })
+            {
+                playbook.TryGetProperty(key, out _).ShouldBeTrue(key);
+            }
+            playbook.TryGetProperty("prompt", out _).ShouldBeFalse();
+            structured.GetProperty("steps").ValueKind.ShouldBe(JsonValueKind.Array);
+            structured.GetProperty("url").GetString().ShouldEndWith("/playbooks/" + playbook.GetProperty("id").GetString());
+            structured.TryGetProperty("candidates", out _).ShouldBeFalse();
+            McpWire.TextOf(result).ShouldNotBeNullOrWhiteSpace();
         }
-        playbook.TryGetProperty("prompt", out _).ShouldBeFalse();
-        structured.GetProperty("steps").ValueKind.ShouldBe(JsonValueKind.Array);
-        structured.GetProperty("url").GetString().ShouldEndWith("/playbooks/" + playbook.GetProperty("id").GetString());
-        structured.TryGetProperty("candidates", out _).ShouldBeFalse();
-        McpWire.TextOf(result).ShouldNotBeNullOrWhiteSpace();
+        finally
+        {
+            Playbooks.Editor = before;
+        }
     }
 
     [Test]

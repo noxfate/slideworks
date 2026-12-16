@@ -43,4 +43,18 @@ public static class PlaybookPartsArgument
 
         return writes;
     }
+
+    // Runs a create or update. A private_pages refusal keeps the server's message and tells the agent what to do next (C5).
+    public static async Task<T> WriteAsync<T>(Func<Task<T>> write)
+    {
+        try
+        {
+            return await write();
+        }
+        catch (PlaybookRefusedException refused) when (refused.Code == PlaybookErrorCodes.PRIVATE_PAGES)
+        {
+            throw new PlaybookRefusedException(refused.Code, refused.Field,
+                $"{refused.Message} Ask the person whether to make those pages public, then call again with makePagesPublic: true.");
+        }
+    }
 }

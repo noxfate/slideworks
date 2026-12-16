@@ -30,7 +30,7 @@ public sealed class CreatePlaybookTool
         => McpToolErrors.Run(async () =>
         {
             var writes = await PlaybookPartsArgument.ToWritesAsync(pages, actor, parts, "create_playbook");
-            var created = await playbooks.CreateAsync(actor, new PlaybookWrite(name, shortName, purpose, template, prompt, inputs, writes, makePagesPublic));
+            var created = await PlaybookPartsArgument.WriteAsync(() => playbooks.CreateAsync(actor, new PlaybookWrite(name, shortName, purpose, template, prompt, inputs, writes, makePagesPublic)));
             return new PlaybookWriteResult(created.Id, created.Revision, PlaybookUrls.Editor(urls, created.Id));
         });
 }

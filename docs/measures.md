@@ -367,12 +367,12 @@ and fails when they drift.
 
 ## Playbook reads (SW-1405)
 
-**What it counts:** `get_playbook` calls that read one playbook, per week, split into the caller's own playbooks and ones
-shared with them (since SW-1430, `yours` or `public`). This Measure is read from Seq, not from the database: SlideWorks keeps no table of MCP tool calls and no
-run record for a playbook (D4), so each read logs one structured event, `PlaybookRead`, with `PlaybookId` and `Source`
-(`yours` or `shared`). Plan decision D21 amends D18's "MCP tool-call log", which does not exist. A short name that matched
-more than one playbook answers candidates and logs nothing, because nothing was read. Logs reach Seq only when
-`SLIDEWORKS_SEQ_URL` is set.
+**What it counts:** `get_playbook` calls that read one playbook, per week, split into the caller's own playbooks and other
+people's public ones. This Measure is read from Seq, not from the database: SlideWorks keeps no table of MCP tool calls and
+no run record for a playbook (D4), so each read logs one structured event, `PlaybookRead`, with `PlaybookId`, `Source`
+(`yours` or `public`) and, since SW-1430, `OthersPages`. Plan decision D21 amends D18's "MCP tool-call log", which does not
+exist. A short name that matched more than one playbook answers candidates and logs nothing, because nothing was read. Logs
+reach Seq only when `SLIDEWORKS_SEQ_URL` is set.
 
 Run it in Seq's SQL view, with the time range set to the weeks you want. The query was checked against Seq on
 2026-12-09:

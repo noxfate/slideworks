@@ -46,22 +46,42 @@ public partial class PageMeasuresSqlTests : ApiTestFixture
     }
 
     [Test]
-    public async Task PageReuseSql_WhenPageIsPrivateOrDeletedOrPlaybookDeleted_ShouldNotCount()
+    public async Task PageReuseSql_WhenPageIsPrivate_ShouldNotCount()
     {
         var before = await RunAsync();
-        var privatePage = await PageRowSeed.PageAsync(Factory, TestUser.Sam, "reuse-private");
-        var deletedPage = await PageRowSeed.PageAsync(Factory, TestUser.Sam, "reuse-deleted", visibility: Visibility.Public);
-        var livePage = await PageRowSeed.PageAsync(Factory, TestUser.Sam, "reuse-live", visibility: Visibility.Public);
-        var playbook = await PlaybookRowSeed.PlaybookAsync(Factory, TestUser.Alex, "reuse-none-pb");
-        await PlaybookRowSeed.PartsAsync(Factory, playbook, new PlaybookSeedPart(privatePage, "Seeded page"), new PlaybookSeedPart(deletedPage, "Seeded page"));
-        var gone = await PlaybookRowSeed.PlaybookAsync(Factory, TestUser.Mira, "reuse-gone-pb");
-        await PlaybookRowSeed.PartsAsync(Factory, gone, new PlaybookSeedPart(livePage, "Seeded page"));
-        await PageRowSeed.DeletedAsync(Factory, deletedPage);
-        await PlaybookRowSeed.DeletedAsync(Factory, gone);
+        var page = await PageRowSeed.PageAsync(Factory, TestUser.Sam, "reuse-private");
+        await UsedByAsync(TestUser.Alex, "reuse-private-pb", page);
 
-        var after = await RunAsync();
+        (await RunAsync()).ShouldBe(before);
+    }
 
-        after.ShouldBe(before);
+    [Test]
+    public async Task PageReuseSql_WhenPageIsDeleted_ShouldNotCount()
+    {
+        var before = await RunAsync();
+        var page = await PageRowSeed.PageAsync(Factory, TestUser.Sam, "reuse-deleted", visibility: Visibility.Public);
+        await UsedByAsync(TestUser.Alex, "reuse-deleted-pb", page);
+        await PageRowSeed.DeletedAsync(Factory, page);
+
+        (await RunAsync()).ShouldBe(before);
+    }
+
+    [Test]
+    public async Task PageReuseSql_WhenPlaybookIsDeleted_ShouldNotCount()
+    {
+        var before = await RunAsync();
+        var page = await PageRowSeed.PageAsync(Factory, TestUser.Sam, "reuse-live", visibility: Visibility.Public);
+        var playbook = await UsedByAsync(TestUser.Mira, "reuse-gone-pb", page);
+        await PlaybookRowSeed.DeletedAsync(Factory, playbook);
+
+        (await RunAsync()).ShouldBe(before);
+    }
+
+    private async Task<string> UsedByAsync(TestUser owner, string shortName, string pageId)
+    {
+        var playbook = await PlaybookRowSeed.PlaybookAsync(Factory, owner, shortName);
+        await PlaybookRowSeed.PartsAsync(Factory, playbook, new PlaybookSeedPart(pageId, "Seeded page"), new PlaybookSeedPart());
+        return playbook;
     }
 
     private async Task<(long Pages, long Playbooks)> RunAsync()

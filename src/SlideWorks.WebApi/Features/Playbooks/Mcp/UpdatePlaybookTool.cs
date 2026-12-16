@@ -33,7 +33,7 @@ public sealed class UpdatePlaybookTool
         {
             var id = await PlaybookTarget.IdAsync(playbooks, actor, playbook);
             var writes = await PlaybookPartsArgument.ToWritesAsync(pages, actor, parts, "update_playbook");
-            var updated = await playbooks.UpdateAsync(actor, id, new PlaybookPatch(name, shortName, purpose, prompt, inputs, template, writes, makePagesPublic), revision);
+            var updated = await PlaybookPartsArgument.WriteAsync(() => playbooks.UpdateAsync(actor, id, new PlaybookPatch(name, shortName, purpose, prompt, inputs, template, writes, makePagesPublic), revision));
             return new PlaybookWriteResult(updated.Id, updated.Revision, PlaybookUrls.Editor(urls, updated.Id));
         });
 }

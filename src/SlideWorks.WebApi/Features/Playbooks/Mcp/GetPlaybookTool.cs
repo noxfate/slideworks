@@ -18,6 +18,7 @@ public sealed partial class GetPlaybookTool
     public Task<CallToolResult> GetPlaybook(
         IPlaybooks playbooks,
         IPlaybookParts parts,
+        IPlaybookAccess access,
         ICurrentActor actor,
         IPublicUrls urls,
         ILogger<GetPlaybookTool> logger,
@@ -37,18 +38,17 @@ public sealed partial class GetPlaybookTool
 
             var source = view.Owner == null ? "yours" : "public";
             var resolved = await parts.ResolveAsync(actor, view.Id);
-            LogRead(logger, view.Id, source, OthersPages(view.Owner, resolved));
+            var record = await access.FindVisibleAsync(actor, view.Id)
+                ?? throw new InvalidOperationException($"IPlaybooks.ResolveAsync found {view.Id} for the caller but IPlaybookAccess.FindVisibleAsync did not.");
+            LogRead(logger, view.Id, source, OthersPages(record.OwnerId, resolved));
             var (markdown, steps) = PlaybookBrief.From(new PlaybookBriefInput(view, source, resolved));
             var detail = new PlaybookDetail(view.Id, view.ShortName, view.Name, view.Purpose, view.Revision, source, view.Owner, view.Visibility, view.Template, view.Inputs, view.Parts);
             return (markdown, new GetPlaybookResult(detail, steps, PlaybookUrls.Editor(urls, view.Id), null));
         });
 
-    // The joined, not missing, page parts whose page isn't the playbook's owner's. A reader's own playbook (playbookOwner null)
-    // counts every page the reader doesn't own (OwnerName set); a reader of someone else's playbook counts the pages whose
-    // owner isn't that owner, their own pages (OwnerName null) included.
-    private static int OthersPages(string? playbookOwner, IReadOnlyList<ResolvedPart> resolved)
-        => resolved.Count(p => p is { Kind: PlaybookPartKind.Page, Missing: null }
-            && (playbookOwner == null ? p.OwnerName != null : p.OwnerName != playbookOwner));
+    // The joined, not missing, page parts whose page isn't the playbook owner's, compared by user id.
+    private static int OthersPages(Guid playbookOwnerId, IReadOnlyList<ResolvedPart> resolved)
+        => resolved.Count(p => p is { Kind: PlaybookPartKind.Page, Missing: null } && p.OwnerId != playbookOwnerId);
 
     // The Measure's event (C7, D21, D26): one per read of a single playbook, counted in Seq by Source and OthersPages.
     // Candidates are not reads.

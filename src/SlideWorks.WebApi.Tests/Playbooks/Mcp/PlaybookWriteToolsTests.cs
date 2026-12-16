@@ -178,18 +178,20 @@ public class PlaybookWriteToolsTests : ApiTestFixture
     [Test]
     public async Task UpdatePlaybook_WhenPrivatePagesRefused_ShouldAnswerTheServersMessage()
     {
-        const string MESSAGE = "A public playbook can only use public pages.";
-        Playbooks.Refuse(new PlaybookRefusedException("private_pages", null, MESSAGE));
+        const string MESSAGE = "It uses 1 private page, Sprint data. A public playbook can only use public pages, or people who run it would get text they can't see.";
+        var updatesBefore = Playbooks.Calls().Count(c => c.StartsWith("Update "));
+        Playbooks.UpdateFailure = new PlaybookRefusedException("private_pages", null, MESSAGE);
         try
         {
             var result = await CallAsync("update_playbook", """{"playbook":"pbk_sample","parts":["prompt"]}""");
 
             IsError(result).ShouldBeTrue();
-            McpWire.TextOf(result).ShouldBe($"private_pages: {MESSAGE}");
+            Playbooks.Calls().Count(c => c.StartsWith("Update ")).ShouldBe(updatesBefore + 1);
+            McpWire.TextOf(result).ShouldBe($"private_pages: {MESSAGE} Ask the person whether to make those pages public, then call again with makePagesPublic: true.");
         }
         finally
         {
-            Playbooks.Refuse(null);
+            Playbooks.UpdateFailure = null;
         }
     }
 
