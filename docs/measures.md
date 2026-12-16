@@ -430,5 +430,4 @@ order by time desc
 
 **Keep in step:** the SQL reads the tables `Pages`, `PlaybookParts` and `Playbooks` and their `Id`, `PageId`, `PlaybookId`,
 `OwnerId`, `Visibility` and `DeletedAt` columns. The Seq query reads the event name `PlaybookRead` and the `OthersPages`
-property in `GetPlaybookTool.cs`. `GetPlaybookToolTests` asserts the event's properties. Not run against Seq yet: the
-conductor runs it before the pull request is ready.
+property in `GetPlaybookTool.cs`. `GetPlaybookToolTests` asserts the event's properties.
