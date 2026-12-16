@@ -20,7 +20,7 @@ public sealed class PlaybookVisibility(AppDbContext db, IPlaybookAccess access, 
         var seen = await access.FindVisibleAsync(actor, id) ?? throw new NotFoundException($"No playbook {id}.");
         if (!access.CanEdit(actor, seen))
         {
-            throw new PlaybookRefusedException(PlaybookErrorCodes.NOT_OWNER, null, "Only the owner can change this playbook.");
+            throw PlaybookRefusedException.NotOwner();
         }
         var record = await db.Playbooks.SingleOrDefaultAsync(p => p.Id == id && p.DeletedAt == null) ?? throw new NotFoundException($"No playbook {id}.");
         IReadOnlyList<PlaybookPageRef> made = [];
@@ -75,6 +75,7 @@ public sealed class PlaybookVisibility(AppDbContext db, IPlaybookAccess access, 
                 && page.OwnerId == record.OwnerId && page.DeletedAt == null && page.Visibility == Visibility.Private
             orderby part.Position
             select new PlaybookPageRef(page.Id, page.Name)).ToListAsync();
+        privatePages = [.. privatePages.DistinctBy(p => p.Id)];
         if (privatePages.Count == 0)
         {
             return [];

@@ -66,7 +66,23 @@ public class PlaybookVisibilityTests : ApiTestFixture
 
         response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
         (await response.Content.ReadAsStringAsync()).ShouldContain("\"error\":\"not_owner\"");
+        (await response.Content.ReadAsStringAsync()).ShouldBe(
+            """{"error":"not_owner","message":"Only the owner can change this playbook. Duplicate it to make your own copy."}""");
         (await Get(TestUser.Sam, id)).GetProperty("visibility").GetString().ShouldBe("public");
+    }
+
+    [Test]
+    public async Task Set_WhenRepeatedPrivatePage_ShouldNameAndPublishItOnce()
+    {
+        var id = await PlaybookRowSeed.PlaybookAsync(Factory, TestUser.Sam, ShortName());
+        var page = await PageRowSeed.PageAsync(Factory, TestUser.Sam, ShortName(), name: "Twice used");
+        await PlaybookRowSeed.PartsAsync(Factory, id, PlaybookSeedPart.Prompt(), PlaybookSeedPart.Page(page, "Twice used"), PlaybookSeedPart.Page(page, "Twice used"));
+
+        using var refused = await Put(TestUser.Sam, id, "public");
+        using var made = await Put(TestUser.Sam, id, "public", makePagesPublic: true);
+
+        (await refused.Content.ReadAsStringAsync()).ShouldContain("It uses 1 private page, Twice used. A public");
+        (await made.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("pagesMadePublic").GetArrayLength().ShouldBe(1);
     }
 
     [Test]
