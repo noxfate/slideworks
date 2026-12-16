@@ -173,6 +173,18 @@ public class PlaybookRoutesShapeTests : ApiTestFixture
     }
 
     [Test]
+    public async Task Create_WhenPartHasNoKind_ShouldAnswer400()
+    {
+        var body = new { name = "Routes form", shortName = "routes-nokind", purpose = "A form", template = (string?)null, prompt = "Build.", inputs = Array.Empty<object>(), parts = new object[] { new { pageId = "pg_routesparts1" } } };
+        var before = Playbooks.Calls().Count;
+
+        using var response = await Client.PostAsJsonAsync("/api/playbooks", body);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        Playbooks.Calls().Count.ShouldBe(before);
+    }
+
+    [Test]
     public async Task Create_WhenPartsLeftOut_ShouldHandOnNullParts()
     {
         using var response = await Client.PostAsJsonAsync("/api/playbooks", FORM);
