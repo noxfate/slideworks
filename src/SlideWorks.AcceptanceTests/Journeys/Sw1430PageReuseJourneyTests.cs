@@ -29,8 +29,11 @@ public class Sw1430PageReuseJourneyTests : AcceptanceTest
         await Expect(parts.JoinedText).ToContainTextAsync(FIRST_TEXT);
 
         await sam.TextField.FillAsync(EDITED_TEXT);
-        await sam.Save.ClickAsync();
-        await Expect(sam.Save).ToBeDisabledAsync();
+        // Wait for the save's response, so Alex's reload below reads the saved text.
+        var saved = await Page.RunAndWaitForResponseAsync(
+            async () => await sam.Save.ClickAsync(),
+            response => response.Request.Method == "PUT" && response.Url.Contains("/api/pages/", StringComparison.Ordinal));
+        saved.Ok.ShouldBeTrue();
 
         await alexPage.ReloadAsync();
         await Expect(parts.JoinedText).ToContainTextAsync(EDITED_TEXT);
