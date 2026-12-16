@@ -4,9 +4,6 @@ using SlideWorks.WebApi.Features.Pages.Views;
 
 namespace SlideWorks.WebApi.Features.Pages;
 
-// One live playbook with a part on a page, the page being visible to that playbook's owner.
-public sealed record PageUse(string PageId, string PlaybookId, Guid PlaybookOwnerId, string PlaybookName, Visibility PlaybookVisibility);
-
 // The one place usedIn, othersLosing and missingIn are counted (SW-1430 C1, C2). A part shows when its page is live and
 // Public or owned by the playbook's owner; the rest is missing and is not counted as a use.
 public static class PageUsage

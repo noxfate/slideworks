@@ -152,6 +152,11 @@ public class PageCommandsTests : ApiTestFixture
     public async Task SetVisibility_WhenNotConfirmed_ShouldCountAndWriteNothing()
     {
         var (page, ownPublic) = await UsedPageAsync();
+        await PageRowSeed.VisibilityAsync(Factory, page, Visibility.Private);
+        await PageRowSeed.VisibilityAsync(Factory, page, Visibility.Public);
+        var stampBefore = await StampAsync(page);
+        stampBefore.ShouldNotBeNull();
+        Clock.Advance(TimeSpan.FromMinutes(10));
 
         using var response = await Client.PutAsJsonAsync($"/api/pages/{page}/visibility", new { visibility = "private" });
 
@@ -163,6 +168,8 @@ public class PageCommandsTests : ApiTestFixture
         view.GetProperty("playbooksMadePrivate").EnumerateArray().Select(p => p.GetProperty("id").GetString()).ShouldBe([ownPublic]);
         (await Client.GetFromJsonAsync<JsonElement>($"/api/pages/{page}")).GetProperty("visibility").GetString().ShouldBe("public");
         (await PlaybookVisibilityAsync(ownPublic)).ShouldBe(Visibility.Public);
+        (await StampAsync(page)).ShouldBe(stampBefore);
+        (await Client.GetFromJsonAsync<JsonElement>($"/api/pages/{page}")).GetProperty("revision").GetInt64().ShouldBe(1);
     }
 
     [Test]
@@ -193,6 +200,8 @@ public class PageCommandsTests : ApiTestFixture
         using var made = await Client.PutAsJsonAsync($"/api/pages/{id}/visibility", new { visibility = "public", confirm = true });
         var madePublicAt = await StampAsync(id);
         madePublicAt.ShouldNotBeNull();
+        Clock.Advance(TimeSpan.FromMinutes(10));
+        var now = Clock.GetUtcNow();
 
         using var response = await Client.PutAsJsonAsync($"/api/pages/{id}/visibility", new { visibility = "private", confirm = true });
 
@@ -200,7 +209,9 @@ public class PageCommandsTests : ApiTestFixture
         var after = await Client.GetFromJsonAsync<JsonElement>($"/api/pages/{id}");
         after.GetProperty("revision").GetInt64().ShouldBe(1);
         after.GetProperty("lastEdit").GetString().ShouldBe(created.GetProperty("lastEdit").GetString());
-        (await StampAsync(id)).ShouldNotBeNull();
+        var stamp = await StampAsync(id);
+        stamp.ShouldBe(now);
+        stamp.ShouldNotBe(madePublicAt);
     }
 
     [Test]

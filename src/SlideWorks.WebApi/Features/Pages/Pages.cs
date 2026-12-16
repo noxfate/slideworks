@@ -171,8 +171,8 @@ public sealed class Pages(
     public async Task<PageEditorView> DuplicateAsync(ICurrentActor actor, string id)
     {
         var me = actor.PresenterId ?? throw NotFound(id);
-        var source = await access.FindVisibleAsync(actor, id) ?? throw NotFound(id);
         await using var transaction = await db.Database.BeginTransactionAsync();
+        var source = await access.FindVisibleAsync(actor, id) ?? throw NotFound(id);
         var taken = await db.Pages.AsNoTracking().Where(p => p.OwnerId == me && p.DeletedAt == null).Select(p => p.ShortName).ToListAsync();
         var shortName = FreeCopyName(source.ShortName, [.. taken]);
         var name = (source.Name.Length > COPY_NAME_CUT ? source.Name[..COPY_NAME_CUT] : source.Name) + COPY_SUFFIX;
