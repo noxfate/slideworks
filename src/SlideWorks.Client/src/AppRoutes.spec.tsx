@@ -296,7 +296,6 @@ test('playbooks routes resolve inside the shell', async ({ mount, page }) => {
   for (const [path, testId] of [
     ['/playbooks/new', PLAYBOOKS_TEST_IDS.editor],
     ['/playbooks/pbk_7Hq2xVm4Tn8K', PLAYBOOKS_TEST_IDS.editor],
-    ['/pb/pbk_7Hq2xVm4Tn8K', PLAYBOOKS_TEST_IDS.publicPage],
   ]) {
     await page.getByTestId('goto-path').fill(path);
     await page.getByTestId('goto').click();
@@ -304,6 +303,25 @@ test('playbooks routes resolve inside the shell', async ({ mount, page }) => {
     await expect(page.getByTestId('app-shell')).toBeVisible();
     await expect(page.getByTestId('location')).toHaveText(path);
   }
+});
+
+test('old pb link opens the playbook', async ({ mount, page }) => {
+  await stubApi(page, { '/api/me': { json: me } });
+  const requests = await stubPlaybooksApi(page);
+  await mount(
+    <GoTo>
+      <LocationProbe>
+        <AppRoutes />
+      </LocationProbe>
+    </GoTo>,
+    { hooksConfig: { route: '/decks' } },
+  );
+  await expect(page.getByTestId('app-shell')).toBeVisible();
+  await page.getByTestId('goto-path').fill('/pb/pbk_7Hq2xVm4Tn8K');
+  await page.getByTestId('goto').click();
+  await expect(page.getByTestId(PLAYBOOKS_TEST_IDS.editor)).toBeVisible();
+  await expect(page.getByTestId('location')).toHaveText('/playbooks/pbk_7Hq2xVm4Tn8K');
+  expect(requests.filter((r) => r.call === 'get').map((r) => r.id)).toEqual(['pbk_7Hq2xVm4Tn8K']);
 });
 
 test('pages routes resolve inside the shell', async ({ mount, page }) => {

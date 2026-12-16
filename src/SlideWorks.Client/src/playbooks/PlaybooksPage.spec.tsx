@@ -5,7 +5,7 @@ import { stubPlaybooksApi } from '../test-support/stubPlaybooksApi';
 import { PlaybooksPageHarness } from './list/testing/PlaybooksPageHarness';
 
 test.describe('PlaybooksPage', () => {
-  test('lists yours then shared', async ({ mount, page }) => {
+  test('lists yours then public', async ({ mount, page }) => {
     await stubPlaybooksApi(page);
     await mount(<PlaybooksPageHarness />);
     await expect(page.getByTestId(PLAYBOOKS_TEST_IDS.row)).toHaveCount(4);
@@ -13,7 +13,7 @@ test.describe('PlaybooksPage', () => {
       page.getByTestId(PLAYBOOKS_TEST_IDS.groupMine).getByTestId(PLAYBOOKS_TEST_IDS.row),
     ).toHaveCount(3);
     await expect(
-      page.getByTestId(PLAYBOOKS_TEST_IDS.groupShared).getByTestId(PLAYBOOKS_TEST_IDS.row),
+      page.getByTestId(PLAYBOOKS_TEST_IDS.groupPublic).getByTestId(PLAYBOOKS_TEST_IDS.row),
     ).toHaveCount(1);
 
     const sprint = page.locator('[data-playbook-id="pbk_7Hq2xVm4Tn8K"]');
@@ -21,6 +21,7 @@ test.describe('PlaybooksPage', () => {
     await expect(sprint).toContainText('sprint-review');
     await expect(sprint).toContainText('2 + 2 optional');
     await expect(sprint).toContainText('Public');
+    await expect(sprint).toContainText('3 pages + own text');
     await expect(sprint.getByRole('link', { name: 'Edit Sprint review' })).toBeVisible();
     await expect(page.locator('[data-playbook-id="pbk_Bq7mXr2Vc9Hd"]')).toContainText(
       'None. The agent picks',
@@ -37,6 +38,76 @@ test.describe('PlaybooksPage', () => {
       'href',
       '/playbooks/new',
     );
+  });
+
+  test('list shows parts, visibility and a missing mark', async ({ mount, page }) => {
+    await stubPlaybooksApi(page);
+    await mount(<PlaybooksPageHarness />);
+    const sprint = page.locator('[data-playbook-id="pbk_7Hq2xVm4Tn8K"]');
+    await expect(sprint.getByTestId(PLAYBOOKS_TEST_IDS.rowParts)).toHaveText('3 pages + own text');
+    await expect(sprint.getByTestId(PLAYBOOKS_TEST_IDS.rowMissing)).toHaveText('1 missing');
+    await expect(sprint.getByTestId(PLAYBOOKS_TEST_IDS.rowVisibility)).toHaveText('Public');
+
+    const board = page.locator('[data-playbook-id="pbk_Hd3rVc8Kq5Ws"]');
+    await expect(board.getByTestId(PLAYBOOKS_TEST_IDS.rowParts)).toHaveText('own text');
+    await expect(board.getByTestId(PLAYBOOKS_TEST_IDS.rowMissing)).toHaveCount(0);
+    await expect(board.getByTestId(PLAYBOOKS_TEST_IDS.rowVisibility)).toHaveText('Private');
+
+    const kickoff = page.locator('[data-playbook-id="pbk_Nw4kT8pQz2Lm"]');
+    await expect(kickoff.getByTestId(PLAYBOOKS_TEST_IDS.rowParts)).toHaveText('1 page + own text');
+    await expect(page.getByRole('columnheader', { name: 'Parts' })).toBeVisible();
+    await expect(page.getByRole('columnheader', { name: 'Visibility' })).toBeVisible();
+  });
+
+  test('list groups yours and public', async ({ mount, page }) => {
+    await stubPlaybooksApi(page);
+    await mount(<PlaybooksPageHarness />);
+    const yours = page.getByTestId(PLAYBOOKS_TEST_IDS.groupMine);
+    const others = page.getByTestId(PLAYBOOKS_TEST_IDS.groupPublic);
+    await expect(yours).toContainText('Yours');
+    await expect(others).toContainText('Public');
+    await expect(yours.getByTestId(PLAYBOOKS_TEST_IDS.rowName)).toHaveText([
+      'Board update',
+      'Sprint review',
+      'Quarterly update',
+    ]);
+    await expect(others.getByTestId(PLAYBOOKS_TEST_IDS.rowName)).toHaveText(['Project kickoff']);
+    await expect(others).toContainText('by Mira Okafor');
+  });
+
+  test("notice shows the server's lines and Got it dismisses it", async ({ mount, page }) => {
+    const requests = await stubPlaybooksApi(page);
+    await mount(<PlaybooksPageHarness />);
+    const notice = page.getByTestId(PLAYBOOKS_TEST_IDS.notice);
+    await expect(notice.getByTestId(PLAYBOOKS_TEST_IDS.noticeLine)).toHaveText(
+      playbooks.notice!.lines,
+    );
+    await notice.getByRole('button', { name: 'Got it' }).click();
+    await expect(notice).toHaveCount(0);
+    expect(requests.filter((r) => r.call === 'dismissNotice')).toHaveLength(1);
+  });
+
+  test('no notice when the server sends none', async ({ mount, page }) => {
+    await stubPlaybooksApi(page, { list: { status: 200, json: { ...playbooks, notice: null } } });
+    await mount(<PlaybooksPageHarness />);
+    await expect(page.getByTestId(PLAYBOOKS_TEST_IDS.row)).toHaveCount(4);
+    await expect(page.getByTestId(PLAYBOOKS_TEST_IDS.notice)).toHaveCount(0);
+  });
+
+  test('notice dismiss failure keeps the notice and says why', async ({ mount, page }) => {
+    await stubPlaybooksApi(page, {
+      dismissNotice: { status: 500, json: { error: 'boom', message: 'Could not save that.' } },
+    });
+    await mount(<PlaybooksPageHarness />);
+    const notice = page.getByTestId(PLAYBOOKS_TEST_IDS.notice);
+    await notice.getByRole('button', { name: 'Got it' }).click();
+    await expect(notice.getByTestId(PLAYBOOKS_TEST_IDS.noticeError)).toHaveText(
+      'Could not save that.',
+    );
+    await expect(notice.getByTestId(PLAYBOOKS_TEST_IDS.noticeLine)).toHaveCount(
+      playbooks.notice!.lines.length,
+    );
+    await expect(notice.getByRole('button', { name: 'Got it' })).toBeEnabled();
   });
 
   test('shows the amber tag for an unusable template', async ({ mount, page }) => {
@@ -115,14 +186,14 @@ test.describe('PlaybooksPage', () => {
     await expect(page.getByTestId(PLAYBOOKS_TEST_IDS.row)).toHaveCount(1);
     await expect(page.getByTestId(PLAYBOOKS_TEST_IDS.row)).toContainText('Quarterly update');
     await page.getByLabel('Search playbooks').fill('kickoff');
-    await expect(page.getByTestId(PLAYBOOKS_TEST_IDS.groupShared)).toBeVisible();
+    await expect(page.getByTestId(PLAYBOOKS_TEST_IDS.groupPublic)).toBeVisible();
     await expect(page.getByTestId(PLAYBOOKS_TEST_IDS.groupMine)).toHaveCount(0);
   });
 });
 
-test('screenshot: playbooks list', async ({ mount, page }) => {
+test('screenshot: playbooks list with parts', async ({ mount, page }) => {
   await stubPlaybooksApi(page);
   await mount(<PlaybooksPageHarness />);
   await expect(page.getByTestId(PLAYBOOKS_TEST_IDS.row)).toHaveCount(4);
-  await expect(page).toHaveScreenshot('playbooks-list.png');
+  await expect(page).toHaveScreenshot('playbooks-list-with-parts.png');
 });

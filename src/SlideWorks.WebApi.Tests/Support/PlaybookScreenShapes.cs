@@ -10,8 +10,6 @@ public static class PlaybookScreenShapes
 {
     public const string LIST_FILE = "playbooks.json";
     public const string EDITOR_FILE = "playbook-editor.json";
-    public const string SHARING_FILE = "playbook-sharing.json";
-    public const string PUBLIC_FILE = "playbook-public.json";
     public const string JOINED_FILE = "playbook-joined.json";
     public const string VISIBILITY_FILE = "playbook-visibility.json";
 
@@ -28,11 +26,6 @@ public static class PlaybookScreenShapes
     public static readonly JsonShapeOptions Joined = new();
 
     public static readonly JsonShapeOptions Visibility = new();
-
-    // Only the owner sees the sharing dialog, and the warning is there only when a named viewer can't use the template.
-    public static readonly JsonShapeOptions Sharing = new() { NullablePaths = ["templateWarning"] };
-
-    public static readonly JsonShapeOptions Public = new() { NullablePaths = ["templateName"] };
 
     // A screen sample as its view record, read the way the wire is written.
     public static T Sample<T>(string file) => TemplateViewJson.Read<T>(File.ReadAllText(Path.Combine(JsonShape.ScreensDirectory(), file)));

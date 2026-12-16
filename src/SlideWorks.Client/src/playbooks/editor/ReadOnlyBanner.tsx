@@ -6,7 +6,7 @@ import type { PlaybookEditorView } from '../types';
 
 export type ReadOnlyBannerProps = { view: PlaybookEditorView };
 
-// Shown on a playbook shared with the person: who shared it, and Duplicate to my playbooks (a private copy they own, D8).
+// Shown on someone else's public playbook: whose it is, and Duplicate to my playbooks (a private copy they own, D8).
 export function ReadOnlyBanner({ view }: ReadOnlyBannerProps) {
   const navigate = useNavigate();
   const [busy, setBusy] = useState(false);
@@ -28,8 +28,8 @@ export function ReadOnlyBanner({ view }: ReadOnlyBannerProps) {
   return (
     <div data-testid={PLAYBOOKS_TEST_IDS.readOnlyBanner} data-owner={view.owner}>
       <p className="text-meta text-ink">
-        {view.owner} shared this with you. You can run it from your agent. To change it, make your
-        own copy.
+        {view.owner} made this public. You can run it from your agent. To change it, make your own
+        copy.
       </p>
       <button
         type="button"

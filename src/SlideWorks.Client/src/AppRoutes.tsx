@@ -13,10 +13,10 @@ import { DeckPage } from './pages/DeckPage';
 import { DecksPage } from './pages/DecksPage';
 import { PendingPage } from './pages/PendingPage';
 import { PlaybookEditor } from './playbooks/editor/PlaybookEditor';
+import { PlaybookLinkRedirect } from './playbooks/PlaybookLinkRedirect';
 import { PageEditor } from './playbooks/pages/PageEditor';
 import { PagesPage } from './playbooks/pages/PagesPage';
 import { PlaybooksLayout } from './playbooks/PlaybooksLayout';
-import { PlaybookPublicPage } from './playbooks/PlaybookPublicPage';
 import { PlaybooksPage } from './playbooks/PlaybooksPage';
 import { PlayerPage } from './pages/PlayerPage';
 import { PresenterPage } from './pages/PresenterPage';
@@ -95,8 +95,8 @@ const routes: RouteObject[] = [
       { path: 'playbooks/pages/new', element: <PageEditor /> },
       { path: 'playbooks/pages/:id', element: <PageEditor /> },
       { path: 'playbooks/:id', element: <PlaybookEditor /> },
-      // A playbook's share link: for a signed-in person (D26), so inside the shell.
-      { path: 'pb/:id', element: <PlaybookPublicPage /> },
+      // Old share links open the playbook (D27).
+      { path: 'pb/:id', element: <PlaybookLinkRedirect /> },
       { path: 'profile', element: <ProfilePage /> },
       { path: 'admin/users', element: <AdminUsersPage /> },
       { path: 'admin/translations', element: <AdminTranslationsPage /> },

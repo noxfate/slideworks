@@ -3,7 +3,6 @@ import { ApiError } from '../api/client';
 import {
   playbookEditor,
   playbookJoined,
-  playbookSharing,
   playbookVisibility,
 } from '../test-support/fixtures/playbooks';
 import { stubFetch } from '../test-support/stubFetch';
@@ -14,14 +13,10 @@ import {
   duplicatePlaybook,
   getJoinedPrompt,
   getPlaybook,
-  getPlaybookPublic,
-  getPlaybookSharing,
   listPlaybooks,
   playbookFailure,
   savePlaybook,
-  setPlaybookSharing,
   setPlaybookVisibility,
-  usePlaybook,
 } from './api';
 import type { PlaybookWrite } from './types';
 
@@ -94,44 +89,6 @@ describe('playbooks api', () => {
     expect(sent(fetchMock)).toMatchObject({
       method: 'POST',
       path: '/api/playbooks/pbk_7Hq2xVm4Tn8K/duplicate',
-    });
-  });
-
-  it('reads sharing with GET and sets it with PUT /api/playbooks/{id}/sharing', async () => {
-    let fetchMock = stubFetch(200, playbookSharing);
-    await getPlaybookSharing('pbk_7Hq2xVm4Tn8K');
-    expect(sent(fetchMock)).toMatchObject({
-      method: 'GET',
-      path: '/api/playbooks/pbk_7Hq2xVm4Tn8K/sharing',
-    });
-
-    fetchMock = stubFetch(200, playbookSharing);
-    await setPlaybookSharing('pbk_7Hq2xVm4Tn8K', {
-      level: 'named',
-      viewers: ['alex@team.example'],
-    });
-    expect(sent(fetchMock)).toEqual({
-      method: 'PUT',
-      path: '/api/playbooks/pbk_7Hq2xVm4Tn8K/sharing',
-      body: { level: 'named', viewers: ['alex@team.example'] },
-    });
-  });
-
-  it('reads the link page with GET /api/playbooks/{id}/public', async () => {
-    const fetchMock = stubFetch(200, { id: 'pbk_7Hq2xVm4Tn8K' });
-    await getPlaybookPublic('pbk_7Hq2xVm4Tn8K');
-    expect(sent(fetchMock)).toMatchObject({
-      method: 'GET',
-      path: '/api/playbooks/pbk_7Hq2xVm4Tn8K/public',
-    });
-  });
-
-  it('adds to my playbooks with POST /api/playbooks/{id}/use', async () => {
-    const fetchMock = stubFetch(204);
-    await usePlaybook('pbk_7Hq2xVm4Tn8K');
-    expect(sent(fetchMock)).toMatchObject({
-      method: 'POST',
-      path: '/api/playbooks/pbk_7Hq2xVm4Tn8K/use',
     });
   });
 
