@@ -1,0 +1,83 @@
+import { useEffect, useId, useRef } from 'react';
+import { ModalDialog } from '../../components/sharing/ModalDialog';
+import { PAGES_TEST_IDS } from './testIds';
+
+export type VisibilityConfirmDialogProps = {
+  open: boolean;
+  title: string;
+  lines: string[];
+  confirmLabel: string;
+  busy: boolean;
+  onConfirm(): void;
+  onCancel(): void;
+};
+
+// A confirmation for a visibility change or a delete: a title, the lines that say what happens, Cancel and the confirm
+// button. Focus starts on Cancel. While busy, both buttons are off and Escape does nothing.
+export function VisibilityConfirmDialog({ open, ...rest }: VisibilityConfirmDialogProps) {
+  return open ? <OpenDialog {...rest} /> : null;
+}
+
+function OpenDialog({
+  title,
+  lines,
+  confirmLabel,
+  busy,
+  onConfirm,
+  onCancel,
+}: Omit<VisibilityConfirmDialogProps, 'open'>) {
+  const titleId = useId();
+  const bodyId = useId();
+  const cancelRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    cancelRef.current?.focus();
+  }, []);
+
+  return (
+    <ModalDialog
+      labelledBy={titleId}
+      describedBy={bodyId}
+      testId={PAGES_TEST_IDS.visibilityDialog}
+      widthClassName="max-w-md"
+      onClose={() => {
+        if (!busy) onCancel();
+      }}
+    >
+      <div className="grid gap-4 p-5">
+        <h2 id={titleId} className="text-base font-bold text-ink">
+          {title}
+        </h2>
+        <div id={bodyId} className="grid gap-2">
+          {lines.map((line) => (
+            <p key={line} className="text-meta text-ink-muted">
+              {line}
+            </p>
+          ))}
+        </div>
+        <div className="flex justify-end gap-2">
+          <button
+            ref={cancelRef}
+            type="button"
+            data-testid={PAGES_TEST_IDS.visibilityCancel}
+            className="btn-ghost"
+            disabled={busy}
+            onClick={onCancel}
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            data-testid={PAGES_TEST_IDS.visibilityConfirm}
+            className="btn-primary"
+            disabled={busy}
+            aria-busy={busy}
+            onClick={onConfirm}
+          >
+            {confirmLabel}
+          </button>
+        </div>
+      </div>
+    </ModalDialog>
+  );
+}
