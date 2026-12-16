@@ -13,6 +13,9 @@ import { DeckPage } from './pages/DeckPage';
 import { DecksPage } from './pages/DecksPage';
 import { PendingPage } from './pages/PendingPage';
 import { PlaybookEditor } from './playbooks/editor/PlaybookEditor';
+import { PageEditor } from './playbooks/pages/PageEditor';
+import { PagesPage } from './playbooks/pages/PagesPage';
+import { PlaybooksLayout } from './playbooks/PlaybooksLayout';
 import { PlaybookPublicPage } from './playbooks/PlaybookPublicPage';
 import { PlaybooksPage } from './playbooks/PlaybooksPage';
 import { PlayerPage } from './pages/PlayerPage';
@@ -80,7 +83,17 @@ const routes: RouteObject[] = [
       { path: 'templates', element: <TemplatesPage /> },
       { path: 'templates/:id/edit', element: <TemplateEditor /> },
       { path: 'templates/:id/layouts/:name', element: <LayoutReviewPage /> },
-      { path: 'playbooks', element: <PlaybooksPage /> },
+      // The Playbooks and Pages tabs share a layout; the editors sit outside it (C7).
+      {
+        path: 'playbooks',
+        element: <PlaybooksLayout />,
+        children: [
+          { index: true, element: <PlaybooksPage /> },
+          { path: 'pages', element: <PagesPage /> },
+        ],
+      },
+      { path: 'playbooks/pages/new', element: <PageEditor /> },
+      { path: 'playbooks/pages/:id', element: <PageEditor /> },
       { path: 'playbooks/:id', element: <PlaybookEditor /> },
       // A playbook's share link: for a signed-in person (D26), so inside the shell.
       { path: 'pb/:id', element: <PlaybookPublicPage /> },
