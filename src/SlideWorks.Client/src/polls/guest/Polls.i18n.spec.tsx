@@ -176,11 +176,8 @@ for (const lang of LANGS) {
 
 const COUNTS = [0, 1, 2, 21] as const;
 
-for (const lang of ['de', 'ja'] as const) {
-  test(`Polls_WhenTheFootCountsVotes_ShouldUseTheLanguagesPluralForms_${Title(lang)}`, async ({
-    mount,
-    page,
-  }) => {
+test('Polls_WhenTheFootCountsVotes_ShouldUseTheLanguagesPluralForms', async ({ mount, page }) => {
+  for (const lang of ['de', 'ja'] as const) {
     const t = createI18n(lang).t;
     for (const count of COUNTS) {
       const component = await mount(
@@ -194,13 +191,13 @@ for (const lang of ['de', 'ja'] as const) {
         ),
         { hooksConfig: { lang } },
       );
-      await expect(page.getByTestId(T.answered)).toHaveText(
+      await expect(page.getByTestId(T.answered), `${lang} ${count}`).toHaveText(
         t('{count, plural, one {# answer so far} other {# answers so far}}', { count }),
       );
       await component.unmount();
     }
-  });
-}
+  }
+});
 
 test('Polls_WhenTheReaderIsYue_ShouldShowZhHantWords', async ({ mount, page }) => {
   await mount(card({}, one()), { hooksConfig: { lang: 'yue' } });

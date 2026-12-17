@@ -161,7 +161,7 @@ async function mountRoom(
     slide: 3,
     view: kind === 'word-cloud' ? wordsView(['Calm']) : textView('More demos please'),
   });
-  await mount(<AppRoutes />, { hooksConfig: { route: '/j/482913', lang } });
+  await mount(<AppRoutes />, { hooksConfig: { route: `/${lang}/j/482913`, lang } });
   await expect(page.getByTestId(IDS.question)).toHaveText(QUESTION);
   if (kind === 'word-cloud')
     hub.pushWordCloud({
@@ -186,6 +186,10 @@ async function mountRoom(
       ],
     });
   await expect(page.getByTestId(IDS.roomEntry).first()).toBeVisible();
+  if (lang === 'th') {
+    await expect(page.getByText('Turn sideways to read the slide full screen')).toHaveCount(0);
+    await expect(page.getByText(/lines on this slide are in/)).toHaveCount(0);
+  }
 }
 
 async function overflowing(page: Page) {
