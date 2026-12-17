@@ -18,7 +18,7 @@ Mockups and design decisions, with one folder per Feature, and the brand kit and
 | [`sw-884-live-speech/`](sw-884-live-speech/) | SW-884 Live speech V1: a speaker app with on-device subtitles, translated on the server for each guest's phone | Mockups reviewed 28 Nov; decisions D1–D24 settled; not built |
 | [`sw-885-listen/`](sw-885-listen/) | SW-885 Live speech V2: guests listen to the translated talk (a Listen button on mobile web, and an audience mode in the app) | Mockups reviewed 28 Nov, landscape added in round 2, redrawn on the built app 3 Dec (round 3); decisions D1–D32 settled; not built |
 | [`sw-943-translation-engine/`](sw-943-translation-engine/) | SW-943 Translation engine: self-hosted models, chosen per language pair in the admin panel | Mockups reviewed 28 Nov; decisions D1–D13 settled; not built |
-| [`sw-944-multilingual-qa/`](sw-944-multilingual-qa/) | SW-944 Live speech V3: multilingual typed Q&A (guests ask in their own language; the speaker reads every question in theirs) | Mockups reviewed 28 Nov; decisions D1–D8 settled; not built |
+| [`sw-944-multilingual-qa/`](sw-944-multilingual-qa/) | SW-944 Live speech V3: multilingual typed Q&A (guests ask in their own language; the speaker reads every question in theirs), and the guest app itself in the guest's language | Mockups reviewed 28 Nov, round 3 on 17 Dec (the guest app's own text); decisions D1–D15 settled; not built |
 | [`sw-982-slideworks-voice/`](sw-982-slideworks-voice/) | SW-982 The SlideWorks voice: a server-side voice for guests whose phone can't speak their language | Mockups reviewed 28 Nov; decisions D1–D8 settled; not built |
 | [`sw-1261-openrouter-models/`](sw-1261-openrouter-models/) | SW-1261 OpenRouter models next to the self-hosted ones, added from the admin page | Mockups reviewed 3 Dec; decisions D1–D12 settled, Q8–Q12 open; not built |
 | [`sw-1364-foldables/`](sw-1364-foldables/) | SW-1364 SlideWorks on the foldables: iPhone Duo and Galaxy Z Fold8 (guest page, app screens, rotation, build) | Mockups reviewed 4 Dec, layout switch added in round 1; decisions D1–D11 settled; not built |
@@ -578,6 +578,8 @@ Open [`sw-944-multilingual-qa/sw-944-mockups.html`](sw-944-multilingual-qa/sw-94
 
 The live demo works. Noor asks in Thai, Kenji reads in Japanese, and Sam's presenter window shows English. Controls switch each person's language and Sam's language, offer sample questions in each language, make the next question's translations fail, and pause the room, which otherwise keeps asking and upvoting in four languages. A table under the demo shows every row the server stores: the original, each translation with its model and time, failures and withdrawals. Typed text that isn't a sample gets a pretend translation marked "demo". The PNGs are screenshots of each section at 1300 px wide.
 
+Round 3 (17 Dec) translates the app around the questions as well. The phones in the demo and in the state gallery now show their own words (tabs, buttons, the ask sheet, times, "Sent to Sam as") in the reader's language, in English, Thai, Japanese and Traditional Chinese. Section 07 covers the rest of the guest app: today's English app next to the translated one, the real guest screens from CI, an inventory of the guest strings, how the app picks its language and how a string gets into all 16.
+
 | Screen | PNG |
 |---|---|
 | Scope: what V3 ships and what it leaves out | [01-scope](sw-944-multilingual-qa/png/sw-944-01-scope.png) |
@@ -586,7 +588,8 @@ The live demo works. Noor asks in Thai, Kenji reads in Japanese, and Sam's prese
 | Speaker side: the Questions panel with language tiles and a question that couldn't be translated, the phone remote strip, the big screen, the report and MCP | [04-speaker](sw-944-multilingual-qa/png/sw-944-04-speaker.png) |
 | How a question flows from the asker to the speaker and other guests, and what is stored | [05-flow](sw-944-multilingual-qa/png/sw-944-05-flow.png) |
 | The contracts the change needs (proposed) | [06-contracts](sw-944-multilingual-qa/png/sw-944-06-contracts.png) |
-| The questions and the answers given | [07-questions](sw-944-multilingual-qa/png/sw-944-07-questions.png) |
+| The guest app in the guest's language: today's English app next to Thai, Japanese and Traditional Chinese, the real guest screens, the string inventory, how the language is picked and how strings are translated | [07-language](sw-944-multilingual-qa/png/sw-944-07-language.png) |
+| The questions and the answers given, rounds 2 and 3 | [08-questions](sw-944-multilingual-qa/png/sw-944-08-questions.png) |
 
 ### Decisions (2026-11-28)
 
@@ -605,6 +608,26 @@ From the mockup review:
 - **D8. The speaker's language changes mid-session:** the open and waiting questions are translated into the new language in the background, showing their original with Translating… until each is back. Answered and hidden questions translate when their tab is opened. A guest switching language works the same way.
 
 Unchanged: `AskLimiter` rate limits, review first, hide, answered and show on screen, which act on the question rather than on one of its texts. Names are never translated.
+
+### Decisions (2026-12-17): the guest app in the guest's language
+
+Until now only content was translated: slides (SW-883), captions (SW-884) and questions. SW-883 left the app's own text in English, so a Thai guest typed a Thai question into a sheet that said "Ask a question" and "Send anonymously".
+
+- **D9. The guest app's own text:** every guest screen is in the guest's language, in every catalogue language, as part of SW-944. That covers the mini web app in a phone browser (no app installed) and the native app, which shows the same guest page in a WebView plus a few native screens. It replaces SW-883's "app text not translated" from SW-944 on.
+- **D10. Which language:** one choice for everything on the phone. Before the talk (join page, lobby) it is the phone's language if it is one of the 16, else English. In the talk the language chip decides, and the chip now shows on every deck, not only decks with slide translations. Slides the deck doesn't have show in the primary language with SW-883's note. Changing the chip changes everything in place and is kept for the session.
+- **D11. Who translates:** an agent, in the same PR that adds or changes the English. The 15 other files are checked in next to `en.json`, and each key carries a short note (where it shows, how much room). CI fails on a missing key, a broken placeholder, or a translation older than its English. A native speaker can review a language later, and a per-language mark records it.
+- **D12. Library:** i18next and react-i18next with ICU messages, set up once in the shared client package and used by the web client and the native app. It loads JSON at runtime, so the Vite, Playwright CT and Metro builds don't change.
+- **D13. Cantonese:** `yue` guests get the Traditional Chinese (`zh-Hant`) app text. Slides, captions and questions still use `yue` where the engine has it. That makes 15 locale files, not 16.
+- **D14. The speaker side:** not in SW-944, apart from the big screen's few words (the join banner, "Question from the room"), which follow the speaker's language because the screen is already in it. The presenter window, remote, editor and signed-in app screens stay English. SW-1464 is the follow-up.
+- **D15. Checks:** every guest screen is screenshotted in English, German (longest), Thai (no spaces between words) and Japanese. A few critical paths are screenshotted in all 16: join with a code, follow a slide with captions, ask a question and see "Sent to Sam as", vote in a poll. A pseudo-language in local dev, 40% longer and accented, shows hard-coded words and clipping.
+
+What the mockups found and propose for the plan:
+
+- **Size.** A rough scan of main finds about 650 guest strings: about 290 on the guest pages, 120 for questions and reactions, 120 for polls, word cloud and open text, 40 for captions and listen, 90 on the native guest screens, and two phone permission prompts (camera, microphone). That is about 10,000 translations.
+- **Catalogue.** `src/contracts/ui/en.json` plus one file per language, next to `languages.json`. The native join screen's refusal sentences, copied from the web today, become shared keys. A key missing at runtime shows its English, never the key.
+- **Platform formatting.** Language names come from `Intl.DisplayNames` ("Sam reads questions in English" names English in the reader's language), times from `Intl.RelativeTimeFormat`, plurals from ICU. Hermes may need polyfills for some of these.
+- **Fonts and accessibility.** Inter has no Thai or CJK glyphs, so those fall back to the phone's font. `<html lang>` and the native accessibility language follow the app's language. None of the 16 is right to left.
+- **Order.** The catalogue, i18next and the checks come first in the plan. The existing guest strings then move over in parallel slices by area, and SW-944's own Q&A words are written translated from the start.
 
 Proposed in the mockups for the plan to confirm:
 
