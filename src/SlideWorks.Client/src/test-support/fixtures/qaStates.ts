@@ -6,6 +6,7 @@ import qaControlJson from '@contracts/screens/qa-control.json' with { type: 'jso
 import qaRoomJson from '@contracts/screens/qa-room.json' with { type: 'json' };
 import questionAskJson from '@contracts/screens/question-ask.json' with { type: 'json' };
 import questionVotesJson from '@contracts/screens/question-votes.json' with { type: 'json' };
+import questionWithdrawJson from '@contracts/screens/question-withdraw.json' with { type: 'json' };
 import questionsReportJson from '@contracts/screens/questions-report.json' with { type: 'json' };
 import type {
   AskedQuestion,
@@ -34,10 +35,25 @@ import type { Widen } from './widen';
 // listRevision 0).
 export type QaRoomSample = keyof typeof qaRoomJson;
 // guest-questions.json: "view" (the guest's own question 4 is waiting) and "ownHidden" (the same, hidden by the
-// presenter). The file also holds "guestErrors" and the reaction route's bodies under "reaction".
-export type GuestQuestionsSample = 'view' | 'ownHidden';
-// qa-control.json: "live" (review on, question 2 on screen, question 5 hidden, slide 3's questions off) and "notLive".
-export type QaControlSample = 'live' | 'notLive';
+// presenter), then the translation examples: "translated" (questions 1 to 3 read from English), "pending" (question 2
+// and 6 not stored yet), "failed" (question 2 could not be translated), "ownSentAs" (the asker's own question 1 with how
+// it reads for the speaker) and "ownSentAsFailed" (the same, failed). The file also holds "guestErrors" and the
+// reaction route's bodies under "reaction".
+export type GuestQuestionsSample =
+  'view' | 'ownHidden' | 'translated' | 'pending' | 'failed' | 'ownSentAs' | 'ownSentAsFailed';
+// The single question each translation example is about, for guestQuestionExample.
+export type GuestQuestionExample = Exclude<GuestQuestionsSample, 'view' | 'ownHidden'>;
+const EXAMPLE_QUESTION: Record<GuestQuestionExample, number> = {
+  translated: 1,
+  pending: 2,
+  failed: 2,
+  ownSentAs: 1,
+  ownSentAsFailed: 1,
+};
+// qa-control.json: "live" (review on, question 2 on screen, question 5 hidden, slide 3's questions off), "notLive",
+// "fromLanguage" (question 1 translated from Thai, question 2 still pending from Japanese) and "notTranslated"
+// (question 1 in Thai, its translation failed).
+export type QaControlSample = 'live' | 'notLive' | 'fromLanguage' | 'notTranslated';
 
 const ROOMS = qaRoomJson satisfies Record<QaRoomSample, Widen<QaRoom>>;
 const GUEST_QUESTIONS = guestQuestionsJson satisfies Record<
@@ -67,6 +83,7 @@ const VOTES = questionVotesJson satisfies {
   refusals: Widen<QaError>[];
   tooManyVotes: Widen<QaError>;
 };
+const WITHDRAW = questionWithdrawJson satisfies { refusals: Widen<QaError>[] };
 const CONTROLS = qaControlJson satisfies Record<QaControlSample, Widen<QaControlView>> & {
   settingsRequest: Widen<Required<QaSettingsPatch>>;
   slideRequest: Widen<Required<QaSlidePatch>>;
@@ -102,6 +119,14 @@ export function guestQuestion(
   const question = guestQuestions('view').questions.find((q) => q.number === number);
   if (!question) throw new Error(`guest-questions.json has no question ${number}`);
   return { ...question, ...overrides };
+}
+
+// One question of a translation example (the one the example is about), as the guest reads it.
+export function guestQuestionExample(name: GuestQuestionExample): GuestQuestion {
+  const number = EXAMPLE_QUESTION[name];
+  const question = guestQuestions(name).questions.find((q) => q.number === number);
+  if (!question) throw new Error(`guest-questions.json "${name}" has no question ${number}`);
+  return question;
 }
 
 // The guest routes' shared error bodies: no_guest, no_session, too_many_attempts.
@@ -157,6 +182,12 @@ export function votesRefusals(): QaError[] {
 
 export function tooManyVotes(): QaError {
   return copy<QaError>(VOTES.tooManyVotes);
+}
+
+// DELETE /api/join/{code}/questions/{number}: the 404 and 409 bodies, one per code of WITHDRAW_REFUSALS (the 204 has
+// none).
+export function withdrawRefusals(): QaError[] {
+  return copy<QaError[]>(WITHDRAW.refusals);
 }
 
 // POST /api/join/{code}/reactions: the body and the error bodies (the 204 has none).

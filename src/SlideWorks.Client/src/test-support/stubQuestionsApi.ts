@@ -92,7 +92,12 @@ export async function stubQuestionsApi(
   { code = '482913', view, review = false, retryAfter = 60 }: StubQuestionsApiOptions = {},
 ) {
   let current: GuestQuestionsView = structuredClone(
-    view ?? { room: OPEN_ROOM, questions: [], mine: { picks: [], revision: 0 } },
+    view ?? {
+      room: OPEN_ROOM,
+      questions: [],
+      mine: { picks: [], revision: 0 },
+      speakerLanguage: 'en',
+    },
   );
   const queues = {
     get: [] as StubQaReply[],
@@ -128,11 +133,14 @@ export async function stubQuestionsApi(
       number,
       text: collapse(request.text),
       name: name.length > 0 ? name : null,
-      age: 'now',
+      ageMinutes: 0,
       state: review ? 'waiting' : 'open',
       votes: 1,
       onScreen: false,
       yours: true,
+      translation: 'none',
+      original: null,
+      sentAs: null,
     };
     const mine: MyVotes = {
       picks: [...current.mine.picks, number],

@@ -1,3 +1,5 @@
+import { relativeMinutes } from '@slideworks/core/i18n/i18n';
+import { useAppLanguage } from '../../i18n/AppLanguage';
 import {
   questionAnsweredTestId,
   questionHiddenTestId,
@@ -44,7 +46,8 @@ const HELD: Partial<
 // question after sending.
 export function QuestionRow({ question, presenter }: QuestionRowProps) {
   const { mine, toggleVote } = useQuestions();
-  const { number, text, name, age, state, votes, onScreen, yours } = question;
+  const { ui } = useAppLanguage();
+  const { number, text, name, ageMinutes, state, votes, onScreen, yours } = question;
   const held = HELD[state];
   const pressed = mine.picks.includes(number);
   const dim = state === 'answered' || state === 'hidden';
@@ -104,7 +107,7 @@ export function QuestionRow({ question, presenter }: QuestionRowProps) {
           <span className="[overflow-wrap:anywhere]">
             <span
               data-testid={questionMetaTestId(number)}
-            >{`${name ?? 'Anonymous'} · ${age}`}</span>
+            >{`${name ?? 'Anonymous'} · ${relativeMinutes(ageMinutes, ui)}`}</span>
             {state === 'answered' && (
               <span data-testid={questionVotesTestId(number)}>{` · ${votesText(votes)}`}</span>
             )}

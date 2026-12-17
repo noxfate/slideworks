@@ -63,6 +63,8 @@ const question = (number: number, overrides: Partial<QaQuestion> = {}): QaQuesti
   text: `Question number ${number}?`,
   name: null,
   age: '1 min',
+  fromLanguage: null,
+  translation: 'none',
   state: 'open',
   hidden: false,
   onScreen: false,

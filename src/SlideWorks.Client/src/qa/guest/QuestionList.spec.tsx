@@ -141,7 +141,7 @@ test('a waiting question shows only its tag, with no upvote and no count', async
   await expect(page.getByTestId(questionVotesTestId(4))).toHaveCount(0);
   await expect(page.getByTestId(questionTextTestId(4))).toHaveText('Who reviews the slices?');
   await expect(page.getByTestId(questionYouTestId(4))).toHaveText('You');
-  await expect(page.getByTestId(questionMetaTestId(4))).toHaveText('Anonymous · 2 min');
+  await expect(page.getByTestId(questionMetaTestId(4))).toHaveText('Anonymous · 2 min. ago');
   await expect(page.getByTestId(questionWaitingTestId(4))).toHaveText('Waiting for Sam');
   await expect(page.getByTestId(questionHiddenTestId(4))).toHaveCount(0);
   await expect(page.getByTestId(questionOnScreenTestId(4))).toHaveCount(0);
@@ -193,7 +193,7 @@ test('answered questions sit in their own section by votes, with a tick and no u
   await expect(section.getByRole('button')).toHaveCount(0);
   await expect(upvote(page, 3)).toHaveCount(0);
   await expect(page.getByTestId(questionAnsweredTestId(3))).toHaveText('✓');
-  await expect(page.getByTestId(questionMetaTestId(3))).toHaveText('Sam K · 8 min');
+  await expect(page.getByTestId(questionMetaTestId(3))).toHaveText('Sam K · 8 min. ago');
   await expect(page.getByTestId(questionVotesTestId(3))).toHaveText(' · 6 votes');
   await expect(
     page.getByTestId(QA_LIST_TEST_IDS.rows).getByTestId(questionRowTestId(3)),
