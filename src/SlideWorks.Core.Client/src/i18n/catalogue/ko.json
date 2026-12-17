@@ -197,7 +197,7 @@
   "Send anonymously": "익명으로 보내기",
   "Send answer": "답변 보내기",
   "Send answer: {question}": "답변 보내기: {question}",
-  "Send as {name}": "보내기: {name}",
+  "Send as {name}": "{name}(으)로 보내기",
   "Send at most 3 words.": "최대 3단어까지 보낼 수 있어요.",
   "Send it": "보내기",
   "Send it: {question}": "보내기: {question}",
