@@ -112,3 +112,9 @@
     transition: none;
   }
 }
+
+/* Japanese has no spaces, so a heading can break inside a word and leave one syllable alone on the last line;
+   auto-phrase breaks only between phrases. */
+:lang(ja) {
+  word-break: auto-phrase;
+}
