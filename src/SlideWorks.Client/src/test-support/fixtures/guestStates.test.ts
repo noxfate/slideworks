@@ -1,5 +1,6 @@
 import audienceEventsJson from '@contracts/screens/audience-events.json' with { type: 'json' };
 import guestJson from '@contracts/screens/guest.json' with { type: 'json' };
+import { CATALOGUE_LANGUAGES } from '@slideworks/core/i18n';
 import { describe, expect, it } from 'vitest';
 import { LAYOUT_NAMES, SLOT_KEYS } from '../../slides/slots';
 import { REQUIRED_SLOT_KEYS } from './layoutSlots';
@@ -90,8 +91,7 @@ describe('guest.json', () => {
     const translations = guestView('live').translations!;
     expect(keys(translations)).toEqual(['languages', 'primary']);
     expect(translations.primary).toBe('en');
-    expect(translations.languages).toHaveLength(16);
-    expect(translations.languages.map((l) => l.code).slice(0, 3)).toEqual(['en', 'es', 'fr']);
+    expect(translations.languages.map((l) => l.code)).toEqual([...CATALOGUE_LANGUAGES]);
     for (const language of translations.languages)
       expect(keys(language)).toEqual([
         'code',
@@ -132,6 +132,10 @@ describe('guest.json', () => {
   it('translationsOff_WhenCalled_ShouldListAll16WithOnlyThePrimaryAll', () => {
     const off = translationsOff().translations!;
     expect(off.languages).toHaveLength(16);
+    expect(off.languages.find((l) => l.code === off.primary)).toMatchObject({
+      complete: 100,
+      slides: 'all',
+    });
     expect(off.languages.filter((l) => l.slides === 'all').map((l) => l.code)).toEqual([
       off.primary,
     ]);
