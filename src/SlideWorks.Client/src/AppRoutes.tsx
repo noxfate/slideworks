@@ -46,6 +46,9 @@ const routes: RouteObject[] = [
   { path: '/unsubscribe', element: <UnsubscribePage /> },
   { path: '/d/:id/:slug', element: <PlayerPage /> },
   { path: '/d/:id', element: <PlayerPage /> },
+  // The same pages with a language segment in front (C10); PlayerPage and RenderPage treat an unknown segment as not found.
+  { path: '/:lang/d/:id/:slug', element: <PlayerPage /> },
+  { path: '/:lang/d/:id', element: <PlayerPage /> },
   // The guest pages (SW-5 J5): anyone with a join code, no sign-in. /j/{code} is what both hosts serve; the bare /{code}
   // is for the join host. A segment that is not six digits is not a code.
   // Each also takes one language segment in front (/th/j/{code}, C10); AppLanguageLayout reads it.
@@ -63,6 +66,7 @@ const routes: RouteObject[] = [
   // The app's speaker view (SW-884 L7): opened with a render token in the fragment, no sign-in.
   { path: '/render/:id/speaker', element: <SpeakerViewPage /> },
   { path: '/render/:id/:n', element: <RenderPage /> },
+  { path: '/:lang/render/:id/:n', element: <RenderPage /> },
   { path: '/print/:id', element: <PrintPage /> },
   { path: '/card/generic', element: <CardPage /> },
   { path: '/card/:id', element: <CardPage /> },

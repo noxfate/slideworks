@@ -1,6 +1,7 @@
 using Agoda.IoC.Core;
 using Microsoft.AspNetCore.Hosting.Server;
 using Microsoft.AspNetCore.Hosting.Server.Features;
+using System.Globalization;
 using System.Text.Json;
 using Microsoft.Playwright;
 using SlideWorks.Core.Rendering;
@@ -195,8 +196,7 @@ public sealed class PlaywrightRenderEngine(RenderBrowser browser, IRenderTokens 
     {
         var origin = BaseUrl();
         var token = tokens.Issue(deckId, RenderPurpose.Preview);
-        var lang = language == null ? "" : $"&lang={Uri.EscapeDataString(language)}";
-        var url = new Uri(origin, $"render/{Uri.EscapeDataString(deckId)}/{slide}#token={Uri.EscapeDataString(token)}{lang}");
+        var url = new Uri(origin, $"{LanguagePaths.Render("", deckId, slide.ToString(CultureInfo.InvariantCulture), language).TrimStart('/')}#token={Uri.EscapeDataString(token)}");
         await using var context = await chromium.NewContextAsync(new BrowserNewContextOptions
         {
             ViewportSize = new ViewportSize { Width = SLIDE_WIDTH, Height = SLIDE_HEIGHT },

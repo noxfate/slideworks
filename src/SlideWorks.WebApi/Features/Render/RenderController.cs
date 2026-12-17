@@ -10,17 +10,18 @@ namespace SlideWorks.WebApi.Features.Render;
 // The render API (L9), anonymous: a headless browser has no sign-in, only a render token in the X-Render-Token header.
 // The token is never read from a query string or a cookie. A missing, invalid or wrong token is 404 "Deck not found".
 [Route("api/render")]
+[Route("{lang:uiLanguage}/api/render")]
 [AllowAnonymous]
 public class RenderController(RenderViews views, PrintViews prints) : ApiControllerBase
 {
     public const string TOKEN_HEADER = "X-Render-Token";
 
-    // The deck-play shape, for the agent's per-slide render page (a Preview token), in ?language= when given (K9).
+    // The deck-play shape, for the agent's per-slide render page (a Preview token), in the path's language when given (K9, C10).
     [HttpGet("{id}")]
     [ProducesResponseType<DeckPlayView>(StatusCodes.Status200OK)]
     [ProducesResponseType<ErrorResponse>(StatusCodes.Status404NotFound)]
-    public Task<DeckPlayView> Get(string id, [FromHeader(Name = TOKEN_HEADER)] string? token, [FromQuery] string? language)
-        => views.PlayAsync(id, token, language);
+    public Task<DeckPlayView> Get(string id, [FromHeader(Name = TOKEN_HEADER)] string? token, string? lang)
+        => views.PlayAsync(id, token, lang is null ? null : UiLanguageRouteConstraint.CodeOf(lang));
 
     // card.json, for the server's share card page (a Card token).
     [HttpGet("{id}/card")]

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useParams } from 'react-router-dom';
+import { languageFromSegment, languageSegment } from '@slideworks/core/i18n';
 import type { DeckPlayView } from '../api/types';
 import { deepDivesOf } from '../look/deepDivesOf';
 import { fontsSettled } from '../look/fontsSettled';
@@ -11,6 +12,7 @@ import type { SlideDeck } from '../slides/slots';
 
 const TOKEN_HEADER = 'X-Render-Token';
 const TOKEN_MISSING = 'Render token missing';
+const NOT_FOUND = 'Deck not found';
 
 type Load =
   | { state: 'loading' }
@@ -24,8 +26,8 @@ async function errorOf(response: Response): Promise<string> {
 }
 
 // POST /api/render/{id}/session first, so <img> requests carry the sw_render
-// cookie, then GET /api/render/{id}, with ?language= when the fragment names
-// one (K9). Both send the token as X-Render-Token; the session never carries
+// cookie, then GET /{lang}/api/render/{id}, with the language the page's path
+// names (K9, C10). Both send the token as X-Render-Token; the session never carries
 // the language. Neither goes through the signed-in API client, so a 401 never
 // redirects.
 async function loadDeck(id: string, token: string, language: string | null): Promise<Load> {
@@ -33,8 +35,7 @@ async function loadDeck(id: string, token: string, language: string | null): Pro
   const path = `/api/render/${encodeURIComponent(id)}`;
   const session = await fetch(`${path}/session`, { method: 'POST', headers });
   if (!session.ok) return { state: 'failed', error: await errorOf(session) };
-  const query = language ? `?language=${encodeURIComponent(language)}` : '';
-  const response = await fetch(path + query, { headers });
+  const response = await fetch(`${languageSegment(language)}${path}`, { headers });
   if (!response.ok) return { state: 'failed', error: await errorOf(response) };
   return { state: 'loaded', view: (await response.json()) as DeckPlayView };
 }
@@ -74,20 +75,23 @@ function imagesLoaded(root: HTMLElement): Promise<void> {
 // no player UI, for an agent to screenshot (SW-2 L9, D21). Outside the sign-in
 // gate and with no realtime subscription. The render token comes only from the
 // fragment (#token=…), never the query string, and is removed from the address
-// bar at once. The fragment's lang (#token=…&lang=th) asks for the slide in
+// bar at once. The path's language (/th/render/{id}/{n}) asks for the slide in
 // that language (K9). data-ready="true" is set once fonts and images have loaded, or
 // data-checks (the measured findings as JSON) is written with it. A failed load
 // sets data-error with the reason, which is also drawn as text in the root so a
 // screenshot of a failed page shows why.
 export function RenderPage() {
-  const { id = '', n } = useParams();
+  const { id = '', n, lang } = useParams();
   const hash = useLocation().hash;
-  const [{ token, language }] = useState(() => {
-    const fragment = new URLSearchParams(hash.slice(1));
-    return { token: fragment.get('token'), language: fragment.get('lang') || null };
-  });
+  const language = lang === undefined ? null : languageFromSegment(lang);
+  const unknownLanguage = lang !== undefined && language === null;
+  const [token] = useState(() => new URLSearchParams(hash.slice(1)).get('token'));
   const [load, setLoad] = useState<Load>(() =>
-    token ? { state: 'loading' } : { state: 'failed', error: TOKEN_MISSING },
+    unknownLanguage
+      ? { state: 'failed', error: NOT_FOUND }
+      : token
+        ? { state: 'loading' }
+        : { state: 'failed', error: TOKEN_MISSING },
   );
   const [ready, setReady] = useState<
     { ok: true; checks: SlideFinding[] } | { ok: false; error: string } | null
@@ -105,7 +109,7 @@ export function RenderPage() {
   }, []);
 
   useEffect(() => {
-    if (!token) return;
+    if (!token || unknownLanguage) return;
     let live = true;
     loadDeck(id, token, language).then(
       (result) => live && setLoad(result),
@@ -114,7 +118,7 @@ export function RenderPage() {
     return () => {
       live = false;
     };
-  }, [id, token, language]);
+  }, [id, token, language, unknownLanguage]);
 
   const view = load.state === 'loaded' ? load.view : null;
   const slide = view?.slides.find((s) => String(s.number) === n) ?? null;

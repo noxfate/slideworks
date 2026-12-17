@@ -49,6 +49,19 @@ public class PlayerPageFontPreloadTests : ApiTestFixture
     public void DeleteWebRoot() => Directory.Delete(_webRoot, recursive: true);
 
     [Test]
+    public async Task Page_WhenLanguageSegment_ShouldPreloadEachFont()
+    {
+        var deck = await CreateDeckAsync(TEMPLATE, "link");
+
+        var html = await PageAsync(deck, "/th");
+
+        foreach (var file in new[] { HEAD_FILE, BODY_FILE })
+        {
+            html.ShouldContain($"href=\"/api/templates/{TEMPLATE}/assets/{file}\"");
+        }
+    }
+
+    [Test]
     public async Task Page_WhenTheTemplateHasFonts_ShouldPreloadEach()
     {
         var deck = await CreateDeckAsync(TEMPLATE, "link");
@@ -86,10 +99,10 @@ public class PlayerPageFontPreloadTests : ApiTestFixture
         html.ShouldNotContain("<link");
     }
 
-    private async Task<string> PageAsync(string deck)
+    private async Task<string> PageAsync(string deck, string segment = "")
     {
         using var anonymous = ClientFor(TestUser.Anonymous);
-        var response = await anonymous.GetAsync($"/d/{deck}/x");
+        var response = await anonymous.GetAsync($"{segment}/d/{deck}/x");
         var html = await response.Content.ReadAsStringAsync();
         response.StatusCode.ShouldBe(HttpStatusCode.OK, html);
         return html;

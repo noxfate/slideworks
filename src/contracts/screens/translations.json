@@ -12,7 +12,7 @@
       "missing": 0,
       "missingSlides": [],
       "staleSlides": [],
-      "previewUrl": "/d/7Kq2xYp9LmQa/ship-smaller?language=th"
+      "previewUrl": "/th/d/7Kq2xYp9LmQa/ship-smaller"
     },
     {
       "code": "ja",
@@ -24,7 +24,7 @@
       "missing": 1,
       "missingSlides": [5],
       "staleSlides": [],
-      "previewUrl": "/d/7Kq2xYp9LmQa/ship-smaller?language=ja"
+      "previewUrl": "/ja/d/7Kq2xYp9LmQa/ship-smaller"
     },
     {
       "code": "es",
@@ -36,7 +36,7 @@
       "missing": 0,
       "missingSlides": [],
       "staleSlides": [3],
-      "previewUrl": "/d/7Kq2xYp9LmQa/ship-smaller?language=es"
+      "previewUrl": "/es/d/7Kq2xYp9LmQa/ship-smaller"
     }
   ]
 }

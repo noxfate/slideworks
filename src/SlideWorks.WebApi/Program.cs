@@ -152,6 +152,7 @@ app.MapFallback("/hubs/{**path}", () => Results.NotFound());
 // Anonymous, so a guest gets the same 404 as anyone.
 app.MapFallback("{segment}/api/{**path}", () => Results.NotFound()).AllowAnonymous();
 app.MapGet("/d/{id}/{slug?}", (string id, SlideWorks.WebApi.Features.Render.PlayerPageHtml page) => page.ServeAsync(id)).AllowAnonymous();
+app.MapGet("/{lang:uiLanguage}/d/{id}/{slug?}", (string id, SlideWorks.WebApi.Features.Render.PlayerPageHtml page) => page.ServeAsync(id)).AllowAnonymous();
 app.MapFallbackToFile("index.html").AllowAnonymous();
 
 await app.RunAsync();

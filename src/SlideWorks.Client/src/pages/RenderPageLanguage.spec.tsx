@@ -14,29 +14,31 @@ async function stubRender(page: Page) {
   await stubApi(page, {});
   const requests: string[] = [];
   await page.route(
-    (url) => url.pathname.startsWith(renderPath),
+    (url) => url.pathname.startsWith(renderPath) || url.pathname.startsWith(`/th${renderPath}`),
     (route) => {
       const url = new URL(route.request().url());
       requests.push(`${route.request().method()} ${url.pathname}${url.search}`);
-      return route.fulfill({ json: url.pathname === renderPath ? sampleDeck : {} });
+      return route.fulfill({
+        json: url.pathname === renderPath || url.pathname === `/th${renderPath}` ? sampleDeck : {},
+      });
     },
   );
   return requests;
 }
 
-test('render page with lang in the fragment asks for that language', async ({ mount, page }) => {
+test('RenderPage_WhenThaiSegment_ShouldFetchThePrefixedRender', async ({ mount, page }) => {
   const requests = await stubRender(page);
 
   await mount(<AppRoutes />, {
-    hooksConfig: { route: `/render/${sampleDeck.id}/${slide.number}#token=${TOKEN}&lang=th` },
+    hooksConfig: { route: `/th/render/${sampleDeck.id}/${slide.number}#token=${TOKEN}` },
   });
 
   await expect(page.getByTestId('render-slide')).toHaveAttribute('data-ready', 'true');
-  expect(requests).toEqual([`POST ${renderPath}/session`, `GET ${renderPath}?language=th`]);
+  expect(requests).toEqual([`POST ${renderPath}/session`, `GET /th${renderPath}`]);
   expect(await page.evaluate(() => window.location.hash)).toBe('');
 });
 
-test('render page without lang sends no query', async ({ mount, page }) => {
+test('RenderPage_WhenNoSegment_ShouldFetchTheUnprefixedRender', async ({ mount, page }) => {
   const requests = await stubRender(page);
 
   await mount(<AppRoutes />, {

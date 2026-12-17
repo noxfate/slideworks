@@ -65,7 +65,7 @@ public class TranslationsCardTests : ApiTestFixture
     }
 
     [Test]
-    public async Task Get_WhenALanguageIsOffered_ShouldLinkThePlayerInThatLanguage()
+    public async Task Card_WhenLanguageListed_ShouldLinkToPrefixedPlayer()
     {
         var deck = await SeedBulletsAsync(1);
         await new TranslationRowSeed(Factory.Services).SettingsAsync(deck, true, "en", "th");
@@ -73,8 +73,8 @@ public class TranslationsCardTests : ApiTestFixture
         var link = (await GetAsync(deck)).GetProperty("languages")[0].GetProperty("previewUrl").GetString()!;
 
         link.ShouldStartWith("http");
-        link.ShouldContain($"/d/{deck}/");
-        link.ShouldEndWith("?language=th");
+        link.ShouldContain($"/th/d/{deck}/");
+        link.ShouldNotContain("?");
     }
 
     [Test]

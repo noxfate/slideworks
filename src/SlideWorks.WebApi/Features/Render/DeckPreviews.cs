@@ -48,8 +48,8 @@ public class DeckPreviews(
         var named = asked is null ? null : LanguageCatalogue.Find(asked)?.EnglishName ?? asked;
         var token = tokens.Issue(deck.Id, RenderPurpose.Preview);
         var id = Uri.EscapeDataString(deck.Id);
-        var renderUrl = $"{urls.Base}/render/{id}/{{slide}}#token={token}{(asked is null ? "" : $"&lang={Uri.EscapeDataString(asked)}")}";
-        var playerUrl = urls.Deck(deck.Id, deck.Slug) + (asked is null ? "" : $"?language={Uri.EscapeDataString(asked)}");
+        var renderUrl = $"{LanguagePaths.Render(urls.Base, deck.Id, "{slide}", asked)}#token={token}";
+        var playerUrl = LanguagePaths.Player(urls.Base, deck.Id, deck.Slug, asked);
         // While translations are on, every finding names the language it was found in, the primary included.
         var stamp = settings.Enabled ? settings.Primary : null;
         var lifetime = RenderTokens.LifetimeOf(RenderPurpose.Preview);

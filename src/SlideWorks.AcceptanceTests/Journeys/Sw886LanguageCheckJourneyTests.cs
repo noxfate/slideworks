@@ -63,7 +63,7 @@ public class Sw886LanguageCheckJourneyTests : AcceptanceTest
         findings.ShouldNotContain(f => f.GetProperty("slide").GetInt32() != 3 && f.GetProperty("language").GetString() == "en" && f.GetProperty("severity").GetString() == "error");
     }
 
-    // preview_deck in Thai: the render URL carries the language in its fragment, and the page it opens draws the Thai lines.
+    // preview_deck in Thai: the render URL carries the language in its path, and the page it opens draws the Thai lines.
     [Test]
     public async Task PreviewDeck_WhenThaiIsAsked_ShouldDrawTheSlideInThai()
     {
@@ -78,7 +78,8 @@ public class Sw886LanguageCheckJourneyTests : AcceptanceTest
         var preview = await AgentSeed.CallAsync(agent, "preview_deck", new() { ["deck"] = deckId, ["slides"] = new[] { 1 }, ["language"] = "th" });
 
         var renderUrl = preview.GetProperty("render_url").GetString().ShouldNotBeNull();
-        renderUrl.ShouldEndWith("&lang=th");
+        renderUrl.ShouldContain("/th/render/");
+        renderUrl.ShouldNotContain("lang=");
         await Page.GotoAsync(renderUrl.Replace("{slide}", "1"));
         var slide = Page.GetByTestId("render-slide");
         await Expect(slide).ToContainTextAsync(QUOTE_THAI, new() { UseInnerText = true });
