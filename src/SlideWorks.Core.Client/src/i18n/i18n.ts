@@ -3,7 +3,7 @@ import type { MessageFormatElement } from '@formatjs/icu-messageformat-parser';
 import { createInstance } from 'i18next';
 import type { i18n, TFunction } from 'i18next';
 import ICU from 'i18next-icu';
-import languagesJson from '../../../contracts/languages.json';
+import languagesJson from '../../../contracts/languages.json' with { type: 'json' };
 import { theCatalogue } from './catalogue/index';
 import type { Catalogue } from './catalogue/index';
 
