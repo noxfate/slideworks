@@ -188,4 +188,51 @@ describe('layRows revisions', () => {
     const [word] = settled.rows[0].words;
     expect(word).toMatchObject({ text: 'bonjour', lang: 'fr', translated: false, final: true });
   });
+
+  it('layRows_WhenAResizeAndARevisionComeInOneCall_ShouldOverflowAgainstTheWidthTheRowsWereLaidOutAt', () => {
+    const first = partial(EMPTY_ROWS, 1, 'aaaaaaaaa bbbbbbbb cc dd', 0);
+    const next = layRows(
+      first,
+      feed([], line(1, 'aaaaaaaaa bbbbbbbb ccc dd', 'partial')),
+      10,
+      measure,
+      50,
+    );
+    // 'ccc dd' fits at the 200 px the rows were laid out at: no move, even though the box is now 50 px
+    expect(texts(next)).toEqual(['aaaaaaaaa bbbbbbbb', 'ccc dd']);
+    const long = layRows(
+      first,
+      feed([], line(1, 'aaaaaaaaa bbbbbbbb cc dddddddddddddddddd', 'partial')),
+      10,
+      measure,
+      100,
+    );
+    // the moved word starts a row, which breaks at the new width
+    expect(texts(long)).toEqual(['cc', 'dddddddddddddddddd']);
+    expect(long.width).toBe(100);
+  });
+
+  it('layRows_WhenAFinalHasTheSameTextInAnotherLanguage_ShouldRetagTheWords', () => {
+    const first = partial(EMPTY_ROWS, 1, 'hello there', 0);
+    const settled = lay(
+      first,
+      feed([line(1, 'hello there', 'final', { lang: 'fr', translated: false })]),
+      10,
+    );
+    expect(settled.rows[0].words.map((w) => w.lang)).toEqual(['fr', 'fr']);
+    expect(settled.rows[0].words.every((w) => !w.translated && w.final)).toBe(true);
+  });
+
+  it('layRows_WhenAnOlderFinalChangesAndGrowsBesideANewerSeq_ShouldChangeThenInsertInOrder', () => {
+    const both = lay(EMPTY_ROWS, feed([line(1, 'one two', 'final'), line(2, 'three', 'final')]), 0);
+    const next = lay(both, feed([line(1, 'ONE two extra', 'final', { revision: 1 })]), 10);
+    expect(texts(next)).toEqual(['ONE two extra three']);
+    // when the growth overflows, the reflow still keeps the order
+    const wide = lay(
+      lay(EMPTY_ROWS, feed([line(1, 'one two', 'final'), line(2, 'three four', 'final')]), 0),
+      feed([line(1, 'ONE two extraextraextra', 'final', { revision: 1 })]),
+      10,
+    );
+    expect(texts(wide)).toEqual(['extraextraextra', 'three four']);
+  });
 });
