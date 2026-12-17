@@ -57,10 +57,10 @@ export function useCaptionRows(
   }
   const windowRef = useCallback((next: HTMLElement | null) => setElement(next), []);
 
-  // The computed font is read when the window is set and again when its class or style changes (a size switch).
+  // The computed font is read by the resize observer when the window is set, and again here when its class or style
+  // changes (a size switch).
   useEffect(() => {
     if (!element) return;
-    setFont(fontOf(element));
     const observer = new MutationObserver(() => setFont(fontOf(element)));
     observer.observe(element, { attributes: true, attributeFilter: ['class', 'style'] });
     return () => observer.disconnect();
@@ -92,7 +92,8 @@ export function useCaptionRows(
     return () => observer.disconnect();
   }, [element]);
 
-  const ready = live && font !== '' && loadedFont === font && width > 0 && element !== null && context !== null;
+  const ready =
+    live && font !== '' && loadedFont === font && width > 0 && element !== null && context !== null;
   const { lines, partial } = input;
 
   useEffect(() => {
@@ -103,7 +104,9 @@ export function useCaptionRows(
     queueMicrotask(() => {
       if (active)
         setState((current) =>
-          layRows(current, { lines, partial }, performance.now(), measure, width, undefined, { tag }),
+          layRows(current, { lines, partial }, performance.now(), measure, width, undefined, {
+            tag,
+          }),
         );
     });
     return () => {
