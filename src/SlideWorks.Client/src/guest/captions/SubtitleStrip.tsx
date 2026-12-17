@@ -69,6 +69,7 @@ export function SubtitleStrip({
   const rowsView = useCaptionRows(
     { lines, partial },
     state?.state === 'live' && !hidden && !listeningStrip,
+    { tag: 'not translated' },
   );
   const resumable = status === 'resumable';
   if (!state || state.state === 'off') return null;
