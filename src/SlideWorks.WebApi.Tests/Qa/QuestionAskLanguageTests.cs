@@ -122,6 +122,20 @@ public class QuestionAskLanguageTests : QaTestFixture
     }
 
     [Test]
+    public async Task Ask_WhenQueued_ShouldPassTheStoredAskedAt()
+    {
+        var seeded = await ArrangeAsync();
+        await using var guest = await JoinAsync(seeded);
+        var before = Queued.AskedAts.Items.Count;
+
+        await guest.AskAsync(seeded.Code, new AskRequest("Does the hold start at the stored time?", null));
+
+        var stored = await QuestionAsync(seeded.RoundId);
+        Queued.AskedAts.Items.Count.ShouldBe(before + 1);
+        Queued.AskedAts.Items[^1].ShouldBe(stored.AskedAt);
+    }
+
+    [Test]
     public async Task Ask_WhenAskedInTheSpeakersLanguage_ShouldAnswerNoSentAs()
     {
         var seeded = await ArrangeAsync();

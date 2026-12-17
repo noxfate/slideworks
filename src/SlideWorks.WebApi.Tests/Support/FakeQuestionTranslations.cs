@@ -12,12 +12,16 @@ public sealed class FakeQuestionTranslations : IQuestionTranslations
 
     public CollectedItems<string> Backfilled { get; } = new();
 
+    // The askedAt each Queued call was given, in the same order.
+    public CollectedItems<DateTimeOffset> AskedAts { get; } = new();
+
     public static void AddTo(IServiceCollection services)
         => services.AddSingleton<FakeQuestionTranslations>().AddSingleton<IQuestionTranslations>(provider => provider.GetRequiredService<FakeQuestionTranslations>());
 
-    public Task QueueAsync(string deckId, Guid roundId, int position, CancellationToken cancellationToken)
+    public Task QueueAsync(string deckId, Guid roundId, int position, DateTimeOffset askedAt, CancellationToken cancellationToken)
     {
         Queued.Add($"{deckId}/{roundId}/{position}");
+        AskedAts.Add(askedAt);
         return Task.CompletedTask;
     }
 

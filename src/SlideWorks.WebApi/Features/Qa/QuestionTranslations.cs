@@ -34,31 +34,14 @@ public sealed class QuestionTranslations(IServiceScopeFactory scopes, TimeProvid
     private readonly ConcurrentDictionary<string, QuestionTranslationQueue> _queues = new(StringComparer.Ordinal);
     private readonly CancellationTokenSource _stop = new();
 
-    public async Task QueueAsync(string deckId, Guid roundId, int position, CancellationToken cancellationToken)
+    public Task QueueAsync(string deckId, Guid roundId, int position, DateTimeOffset askedAt, CancellationToken cancellationToken)
     {
         var item = new QuestionTranslationItem(roundId, position, null);
         // The hold ends at the stored AskedAt plus the window, so delays on the request path don't stretch it (D4).
-        var askedAt = await AskedAtAsync(roundId, position);
-        if (askedAt is { } at)
-        {
-            var left = at + QuestionHold.Window - clock.GetUtcNow();
-            item.Hold = clock.CreateTimer(_ => Task.Run(() => HoldEndedAsync(deckId, item), CancellationToken.None), null, left > TimeSpan.Zero ? left : TimeSpan.Zero, Timeout.InfiniteTimeSpan);
-        }
+        var left = askedAt + QuestionHold.Window - clock.GetUtcNow();
+        item.Hold = clock.CreateTimer(_ => Task.Run(() => HoldEndedAsync(deckId, item), CancellationToken.None), null, left > TimeSpan.Zero ? left : TimeSpan.Zero, Timeout.InfiniteTimeSpan);
         Enqueue(deckId, item);
-    }
-
-    private async Task<DateTimeOffset?> AskedAtAsync(Guid roundId, int position)
-    {
-        try
-        {
-            await using var scope = scopes.CreateAsyncScope();
-            return (await scope.ServiceProvider.GetRequiredService<QaRows>().QuestionAsync(roundId, position + 1))?.AskedAt;
-        }
-        catch (Exception exception) when (!_stop.IsCancellationRequested)
-        {
-            log.LogError(exception, "The ask time of question {Position} of round {RoundId} could not be read; no hold", position + 1, roundId);
-            return null;
-        }
+        return Task.CompletedTask;
     }
 
     public async Task BackfillAsync(string deckId, string language, CancellationToken cancellationToken)

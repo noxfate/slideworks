@@ -223,7 +223,7 @@ public class QuestionAsking(
     {
         try
         {
-            await translations.QueueAsync(deckId, question.RoundId, question.Position, CancellationToken.None);
+            await translations.QueueAsync(deckId, question.RoundId, question.Position, question.AskedAt, CancellationToken.None);
         }
         catch (Exception ex)
         {

@@ -170,7 +170,7 @@ public class QuestionTranslationTests : QaTestFixture
         await QaRowSeed.QuestionAsync(seeded.RoundId, "Slow request path?");
         Clock.Advance(TimeSpan.FromSeconds(3));
 
-        await Factory.Services.GetRequiredService<IQuestionTranslations>().QueueAsync(seeded.DeckId, seeded.RoundId, 0, CancellationToken.None);
+        await Factory.Services.GetRequiredService<IQuestionTranslations>().QueueAsync(seeded.DeckId, seeded.RoundId, 0, Clock.GetUtcNow() - TimeSpan.FromSeconds(3), CancellationToken.None);
         await Translator.WhenCalled("ko", calls + 1);
         Clock.Advance(TimeSpan.FromSeconds(1));
         Published.CallsFor(seeded.DeckId).ShouldBe(0);
@@ -180,6 +180,18 @@ public class QuestionTranslationTests : QaTestFixture
         // The question is in en, so ko is the only target; the hold ended 5 s after AskedAt, 2 s after queueing.
         Published.CallsFor(seeded.DeckId).ShouldBe(1);
         Translator.ReleaseCall("ko", calls);
+    }
+
+    [Test]
+    public async Task Queue_WhenCalled_ShouldReturnAtOnceWithoutTouchingTheDatabase()
+    {
+        var seeded = await ArrangeAsync();
+        // No question row exists for this position: only a read of the database would notice, and QueueAsync is already done.
+        var task = Factory.Services.GetRequiredService<IQuestionTranslations>()
+            .QueueAsync(seeded.DeckId, seeded.RoundId, 41, Clock.GetUtcNow(), CancellationToken.None);
+
+        task.IsCompletedSuccessfully.ShouldBeTrue();
+        await Task.CompletedTask;
     }
 
     [Test]
@@ -195,7 +207,7 @@ public class QuestionTranslationTests : QaTestFixture
         // A question that is already translated for everyone, queued behind the slow one.
         await QaRowSeed.QuestionAsync(seeded.RoundId, "Nothing to translate?");
         await QaRowSeed.TranslationAsync(seeded.RoundId, 1, "ko", "ไม่มีอะไรต้องแปล");
-        await Factory.Services.GetRequiredService<IQuestionTranslations>().QueueAsync(seeded.DeckId, seeded.RoundId, 1, CancellationToken.None);
+        await Factory.Services.GetRequiredService<IQuestionTranslations>().QueueAsync(seeded.DeckId, seeded.RoundId, 1, Clock.GetUtcNow(), CancellationToken.None);
 
         Clock.Advance(QuestionHold.Window);
         await Published.WhenAsync(seeded.DeckId, 3);
