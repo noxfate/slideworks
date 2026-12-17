@@ -133,16 +133,14 @@ test('CaptionsLayer_WhenWordsArrive_ShouldShowTwoLeftAlignedRowsInTheFixedBox', 
   await expect(rowsOf(page).and(page.locator('[data-slot="1"]'))).toHaveCount(1);
 
   const bar = (await page.getByTestId(IDS.screenBar).boundingBox())!;
-  const top = (await page
-    .locator(
-      '[data-testid="' + IDS.screenRow + '"][data-slot="0"] [data-testid="' + IDS.screenLine + '"]',
-    )
+  const top = (await rowsOf(page)
+    .and(page.locator('[data-slot="0"]'))
+    .getByTestId(IDS.screenLine)
     .first()
     .boundingBox())!;
-  const second = (await page
-    .locator(
-      '[data-testid="' + IDS.screenRow + '"][data-slot="1"] [data-testid="' + IDS.screenLine + '"]',
-    )
+  const second = (await rowsOf(page)
+    .and(page.locator('[data-slot="1"]'))
+    .getByTestId(IDS.screenLine)
     .first()
     .boundingBox())!;
   const row = (await rowsOf(page).first().boundingBox())!;
