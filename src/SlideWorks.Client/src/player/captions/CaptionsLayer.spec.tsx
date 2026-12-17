@@ -51,7 +51,7 @@ test('CaptionsLayer_WhenLookCaptionsOn_ShouldShowHeardFinals', async ({ mount, p
   ]);
 });
 
-test('CaptionsLayer_WhenScreenShowsThai_ShouldMarkEachLineWithItsLanguage', async ({
+test('CaptionsLayer_WhenScreenShowsThai_ShouldMarkEachSegmentWithItsLanguage', async ({
   mount,
   page,
 }) => {
@@ -80,7 +80,6 @@ test('CaptionsLayer_WhenALineIsBeingSpoken_ShouldShowItAfterTheFinals', async ({
   await expect(page.getByTestId(IDS.screenPartial)).toHaveAttribute('lang', 'en');
 });
 
-// The room reads top to bottom: the box keeps its size and place, and the text only ever rolls up.
 const sentence = (seq: number) =>
   captionLine('finalTranslated', {
     seq,
@@ -91,44 +90,66 @@ const sentence = (seq: number) =>
 
 const feedOfFinals = (count: number, partial: CaptionFeed['partial'] = null): CaptionFeed => ({
   state: live,
-  // The feed holds the last two finals; the layer keeps the rest of the run itself.
+  // The feed holds the last two finals; the rows keep the rest of the run themselves.
   lines: Array.from({ length: count }, (_, index) => sentence(index + 1)).slice(-2),
   partial,
 });
 
-// A line's top, or -Infinity once it has rolled off the top and been dropped.
-const topOf = async (page: Page, testId: string, text: string) => {
-  const line = page.getByTestId(testId).filter({ hasText: text });
-  return (await line.count()) === 0 ? -Infinity : ((await line.boundingBox())?.y ?? Number.NaN);
-};
+// D16: a final can span two rows, so these read the rows, not one final as one element.
+const rowsOf = (page: Page) => page.getByTestId(IDS.screenRow);
+const rowTexts = (page: Page) =>
+  rowsOf(page).evaluateAll((all) => all.map((row) => row.textContent));
+// The slots and phases of the two rows being shown (the rows that rolled off are not in slots 0 and 1).
+const liveRows = (page: Page) =>
+  rowsOf(page).evaluateAll((all) =>
+    all.filter((row) => ['0', '1'].includes(row.dataset.slot ?? '')).map((row) => row.dataset),
+  );
+const liveSlots = async (page: Page) => (await liveRows(page)).map((row) => row.slot);
+const livePhases = async (page: Page) => (await liveRows(page)).map((row) => row.phase);
+// The clock starts at 1000 ms: the engine and its fade timers run on it.
+async function startClock(page: Page) {
+  await page.clock.install({ time: 0 });
+  await page.clock.pauseAt(1000);
+}
 
-test('CaptionsLayer_WhenLinesKeepComing_ShouldKeepTheBoxStillAndOnlyRollUp', async ({
+test('CaptionsLayer_WhenWordsArrive_ShouldShowTwoLeftAlignedRowsInTheFixedBox', async ({
+  mount,
+  page,
+}) => {
+  await mountPlayer(mount, page, screen(deckWith(true), feedOf(live)));
+  // A short final takes the top row; a long one then fills it and the rest goes under it.
+  await expect(rowsOf(page)).toHaveCount(1);
+  await expect(rowsOf(page)).toHaveAttribute('data-slot', '0');
+  await expect(rowsOf(page)).toContainText('Welcome, everyone. Let us begin.');
+
+  const bar = (await page.getByTestId(IDS.screenBar).boundingBox())!;
+  const text = (await page.getByTestId(IDS.screenLine).first().boundingBox())!;
+  const row = (await rowsOf(page).first().boundingBox())!;
+  // Left-aligned: the text starts at the box's padding. The box is two rows plus its padding, whatever the canvas scale.
+  const scale = row.height / 55;
+  expect(text.x - bar.x).toBeLessThan(40 * scale);
+  expect(bar.height).toBeCloseTo((55 * 2 + 32) * scale, 0);
+});
+
+test('CaptionsLayer_WhenAThirdRowIsNeeded_ShouldRollUpAndKeepTheBoxInPlace', async ({
   mount,
   page,
 }) => {
   const deck = deckWith(true);
   const player = await mountPlayer(mount, page, screen(deck, feedOfFinals(2)));
   const bar = page.getByTestId(IDS.screenBar);
+  await expect(rowsOf(page)).not.toHaveCount(0);
   const boxBefore = await bar.boundingBox();
-  let rolledUp = false;
 
-  for (let count = 3; count <= 8; count += 1) {
-    // Where the newest line is now, and where it is once the next one is in and the roll has ended.
-    const before = await topOf(page, IDS.screenLine, `Sentence ${count - 1} `);
+  for (let count = 3; count <= 6; count += 1) {
     await player.update(screen(deck, feedOfFinals(count)));
-    await expect(page.getByTestId(IDS.screenLine).last()).toContainText(`Sentence ${count} `);
-    await page.waitForTimeout(400);
-    const after = await topOf(page, IDS.screenLine, `Sentence ${count - 1} `);
-
-    expect(after).toBeLessThanOrEqual(before);
-    rolledUp ||= after < before;
+    await expect(page.getByTestId(IDS.screenBar)).toContainText(`Sentence ${count} `);
   }
 
-  expect(rolledUp).toBe(true);
+  // The older rows have rolled up and off; the live rows are slots 0 and 1; the box never moved.
+  await expect.poll(() => liveSlots(page)).toEqual(['0', '1']);
+  await expect(rowsOf(page).filter({ hasText: 'Sentence 3 ' })).toHaveCount(0);
   expect(await bar.boundingBox()).toEqual(boxBefore);
-  // The newest line is inside the box.
-  const newest = await page.getByTestId(IDS.screenLine).last().boundingBox();
-  expect(newest!.y + newest!.height).toBeLessThanOrEqual(boxBefore!.y + boxBefore!.height);
 });
 
 test('CaptionsLayer_WhenAFinalIsShorterThanItsPartial_ShouldNotMoveTheTextDown', async ({
@@ -137,22 +158,120 @@ test('CaptionsLayer_WhenAFinalIsShorterThanItsPartial_ShouldNotMoveTheTextDown',
 }) => {
   const deck = deckWith(true);
   const long = captionLine('partial', {
-    seq: 7,
+    seq: 2,
     lang: 'en',
     from: 'en',
     text: 'A partial that runs on and on over two rows of the box before the final comes in a lot shorter than it was.',
   });
-  const player = await mountPlayer(mount, page, screen(deck, feedOfFinals(6, long)));
-  await page.waitForTimeout(400);
-  const before = await topOf(page, IDS.screenLine, 'Sentence 6 ');
+  const first = captionLine('finalTranslated', {
+    seq: 1,
+    lang: 'en',
+    from: 'en',
+    text: 'Welcome.',
+  });
+  const player = await mountPlayer(
+    mount,
+    page,
+    screen(deck, { state: live, lines: [first], partial: long }),
+  );
+  await expect(page.getByTestId(IDS.screenBar)).toContainText('shorter than it was.');
+  const rowsBefore = await rowsOf(page).count();
+  const bar = await page.getByTestId(IDS.screenBar).boundingBox();
+  const firstRow = await rowsOf(page).first().boundingBox();
 
   await player.update(
-    screen(deck, { ...feedOfFinals(6), lines: [sentence(6), { ...sentence(7), text: 'Short.' }] }),
+    screen(deck, {
+      state: live,
+      lines: [first, { ...sentence(2), text: 'Short.' }],
+      partial: null,
+    }),
   );
   await expect(page.getByTestId(IDS.screenPartial)).toHaveCount(0);
-  await page.waitForTimeout(400);
 
-  expect(await topOf(page, IDS.screenLine, 'Sentence 6 ')).toBeLessThanOrEqual(before);
+  // The row being written is shorter now, and nothing moved down.
+  expect(await rowsOf(page).count()).toBeLessThanOrEqual(rowsBefore);
+  expect(await rowsOf(page).first().boundingBox()).toEqual(firstRow);
+  expect(await page.getByTestId(IDS.screenBar).boundingBox()).toEqual(bar);
+});
+
+test('CaptionsLayer_WhenSilent_ShouldFadeTheTopRowThenTheOtherThenTheBox', async ({
+  mount,
+  page,
+}) => {
+  await startClock(page);
+  const long = captionLine('finalTranslated', {
+    seq: 2,
+    lang: 'en',
+    from: 'en',
+    text: 'Sentence two is long enough to take most of a row of the captions box on the big screen today.',
+  });
+  await mountPlayer(
+    mount,
+    page,
+    screen(deckWith(true), { state: live, lines: [sentence(1), long], partial: null }),
+  );
+  const bar = page.getByTestId(IDS.screenBar);
+  await expect(bar).toHaveAttribute('data-shown', 'true');
+  await expect.poll(() => livePhases(page)).toEqual(['shown', 'shown']);
+
+  await page.clock.runFor(4100);
+  await expect.poll(() => livePhases(page)).toEqual(['fading', 'shown']);
+
+  await page.clock.runFor(2100);
+  await expect.poll(async () => (await livePhases(page)).includes('shown')).toBe(false);
+  await expect(bar).toHaveAttribute('data-shown', 'false');
+  // The box stays mounted in the same place.
+  await expect(bar).toBeAttached();
+});
+
+test('CaptionsLayer_WhenSpeechReturnsAfterAFullFade_ShouldStartOnTheTopRow', async ({
+  mount,
+  page,
+}) => {
+  await startClock(page);
+  const deck = deckWith(true);
+  const player = await mountPlayer(mount, page, screen(deck, feedOf(live)));
+  await expect(rowsOf(page)).toHaveCount(1);
+  await page.clock.runFor(6200);
+  await expect(page.getByTestId(IDS.screenBar)).toHaveAttribute('data-shown', 'false');
+
+  await player.update(
+    screen(deck, {
+      state: live,
+      lines: [
+        captionLine('finalTranslated', { seq: 3, lang: 'en', from: 'en', text: 'Back again.' }),
+      ],
+      partial: null,
+    }),
+  );
+
+  const top = rowsOf(page).filter({ hasText: 'Back again.' });
+  await expect(top).toHaveAttribute('data-slot', '0');
+  await expect(top).toHaveAttribute('data-phase', 'shown');
+  await expect(page.getByTestId(IDS.screenBar)).toHaveAttribute('data-shown', 'true');
+});
+
+test('CaptionsLayer_WhenToggledOffAndOnMidSentence_ShouldStartTheRowsAgainFromTheFinals', async ({
+  mount,
+  page,
+}) => {
+  const deck = deckWith(true);
+  const partial = captionLine('partial', { seq: 3, lang: 'en', from: 'en', text: 'And now the' });
+  const player = await mountPlayer(mount, page, screen(deck, { ...feedOf(live), partial }));
+  await expect(page.getByTestId(IDS.screenPartial)).toHaveText('And now the');
+
+  await player.update(screen(deck, { ...feedOf(live), state: { ...live, state: 'off' }, partial }));
+  await expect(page.getByTestId(IDS.screenBar)).toHaveCount(0);
+
+  await player.update(screen(deck, feedOf(live)));
+  await expect(page.getByTestId(IDS.screenBar)).toBeVisible();
+  // The rows are built again from the finals alone: each once, and no stale partial.
+  await expect(page.getByTestId(IDS.screenPartial)).toHaveCount(0);
+  await expect(page.getByTestId(IDS.screenLine)).toHaveText([
+    'Welcome, everyone.',
+    'Let us begin.',
+  ]);
+  expect(await rowTexts(page)).toEqual(['Welcome, everyone. Let us begin.']);
 });
 
 test('CaptionsLayer_WhenOnlyALineIsBeingSpoken_ShouldShowIt', async ({ mount, page }) => {
@@ -196,6 +315,33 @@ test('screenshot: big screen with captions and the join bar', async ({ mount, pa
   });
 });
 
+test('screenshot: CaptionsLayer_WhenRolledUp_ShouldMatchScreenshot', async ({ mount, page }) => {
+  await startClock(page);
+  const deck = deckWith(true, true);
+  const player = await mountPlayer(mount, page, screen(deck, feedOfFinals(2)));
+  for (let count = 3; count <= 4; count += 1) {
+    await player.update(screen(deck, feedOfFinals(count)));
+    await expect(page.getByTestId(IDS.screenBar)).toContainText(`Sentence ${count} `);
+  }
+  await page.clock.runFor(1000);
+
+  await expect(page.getByTestId('player-canvas')).toHaveScreenshot('captions-rolled-up.png', {
+    maxDiffPixels: 4000,
+  });
+});
+
+test('screenshot: CaptionsLayer_WhenTopRowFaded_ShouldMatchScreenshot', async ({ mount, page }) => {
+  await startClock(page);
+  await mountPlayer(mount, page, screen(deckWith(true, true), feedOfFinals(2)));
+  await expect.poll(() => livePhases(page)).toEqual(['shown', 'shown']);
+  await page.clock.runFor(5000);
+  await expect.poll(() => livePhases(page)).toEqual(['fading', 'shown']);
+
+  await expect(page.getByTestId('player-canvas')).toHaveScreenshot('captions-top-row-faded.png', {
+    maxDiffPixels: 4000,
+  });
+});
+
 test('CaptionsLayer_WhenCaptionDebugLinesCarrySource_ShouldShowSourceBesideEachTranslation', async ({
   mount,
   page,
@@ -232,7 +378,7 @@ test('CaptionsLayer_WhenCaptionDebugLinesCarrySource_ShouldShowSourceBesideEachT
   expect(Math.abs(source!.y - line!.y)).toBeLessThan(2);
 });
 
-test('CaptionsLayer_WhenLinesCarryNoSource_ShouldShowTheRollUpNotTheDebugBox', async ({
+test('CaptionsLayer_WhenLinesCarryNoSource_ShouldShowTheRowsNotTheDebugBox', async ({
   mount,
   page,
 }) => {
