@@ -1,19 +1,23 @@
 import { test, expect } from '@playwright/experimental-ct-react';
 import type { Page } from 'playwright/test';
-import type { CaptionFeed } from '../../captions/captionFeed';
 import { CAPTIONS_TEST_IDS as IDS } from '../../captions/testIds';
 import type { CaptionsState } from '../../captions/types';
 import { captionLine, captionsState } from '../../test-support/fixtures/captions';
-import { CaptionsHarness } from '../../test-support/listen/CaptionsHarness';
-import { FakeListenProvider } from '../../test-support/listen/fakeListen';
-import { LANGS, LANG_TITLE, expectEveryControlFits, type Lang } from '../i18nFit';
+import { guestView } from '../../test-support/fixtures/guestStates';
+import { GuestFollowingHarness } from '../../test-support/listen/GuestFollowingHarness';
+import { GuestLanguageContext } from '../language/GuestLanguageContext';
+import {
+  LANGS,
+  LANG_TITLE,
+  expectEveryControlFits,
+  expectNoTemplateText,
+  type Lang,
+} from '../i18nFit';
 import { expectNoTemplateWords } from '../i18nFitBoxes';
-import { SubtitleStrip } from './SubtitleStrip';
 
 const PORTRAIT = { width: 390, height: 844 };
 const LANDSCAPE = { width: 844, height: 390 };
 const SPEAKER = 'Sam Rivera';
-const LIVE: Partial<CaptionsState> = { state: 'live', pausedBy: null, speakerName: SPEAKER };
 
 // Caption text is content in the reader's language, so each language reads its own line (the translation of one sentence).
 const SHORT: Record<Lang, string> = {
@@ -34,105 +38,141 @@ const MIXED = 'ทีมใช้ pull request ขนาดเล็ก แล�
 const lineOf = (lang: Lang, seq: number, text: string) =>
   captionLine('finalTranslated', { seq, text, lang, from: lang === 'en' ? 'de' : 'en' });
 
-const feedOf = (state: CaptionsState, ...lines: ReturnType<typeof lineOf>[]): CaptionFeed => ({
-  state,
-  lines,
-  partial: null,
-});
-const liveState = () => captionsState('pausedLeftApp', LIVE);
+const stateOf = (lang: Lang, overrides: Partial<CaptionsState>) =>
+  captionsState('pausedLeftApp', {
+    state: 'live',
+    pausedBy: null,
+    speakerName: SPEAKER,
+    listening: [lang === 'en' ? 'de' : 'en'],
+    ...overrides,
+  });
 
-const strip = (feed: CaptionFeed) => (
-  <FakeListenProvider overrides={{ shown: true, status: 'off', language: 'th' }}>
-    <div className="w-[366px] bg-(--sw-night) p-3">
-      <SubtitleStrip feed={feed} hidden={false} onHide={() => undefined} onShow={() => undefined} />
-    </div>
-  </FakeListenProvider>
-);
+// The live page with no Q&A card, so the captions are the controls under test.
+const view = guestView('live', { room: null });
 
-async function everyWordFits(page: Page) {
-  await expectEveryControlFits(page);
-  await expectNoTemplateWords(page);
+type Mount = Parameters<Parameters<typeof test>[2]>[0]['mount'];
+
+type Step = {
+  file: string;
+  word: string;
+  size: { width: number; height: number };
+  state: Partial<CaptionsState>;
+  lines: 'short' | 'long' | 'both' | 'none';
+};
+
+// Every state the captions show, in portrait and landscape. The screenshot tests and the fit/template tests walk this list.
+const STEPS: Step[] = [
+  { file: 'captions-strip', word: 'Strip', size: PORTRAIT, state: {}, lines: 'short' },
+  { file: 'captions-long-line', word: 'LongLine', size: PORTRAIT, state: {}, lines: 'long' },
+  {
+    file: 'captions-status-speaker-paused',
+    word: 'StatusSpeakerPaused',
+    size: PORTRAIT,
+    state: { state: 'paused', pausedBy: 'speaker' },
+    lines: 'none',
+  },
+  {
+    file: 'captions-status-left-app',
+    word: 'StatusLeftApp',
+    size: PORTRAIT,
+    state: { state: 'paused', pausedBy: 'leftApp' },
+    lines: 'none',
+  },
+  {
+    file: 'captions-status-reconnecting',
+    word: 'StatusReconnecting',
+    size: PORTRAIT,
+    state: { state: 'reconnecting' },
+    lines: 'none',
+  },
+  { file: 'captions-landscape', word: 'Landscape', size: LANDSCAPE, state: {}, lines: 'both' },
+];
+
+const linesFor = (lang: Lang, which: Step['lines']) => {
+  const short = lineOf(lang, 1, SHORT[lang]);
+  const long = lineOf(lang, which === 'both' ? 2 : 1, LONG[lang]);
+  if (which === 'short') return [short];
+  if (which === 'long') return [long];
+  if (which === 'both') return [short, long];
+  return [];
+};
+
+// The real guest shell (header, slide, captions strip or landscape layer) with the fake caption source, reading `lang`.
+async function openStep(mount: Mount, page: Page, lang: Lang, step: Step) {
+  await page.setViewportSize(step.size);
+  const component = await mount(
+    <GuestLanguageContext value={lang}>
+      <GuestFollowingHarness
+        view={view}
+        status="live"
+        captionsState={stateOf(lang, step.state)}
+        lines={linesFor(lang, step.lines)}
+      />
+    </GuestLanguageContext>,
+    { hooksConfig: { lang } },
+  );
+  if (step.size === PORTRAIT) await expect(page.getByTestId(IDS.guestStrip)).toBeVisible();
+  if (step.lines !== 'none') await expect(page.getByTestId(IDS.guestLine).first()).toBeVisible();
+  if (step.state.state === 'reconnecting')
+    await expect(page.getByTestId(IDS.guestReconnecting)).toBeVisible();
+  if (step.state.pausedBy === 'speaker')
+    await expect(page.getByTestId(IDS.guestPaused)).toBeVisible();
+  if (step.state.pausedBy === 'leftApp')
+    await expect(page.getByTestId(IDS.guestLeftApp)).toBeVisible();
+  return component;
 }
 
 for (const lang of LANGS) {
   const L = LANG_TITLE[lang];
-  const hooks = { hooksConfig: { lang } };
-  const lines = [lineOf(lang, 1, SHORT[lang]), lineOf(lang, 2, LONG[lang])];
 
   test.describe(lang, () => {
     test(`Captions_WhenReadIn${L}_ShouldFitEveryButtonAndChip`, async ({ mount, page }) => {
-      await page.setViewportSize(PORTRAIT);
-      await mount(strip(feedOf(liveState(), ...lines)), hooks);
-      await expect(page.getByTestId(IDS.guestStrip)).toBeVisible();
-      await expectEveryControlFits(page);
+      for (const step of STEPS) {
+        const component = await openStep(mount, page, lang, step);
+        await expectEveryControlFits(page);
+        await component.unmount();
+      }
     });
 
     test(`Captions_WhenReadIn${L}_ShouldShowNoTemplateText`, async ({ mount, page }) => {
-      await page.setViewportSize(PORTRAIT);
-      await mount(strip(feedOf(liveState(), ...lines)), hooks);
-      await expect(page.getByTestId(IDS.guestStrip)).toBeVisible();
-      await expectNoTemplateWords(page);
+      for (const step of STEPS) {
+        const component = await openStep(mount, page, lang, step);
+        await expectNoTemplateText(page);
+        await expectNoTemplateWords(page);
+        await component.unmount();
+      }
     });
 
-    test(`screenshot: Captions_WhenStripIn${L}_ShouldMatchScreenshot`, async ({ mount, page }) => {
-      await page.setViewportSize(PORTRAIT);
-      await mount(strip(feedOf(liveState(), lineOf(lang, 1, SHORT[lang]))), hooks);
-      await expect(page.getByTestId(IDS.guestLine).first()).toBeVisible();
-      await everyWordFits(page);
-      await expect(page.getByTestId(IDS.guestStrip)).toHaveScreenshot(`captions-strip-${lang}.png`);
-    });
-
-    test(`screenshot: Captions_WhenLongLineIn${L}_ShouldMatchScreenshot`, async ({
-      mount,
-      page,
-    }) => {
-      await page.setViewportSize(PORTRAIT);
-      await mount(strip(feedOf(liveState(), lineOf(lang, 1, LONG[lang]))), hooks);
-      await expect(page.getByTestId(IDS.guestLine).first()).toBeVisible();
-      await everyWordFits(page);
-      await expect(page.getByTestId(IDS.guestStrip)).toHaveScreenshot(
-        `captions-long-line-${lang}.png`,
-      );
-    });
-
-    test(`screenshot: Captions_WhenStatusIn${L}_ShouldMatchScreenshot`, async ({ mount, page }) => {
-      await page.setViewportSize(PORTRAIT);
-      const statuses = [
-        captionsState('pausedLeftApp', { pausedBy: 'speaker', speakerName: SPEAKER }),
-        captionsState('pausedLeftApp', { speakerName: SPEAKER }),
-        captionsState('reconnecting', { speakerName: SPEAKER }),
-      ];
-      await mount(
-        <div className="flex flex-col gap-2">
-          {statuses.map((state) => (
-            <div key={`${state.state}-${state.pausedBy}`}>{strip(feedOf(state))}</div>
-          ))}
-          {strip(feedOf(liveState()))}
-        </div>,
-        hooks,
-      );
-      await expect(page.getByTestId(IDS.guestReconnecting)).toBeVisible();
-      await expect(page.getByTestId(IDS.guestPaused)).toBeVisible();
-      await everyWordFits(page);
-      await expect(page).toHaveScreenshot(`captions-status-${lang}.png`);
-    });
-
-    test(`screenshot: Captions_WhenLandscapeIn${L}_ShouldMatchScreenshot`, async ({
-      mount,
-      page,
-    }) => {
-      await page.setViewportSize(LANDSCAPE);
-      await mount(<CaptionsHarness feed={feedOf(liveState(), ...lines)} />, hooks);
-      await expect(page.getByTestId(IDS.guestStrip)).toBeVisible();
-      await everyWordFits(page);
-      await expect(page).toHaveScreenshot(`captions-landscape-${lang}.png`);
-    });
+    for (const step of STEPS) {
+      test(`screenshot: Captions_When${step.word}In${L}_ShouldMatchScreenshot`, async ({
+        mount,
+        page,
+      }) => {
+        await openStep(mount, page, lang, step);
+        await expectEveryControlFits(page);
+        await expectNoTemplateWords(page);
+        const name = `${step.file}-${lang}.png`;
+        if (step.size === LANDSCAPE) await expect(page).toHaveScreenshot(name);
+        else await expect(page.getByTestId(IDS.guestStrip)).toHaveScreenshot(name);
+      });
+    }
   });
 }
 
 test('Captions_WhenTheLineMixesThaiAndLatin_ShouldWrapInsideTheStrip', async ({ mount, page }) => {
   await page.setViewportSize(PORTRAIT);
-  await mount(strip(feedOf(liveState(), lineOf('th', 1, MIXED))), { hooksConfig: { lang: 'th' } });
+  await mount(
+    <GuestLanguageContext value="th">
+      <GuestFollowingHarness
+        view={view}
+        status="live"
+        captionsState={stateOf('th', {})}
+        lines={[lineOf('th', 1, MIXED)]}
+      />
+    </GuestLanguageContext>,
+    { hooksConfig: { lang: 'th' } },
+  );
+  await expect(page.getByTestId(IDS.guestLine).first()).toBeVisible();
   const box = await page.getByTestId(IDS.guestStrip).boundingBox();
   const row = await page.getByTestId(IDS.guestLine).first().boundingBox();
   expect(row!.x).toBeGreaterThanOrEqual(box!.x);
