@@ -6,6 +6,7 @@ using SlideWorks.Core.Look;
 using SlideWorks.Core.Polls;
 using SlideWorks.Core.Qa;
 using SlideWorks.WebApi.Data;
+using SlideWorks.WebApi.Features.Qa.Data;
 using SlideWorks.WebApi.Tests.Decks;
 using SlideWorks.WebApi.Tests.Mcp;
 using SlideWorks.WebApi.Tests.Sharing;
@@ -249,6 +250,58 @@ public class QaMcpTests : QaTestFixture
         var report = await SlideCalls.OkAsync(agent, "get_questions", new { deck = qa.DeckId });
 
         report.GetProperty("sessions")[0].GetProperty("questions")[0].GetProperty("text").GetString().ShouldBe("Asked before it went off");
+    }
+
+    [Test]
+    public async Task GetQuestions_WhenTranslated_ShouldGiveSpeakerTextOriginalAndLanguage()
+    {
+        var qa = await SeedQaAsync();
+        var question = await QaRowSeed.QuestionAsync(qa.RoundId, "แบ่งการเปลี่ยนแปลงใหญ่อย่างไร", language: "th");
+        await QaRowSeed.TranslationAsync(qa.RoundId, question.Position, "en", "How do you split a big change?");
+        await using var agent = await McpTestClient.ConnectAsAsync(Factory, TestUser.Sam);
+
+        var report = await SlideCalls.OkAsync(agent, "get_questions", new { deck = qa.DeckId });
+
+        JsonShape.AssertMatches(report, "questions-report.json", ScreenShapes.QuestionsReport);
+        var shown = report.GetProperty("sessions")[0].GetProperty("questions").EnumerateArray().ShouldHaveSingleItem();
+        shown.GetProperty("text").GetString().ShouldBe("How do you split a big change?");
+        shown.GetProperty("original").GetString().ShouldBe("แบ่งการเปลี่ยนแปลงใหญ่อย่างไร");
+        shown.GetProperty("language").GetString().ShouldBe("th");
+        shown.GetProperty("withdrawn").GetBoolean().ShouldBeFalse();
+    }
+
+    [Test]
+    public async Task GetQuestions_WhenWithdrawn_ShouldListItAsWithdrawn()
+    {
+        var qa = await SeedQaAsync();
+        await QaRowSeed.QuestionAsync(qa.RoundId, "Kept");
+        await QaRowSeed.QuestionAsync(qa.RoundId, "Taken back");
+        await QaRowSeed.WithdrawAsync(qa.RoundId, 2);
+        await using var agent = await McpTestClient.ConnectAsAsync(Factory, TestUser.Sam);
+
+        var report = await SlideCalls.OkAsync(agent, "get_questions", new { deck = qa.DeckId });
+
+        JsonShape.AssertMatches(report, "questions-report.json", ScreenShapes.QuestionsReport);
+        var session = report.GetProperty("sessions")[0];
+        session.GetProperty("asked").GetInt32().ShouldBe(2);
+        session.GetProperty("questions").EnumerateArray().Select(q => (q.GetProperty("text").GetString(), q.GetProperty("withdrawn").GetBoolean()))
+            .ToList().ShouldBe([("Kept", false), ("Taken back", true)]);
+    }
+
+    [Test]
+    public async Task GetQuestions_WhenNotTranslated_ShouldGiveTheOriginalAsText()
+    {
+        var qa = await SeedQaAsync();
+        var failed = await QaRowSeed.QuestionAsync(qa.RoundId, "ทำไมต้องแบ่งงาน", language: "th");
+        await QaRowSeed.TranslationAsync(qa.RoundId, failed.Position, "en", null, QuestionTranslationOutcome.Failed);
+        await QaRowSeed.QuestionAsync(qa.RoundId, "คำถามที่ยังไม่แปล", language: "th");
+        await using var agent = await McpTestClient.ConnectAsAsync(Factory, TestUser.Sam);
+
+        var report = await SlideCalls.OkAsync(agent, "get_questions", new { deck = qa.DeckId });
+
+        var questions = report.GetProperty("sessions")[0].GetProperty("questions").EnumerateArray().ToList();
+        questions.Select(q => q.GetProperty("text").GetString()).ShouldBe(["ทำไมต้องแบ่งงาน", "คำถามที่ยังไม่แปล"]);
+        questions.Select(q => q.GetProperty("language").GetString()).ShouldBe(["th", "th"]);
     }
 
     [Test]

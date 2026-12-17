@@ -154,6 +154,36 @@ public class PrintQaResultsTests : QaTestFixture
     }
 
     [Test]
+    public async Task ReadAsync_WhenAQuestionWasWithdrawn_ShouldLeaveItOutOfTopAndTotal()
+    {
+        var qa = await SeedQaAsync();
+        await QaRowSeed.QuestionAsync(qa.RoundId, "Kept");
+        await QaRowSeed.QuestionAsync(qa.RoundId, "Taken back");
+        await QaRowSeed.VoteAsync(qa.RoundId, "guest-a", 2);
+        await QaRowSeed.WithdrawAsync(qa.RoundId, 2);
+
+        var result = await ReadAsync(qa.DeckId, qa.SessionId);
+
+        result.ShouldNotBeNull();
+        result.Total.ShouldBe(1);
+        result.Top.Select(q => (q.Number, q.Text)).ToList().ShouldBe([(1, "Kept")]);
+    }
+
+    [Test]
+    public async Task ReadAsync_WhenTranslated_ShouldPrintTheSpeakersText()
+    {
+        var qa = await SeedQaAsync();
+        var question = await QaRowSeed.QuestionAsync(qa.RoundId, "แบ่งอย่างไร", language: "th");
+        await QaRowSeed.TranslationAsync(qa.RoundId, question.Position, "en", "How to split?");
+        await QaRowSeed.QuestionAsync(qa.RoundId, "ยังไม่แปล", language: "th");
+
+        var result = await ReadAsync(qa.DeckId, qa.SessionId);
+
+        result.ShouldNotBeNull();
+        result.Top.Select(q => q.Text).ToList().ShouldBe(["How to split?", "ยังไม่แปล"]);
+    }
+
+    [Test]
     public async Task GetPrint_WhenTheLastTalkHadQuestions_ShouldCarryThem()
     {
         var qa = await SeedQaAsync();

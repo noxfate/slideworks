@@ -14,12 +14,14 @@ namespace SlideWorks.WebApi.Features.Qa.Mcp;
 // answered and hidden and the questions in the order they were asked (by round, then number). It is a report over the stored
 // rows, not the live view: it still lists a past session's questions when the deck's questions are now off, and it needs no
 // round to be open. A question's state is QuestionStatuses.Of (hidden wins). Its votes are the round's tally, read with the
-// round's own option count (a round open or closed; a closed round's tally is rebuilt from its answers). state keeps only the
+// round's own option count (a round open or closed; a closed round's tally is rebuilt from its answers). Text is the question
+// in the speaker's language (today's ISpeakerLanguage for every session) when it has a stored translation, else the original;
+// Original and Language are as asked. Withdrawn questions stay listed, counted as asked and marked Withdrawn. state keeps only the
 // questions in that state; a session's counts always cover all of its questions. The Question.GuestId and every answer row
 // stay in the database: no guest id is read, so none can be returned. Needs edit access (404 "Deck not found" otherwise).
 // Per request.
 [RegisterPerRequest]
-public class QuestionsReports(AppDbContext db, QaAgentAccess access, QaRows rows, IPollTallies tallies)
+public class QuestionsReports(AppDbContext db, QaAgentAccess access, ISpeakerLanguage speakerLanguage, IPollTallies tallies)
 {
     private static readonly Dictionary<string, QuestionStatus> STATES = new(StringComparer.Ordinal)
     {
@@ -33,7 +35,7 @@ public class QuestionsReports(AppDbContext db, QaAgentAccess access, QaRows rows
     {
         await access.RequireEditorAsync(deckId);
         var only = ParseState(state);
-        var language = await rows.PrimaryLanguageAsync(deckId);
+        var speaker = await speakerLanguage.ForDeckAsync(deckId, CancellationToken.None);
 
         var rounds = await db.PollRounds.AsNoTracking()
             .Where(r => r.Kind == PollKind.Qa)
@@ -47,7 +49,7 @@ public class QuestionsReports(AppDbContext db, QaAgentAccess access, QaRows rows
             var all = new List<QuestionsReportQuestion>();
             foreach (var round in rounds.Where(r => r.SessionId == session.Id).OrderBy(r => r.Number))
             {
-                all.AddRange(await QuestionsOfAsync(round.Id, language));
+                all.AddRange(await QuestionsOfAsync(round.Id, speaker));
             }
             sessions.Add(new QuestionsReportSession(
                 session.StartedAt,
@@ -68,15 +70,24 @@ public class QuestionsReports(AppDbContext db, QaAgentAccess access, QaRows rows
         return STATES.TryGetValue(state, out var known) ? known : throw new BadRequestException("state: must be one of 'open', 'waiting', 'answered', 'hidden'");
     }
 
-    private async Task<IEnumerable<QuestionsReportQuestion>> QuestionsOfAsync(Guid roundId, string language)
+    private async Task<IEnumerable<QuestionsReportQuestion>> QuestionsOfAsync(Guid roundId, string speaker)
     {
         var questions = await db.Questions.AsNoTracking().Where(q => q.RoundId == roundId).OrderBy(q => q.Position)
-            .Select(q => new { q.Position, q.Name, q.State, Hidden = q.HiddenAt != null, q.AskedAt })
+            .Select(q => new { q.Position, q.Name, q.State, q.Language, Hidden = q.HiddenAt != null, Withdrawn = q.WithdrawnAt != null, q.AskedAt })
             .ToListAsync();
         var texts = await db.PollOptions.AsNoTracking().Where(o => o.RoundId == roundId).ToDictionaryAsync(o => o.Position, o => o.Text);
         var counts = (await tallies.ReadAsync(roundId.ToString(), texts.Count)).Counts;
-        // TODO: the speaker's-language text, the question's own language and the withdrawn rows.
+        var translated = await db.QuestionTranslations.AsNoTracking()
+            .Where(t => t.RoundId == roundId && t.Language == speaker && t.Outcome == QuestionTranslationOutcome.Translated)
+            .ToDictionaryAsync(t => t.Position, t => t.Text);
         return questions.Select(q => new QuestionsReportQuestion(
-            texts[q.Position], q.Name, QuestionStatuses.Of(q.State, q.Hidden), counts[q.Position], q.AskedAt, texts[q.Position], language, false));
+            q.Language != speaker && translated.GetValueOrDefault(q.Position) is { } text ? text : texts[q.Position],
+            q.Name,
+            QuestionStatuses.Of(q.State, q.Hidden),
+            counts[q.Position],
+            q.AskedAt,
+            texts[q.Position],
+            q.Language,
+            q.Withdrawn));
     }
 }
