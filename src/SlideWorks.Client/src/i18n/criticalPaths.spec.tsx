@@ -17,14 +17,18 @@ import { POLL_CARD_TEST_IDS as POLL, pollOptionTestId } from '../polls/testIds';
 import { PollAnswerFixture } from '../polls/guest/PollAnswerFixture';
 import { PollCard } from '../polls/guest/PollCard';
 import { AskBar } from '../qa/guest/AskBar';
+import { askLanguageNote } from '../qa/guest/askLanguageNote';
 import { AskSheet } from '../qa/guest/AskSheet';
 import { AskSheetFixture } from '../qa/guest/AskSheetFixture';
 import { QuestionList } from '../qa/guest/QuestionList';
 import { QuestionsFixture } from '../qa/guest/QuestionsFixture';
-import { QA_ASK_SHEET_TEST_IDS as SHEET, questionSentAsTestId } from '../qa/testIds';
+import {
+  QA_ASK_SHEET_TEST_IDS as SHEET,
+  QA_LIST_TEST_IDS,
+  questionSentAsTestId,
+} from '../qa/testIds';
 import { captionLine, captionsState } from '../test-support/fixtures/captions';
 import { guestView } from '../test-support/fixtures/guestStates';
-import { LAYOUT_SLOTS } from '../test-support/fixtures/layoutSlots';
 import { pollActivity } from '../test-support/fixtures/pollStates';
 import { guestQuestionExample, guestQuestions } from '../test-support/fixtures/qaStates';
 import { LocationProbe } from '../test-support/LocationProbe';
@@ -61,23 +65,43 @@ const OPEN_POLL = pollActivity('open', {
 });
 const POLL_PICK = 1;
 
-// Words the walks may show that are not ours: every string of the fixtures the walks mount, minus the ones that are
-// plainly a code word (an enum value such as "live"), plus what the test types.
+// Words the walks may show that are not ours: the user's own content, from named fields only (never the whole fixture,
+// whose template, palette, font and language-catalogue strings would hide a word that skipped `t`).
 function userStrings(): Set<string> {
   const found = new Set<string>();
-  const visit = (value: unknown) => {
-    if (typeof value === 'string') {
-      if (value.length >= 3 && !/^[a-z][a-zA-Z]*$/.test(value)) found.add(value);
-    } else if (Array.isArray(value)) value.forEach(visit);
-    else if (value && typeof value === 'object') Object.values(value).forEach(visit);
+  const add = (value: string | null | undefined) => {
+    if (value) found.add(value);
+  };
+  // The slide's own text: every string of its slots except the slot that only says how the items appear.
+  const slide = (value: unknown, key = '') => {
+    if (key === 'reveal') return;
+    if (typeof value === 'string') add(value);
+    else if (Array.isArray(value)) value.forEach((item) => slide(item));
+    else if (value && typeof value === 'object')
+      Object.entries(value).forEach(([name, item]) => slide(item, name));
   };
   const view = guestView('live');
-  // The guest's slide is the deck's own content: the title slide's slots.
-  [view, VIEW, OWN, OPEN_POLL, captionLine('finalTranslated'), LAYOUT_SLOTS.title].forEach(visit);
-  [PRESENTER, SENDER, TYPED, CODE].forEach(visit);
-  // Minutes and language names come from Intl, in the reader's language, not from a table of ours.
-  for (const question of [...VIEW.questions, OWN])
-    found.add(relativeMinutes(question.ageMinutes, 'en'));
+  add(view.deckTitle);
+  add(view.presenterName);
+  slide(view.state.current?.slots);
+  for (const question of [...VIEW.questions, OWN]) {
+    add(question.text);
+    add(question.name);
+    add(question.sentAs?.text);
+    // Minutes and language names come from Intl, in the reader's language, not from a table of ours.
+    add(relativeMinutes(question.ageMinutes, 'en'));
+  }
+  add(OPEN_POLL.question);
+  OPEN_POLL.options.forEach(add);
+  add(captionLine('finalTranslated').text);
+  // The slide is drawn in the deck's own language (ScreenLanguage), so its footer's draft chip is the deck's word, not
+  // the reader's.
+  add(
+    createI18n(uiLanguageOf(view.translations?.primary ?? 'en')).t('Draft', { context: 'stamp' }),
+  );
+  // A language's name comes from Intl, in the reader's language, not from a table of ours.
+  CATALOGUE_LANGUAGES.forEach((code) => add(languageName(code, 'en')));
+  [PRESENTER, SENDER, TYPED, CODE].forEach(add);
   return found;
 }
 const USER = userStrings();
@@ -205,9 +229,17 @@ async function stripOverflow(page: Page): Promise<boolean> {
     .evaluate((el) => el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1);
 }
 
-const sheet = (open: boolean, onAsk?: (text: string, name: string | null) => void) => (
-  <QuestionsFixture room={VIEW.room} questions={VIEW.questions} mine={VIEW.mine} onAsk={onAsk}>
-    <AskSheetFixture open={open}>
+const sheet = (
+  open: boolean,
+  handlers: { onAsk?: (text: string, name: string | null) => void; onShow?: () => void } = {},
+) => (
+  <QuestionsFixture
+    room={VIEW.room}
+    questions={VIEW.questions}
+    mine={VIEW.mine}
+    onAsk={handlers.onAsk}
+  >
+    <AskSheetFixture open={open} onShow={handlers.onShow}>
       <div
         style={{
           width: 360,
@@ -247,21 +279,37 @@ const withOwn = (
   </QuestionsFixture>
 );
 
-// ASK: the sheet names the speaker's language, a question is sent, the list shows how it reads for the speaker.
+// The sheet's line about the speaker's language, whole, as the reader's catalogue words it: the same-language sentence
+// or the other-language one, with the language named by Intl in the reader's language.
+function languageNote(lang: string): string {
+  const ui = uiLanguageOf(lang);
+  const t = words(lang);
+  const values = { presenter: PRESENTER, language: languageName(VIEW.speakerLanguage, ui) };
+  const text =
+    askLanguageNote(lang, VIEW.speakerLanguage) === 'same'
+      ? t('{presenter} reads questions in <b>{language}</b>, the same as you.', values)
+      : t(
+          "{presenter} reads questions in <b>{language}</b>. Write in any language: after you send, you'll see how it reads for {presenter}.",
+          values,
+        );
+  return text.replace(/<\/?b>/g, '');
+}
+
+// ASK: the guest opens the sheet from the Ask button, it names the speaker's language, a question is sent, the list shows
+// how it reads for the speaker.
 async function ask({ mount, page, lang }: Walk): Promise<Mounted> {
   await stubQuestionsApi(page, { view: VIEW });
   const asked: string[] = [];
-  const component = await mount(
-    sheet(true, (text) => void asked.push(text)),
-    { hooksConfig: { lang } },
-  );
+  let shown = 0;
+  const handlers = { onAsk: (text: string) => void asked.push(text), onShow: () => void shown++ };
+  const component = await mount(sheet(false, handlers), { hooksConfig: { lang } });
+  await page.getByTestId(QA_LIST_TEST_IDS.ask).click();
+  await expect.poll(() => shown).toBe(1);
+  await component.update(sheet(true, handlers));
   await expect(page.getByTestId(SHEET.title)).toBeVisible();
   if (real(lang)) {
-    const ui = uiLanguageOf(lang);
     await expect(page.getByTestId(SHEET.title)).toHaveText(words(lang)('Ask a question'));
-    await expect(page.getByTestId(SHEET.languageNote)).toContainText(
-      languageName(VIEW.speakerLanguage, ui),
-    );
+    await expect(page.getByTestId(SHEET.languageNote)).toHaveText(languageNote(lang));
   }
   await page.getByTestId(SHEET.text).fill(TYPED);
   await page.getByTestId(SHEET.send).click();
@@ -270,7 +318,7 @@ async function ask({ mount, page, lang }: Walk): Promise<Mounted> {
   const box = page.getByTestId(questionSentAsTestId(OWN.number));
   await expect(box).toBeVisible();
   if (real(lang))
-    await expect(box).toContainText(
+    await expect(box.locator('small')).toContainText(
       words(lang)('Sent to {presenter} as', { presenter: PRESENTER }),
     );
   await expect(box).toContainText(OWN.sentAs?.text ?? '');
