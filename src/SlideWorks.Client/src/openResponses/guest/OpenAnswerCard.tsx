@@ -1,5 +1,7 @@
 import { useRef, useState, type FormEvent } from 'react';
+import { useT } from '../../i18n/useT';
 import type { AudienceStatus } from '../../guest/useAudience';
+import { openResponseErrorSentence } from '../errors';
 import { OPEN_RESPONSE_TEST_IDS as IDS } from '../testIds';
 import { useOpenResponse } from '../useOpenResponse';
 
@@ -16,6 +18,7 @@ export function OpenAnswerCard({
   slide: number;
   status: AudienceStatus;
 }) {
+  const t = useT();
   const response = useOpenResponse(code, slide, status);
   const [draft, setDraft] = useState('');
   const box = useRef<HTMLTextAreaElement>(null);
@@ -41,7 +44,7 @@ export function OpenAnswerCard({
           <textarea
             ref={box}
             data-testid={IDS.input}
-            aria-label={`${view.question} (your answer)`}
+            aria-label={t('{question} (your answer)', { question: view.question })}
             maxLength={MAX_TEXT_LENGTH}
             value={draft}
             onChange={(change) => setDraft(change.target.value)}
@@ -53,13 +56,13 @@ export function OpenAnswerCard({
             disabled={view.phase !== 'open' || response.sending}
             className="rounded-lg bg-(--sw-accent-glow) px-3 py-2 font-semibold disabled:opacity-50"
           >
-            Send
+            {t('Send')}
           </button>
         </form>
       )}
       {response.error !== null && (
         <p data-testid={IDS.error} role="alert" className="text-[#fca5a5]">
-          {response.error}
+          {openResponseErrorSentence(response.error.code, t)}
         </p>
       )}
       {view && view.mineText !== '' && (
@@ -70,7 +73,7 @@ export function OpenAnswerCard({
       {room && room.answers.length > 0 && (
         <ul
           data-testid={IDS.room}
-          aria-label="The room's answers"
+          aria-label={t("The room's answers")}
           className="flex flex-col gap-1.5"
         >
           {room.answers.map((answer) => (

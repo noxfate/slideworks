@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import type { MyAnswer, PollActivity } from '../types';
+import { useT } from '../../i18n/useT';
 import { POLL_CARD_TEST_IDS } from '../testIds';
 import type { PollAnswerState } from './usePollAnswer';
 import { useCalmAnnouncement } from './useCalmAnnouncement';
@@ -30,8 +31,6 @@ export type PollFootProps = {
   // even while the picks equal the answer sent. Pick one ignores it.
   editing: boolean;
 };
-
-const answersOf = (answered: number) => `${answered} ${answered === 1 ? 'answer' : 'answers'}`;
 
 const samePicks = (a: number[], b: number[]) =>
   a.length === b.length && a.every((pick, i) => pick === b[i]);
@@ -90,6 +89,7 @@ function FootButton({
 }
 
 function Sent() {
+  const t = useT();
   return (
     <p
       data-testid={POLL_CARD_TEST_IDS.sent}
@@ -108,7 +108,7 @@ function Sent() {
       >
         <path d="M5 12.5l4.5 4.5L19 7.5" />
       </svg>
-      Answer sent
+      {t('Answer sent')}
     </p>
   );
 }
@@ -128,28 +128,33 @@ export function PollFoot({
   onClear,
   editing,
 }: PollFootProps) {
+  const t = useT();
   const question = activity.question;
   const many = activity.pick === 'upTo';
   const open = activity.phase === 'open';
   // Pick several after "Change my answer", or with picks that differ from the answer sent: Send is back.
   const choosing = mine === null || (many && (editing || !samePicks(picks, mine.picks)));
   const counting = open && !choosing && answered !== null;
-  const announced = useCalmAnnouncement(counting ? `${answersOf(answered)} so far` : '');
+  const announced = useCalmAnnouncement(
+    counting
+      ? t('{count, plural, one {# answer so far} other {# answers so far}}', { count: answered })
+      : '',
+  );
 
   const failed = state === 'failed' && (
     <div
       role="alert"
       className="grid gap-2 rounded-lg bg-(--sw-bad-soft) px-2.5 py-2 text-[12px] leading-snug text-(--sw-bad-ink)"
     >
-      <p className="font-semibold">Your answer wasn’t sent.</p>
-      <p data-testid={POLL_CARD_TEST_IDS.failed}>{error ?? 'Something went wrong.'}</p>
+      <p className="font-semibold">{t('Your answer wasn’t sent.')}</p>
+      <p data-testid={POLL_CARD_TEST_IDS.failed}>{error ?? t('Something went wrong.')}</p>
       {open && picks.length > 0 && (
         <FootButton
           testId={POLL_CARD_TEST_IDS.send}
-          label={`Send again: ${question}`}
+          label={t('Send again: {question}', { question })}
           onClick={onSend}
         >
-          Send again
+          {t('Send again')}
         </FootButton>
       )}
     </div>
@@ -160,7 +165,9 @@ export function PollFoot({
   else if (activity.phase === 'draft')
     lines = (
       <Note testId={POLL_CARD_TEST_IDS.notOpen}>
-        {`${presenter} hasn’t opened this poll yet. It opens by itself, so keep this page open.`}
+        {t('{presenter} hasn’t opened this poll yet. It opens by itself, so keep this page open.', {
+          presenter,
+        })}
       </Note>
     );
   else if (activity.phase === 'closed')
@@ -168,16 +175,22 @@ export function PollFoot({
       <>
         <div data-testid={POLL_CARD_TEST_IDS.closed}>
           <Hint>
-            <span>Poll closed</span>
-            {answered !== null && <span>{answersOf(answered)}</span>}
+            <span>{t('Poll closed')}</span>
+            {answered !== null && (
+              <span>
+                {t('{count, plural, one {# answer} other {# answers}}', { count: answered })}
+              </span>
+            )}
           </Hint>
         </div>
         {mine === null &&
           (joinedLate ? (
-            <Note testId={POLL_CARD_TEST_IDS.joinedLate}>You joined after this poll closed.</Note>
+            <Note testId={POLL_CARD_TEST_IDS.joinedLate}>
+              {t('You joined after this poll closed.')}
+            </Note>
           ) : (
             <Note testId={POLL_CARD_TEST_IDS.noAnswer}>
-              You didn’t send an answer for this one.
+              {t('You didn’t send an answer for this one.')}
             </Note>
           ))}
         {failed}
@@ -191,7 +204,7 @@ export function PollFoot({
         role="status"
         className="text-[13px] font-semibold text-(--sw-muted)"
       >
-        Sending your answer…
+        {t('Sending your answer…')}
       </p>
     );
   else if (choosing && many)
@@ -199,17 +212,19 @@ export function PollFoot({
       <>
         <div data-testid={POLL_CARD_TEST_IDS.pickCount}>
           <Hint>
-            <span>{`${picks.length} of ${activity.max} picked`}</span>
-            <span>You can change it later</span>
+            <span>
+              {t('{picked} of {max} picked', { picked: picks.length, max: activity.max })}
+            </span>
+            <span>{t('You can change it later')}</span>
           </Hint>
         </div>
         <FootButton
           testId={POLL_CARD_TEST_IDS.send}
-          label={`Send answer: ${question}`}
+          label={t('Send answer: {question}', { question })}
           disabled={picks.length === 0}
           onClick={onSend}
         >
-          Send answer
+          {t('Send answer')}
         </FootButton>
       </>
     );
@@ -219,9 +234,11 @@ export function PollFoot({
         data-testid={POLL_CARD_TEST_IDS.tapHint}
         className="rounded-lg bg-(--sw-paper) px-2.5 py-2 text-center text-[12px] leading-snug text-(--sw-muted)"
       >
-        <b className="text-[13px] font-semibold text-(--sw-ink)">Tap an answer to send it.</b>
+        <b className="text-[13px] font-semibold text-(--sw-ink)">
+          {t('Tap an answer to send it.')}
+        </b>
         <br />
-        You can change it while the poll is open.
+        {t('You can change it while the poll is open.')}
       </p>
     );
   else
@@ -230,28 +247,34 @@ export function PollFoot({
         <Sent />
         {counting && (
           <Hint>
-            <span data-testid={POLL_CARD_TEST_IDS.answered}>{`${answersOf(answered)} so far`}</span>
-            <span>Still open</span>
+            <span data-testid={POLL_CARD_TEST_IDS.answered}>
+              {t('{count, plural, one {# answer so far} other {# answers so far}}', {
+                count: answered,
+              })}
+            </span>
+            <span>{t('Still open')}</span>
           </Hint>
         )}
         {activity.results === 'afterClose' && !activity.roomSeesCounts && (
           <Note testId={POLL_CARD_TEST_IDS.resultsLater}>
-            {`Results show here and on the big screen when ${presenter} closes the poll.`}
+            {t('Results show here and on the big screen when {presenter} closes the poll.', {
+              presenter,
+            })}
           </Note>
         )}
         {many ? (
           <FootButton
             testId={POLL_CARD_TEST_IDS.change}
-            label={`Change my answer: ${question}`}
+            label={t('Change my answer: {question}', { question })}
             ghost
             onClick={onClear}
           >
-            Change my answer
+            {t('Change my answer')}
           </FootButton>
         ) : (
           <div data-testid={POLL_CARD_TEST_IDS.changeHint}>
             <Hint centred>
-              <span>Tap another option to change it</span>
+              <span>{t('Tap another option to change it')}</span>
             </Hint>
           </div>
         )}

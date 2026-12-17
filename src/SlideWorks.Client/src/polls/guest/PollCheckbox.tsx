@@ -1,4 +1,5 @@
 import { useId } from 'react';
+import { useT } from '../../i18n/useT';
 import {
   pollOptionBarTestId,
   pollOptionCorrectTestId,
@@ -47,6 +48,7 @@ export function PollCheckbox({
   onToggle,
 }: PollCheckboxProps) {
   const id = useId();
+  const t = useT();
   const described = [
     you && `${id}-you`,
     correct && `${id}-correct`,
@@ -88,7 +90,7 @@ export function PollCheckbox({
                 data-testid={pollOptionYouTestId(position)}
                 className={`${styles.mark} ${styles.you}`}
               >
-                You
+                {t('You')}
               </em>
             )}
             {correct && (
@@ -97,7 +99,7 @@ export function PollCheckbox({
                 data-testid={pollOptionCorrectTestId(position)}
                 className={`${styles.mark} ${styles.correctMark}`}
               >
-                Correct
+                {t('Correct')}
               </em>
             )}
           </span>

@@ -1,6 +1,8 @@
 import { act, createElement, useEffect } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { I18nextProvider } from 'react-i18next';
+import { createI18n } from '@slideworks/core/i18n';
 import { ApiError } from '../../api/client';
 import { GuestLanguageContext } from '../../guest/language/GuestLanguageContext';
 import type { AudiencePolls, AudienceStatus } from '../../guest/useAudience';
@@ -1046,5 +1048,59 @@ describe('PollAnswerLive watch decisions (D5, D6)', () => {
 
     await act(async () => latest().toggle(3));
     expect(channel.polls.watchPoll).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('PollAnswerLive language', () => {
+  const THAI_NETWORK = 'ลองเชื่อมต่ออีกครั้ง';
+  const thai = createI18n('th', { en: {}, th: { [NETWORK]: THAI_NETWORK } });
+  const english = createI18n('en');
+
+  const renderIn = (i18n: typeof thai, activity: PollActivity) =>
+    act(async () =>
+      root.render(
+        createElement(
+          I18nextProvider,
+          { i18n },
+          createElement(PollAnswerLive, {
+            code: CODE,
+            activity,
+            status: 'live',
+            polls: channel.polls,
+            children: createElement(Probe),
+          }),
+        ),
+      ),
+    );
+
+  it('PollAnswerLive_WhenAppLanguageChangesAfterAFailedSend_ShouldWordTheFailureAgain', async () => {
+    const activity = pickOne();
+    api.putPollAnswer.mockRejectedValue(new TypeError('Failed to fetch'));
+    await renderIn(english, activity);
+    await act(async () => latest().toggle(1));
+    expect(latest()).toMatchObject({ state: 'failed', error: NETWORK });
+
+    await renderIn(thai, activity);
+
+    expect(latest()).toMatchObject({ state: 'failed', error: THAI_NETWORK, picks: [1] });
+  });
+
+  it('PollAnswerLive_WhenLanguageChangesDuringASend_ShouldResolveOnceAndKeepPicks', async () => {
+    const activity = pickOne();
+    const put = deferred<AnswerOutcome>();
+    api.putPollAnswer.mockReturnValue(put.promise);
+    await renderIn(english, activity);
+    await act(async () => latest().toggle(1));
+    expect(latest()).toMatchObject({ state: 'sending', picks: [1] });
+
+    await renderIn(thai, activity);
+    await act(async () => put.resolve(accepted([1], 1)));
+
+    expect(puts()).toEqual([{ round: ROUND, picks: [1], revision: 0 }]);
+    expect(latest()).toMatchObject({
+      state: 'idle',
+      picks: [1],
+      mine: { picks: [1], revision: 1 },
+    });
   });
 });

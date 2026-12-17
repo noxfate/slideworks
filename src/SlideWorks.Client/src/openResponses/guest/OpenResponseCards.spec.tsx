@@ -4,7 +4,6 @@ import type { AudienceCurrent } from '../../guest/audienceEvents';
 import { guestView } from '../../test-support/fixtures/guestStates';
 import { stubApi } from '../../test-support/stubApi';
 import { stubDeckHub } from '../../test-support/stubDeckHub';
-import { OPEN_RESPONSE_ERRORS } from '../errors';
 import { stubOpenResponses } from '../stubOpenResponses';
 import { OPEN_RESPONSE_TEST_IDS as IDS } from '../testIds';
 import type { GuestResponseView, WordCloudEvent } from '../types';
@@ -97,7 +96,9 @@ test('WordCard_WhenTheSubmitIsProfane_ShouldShowTheSentence', async ({ mount, pa
   await first.fill('rude');
   await page.getByTestId(IDS.submit).click();
 
-  await expect(page.getByTestId(IDS.error)).toHaveText(OPEN_RESPONSE_ERRORS.profane);
+  await expect(page.getByTestId(IDS.error)).toHaveText(
+    'That word isn’t allowed here. Try a different one.',
+  );
   await expect(first).toBeFocused();
   expect(stub.sends).toEqual([{ round: 'round_1', revision: 4, words: ['rude'] }]);
   await expect(page.getByTestId(IDS.mine)).toHaveCount(0);
@@ -112,7 +113,9 @@ test('WordCard_WhenTheSubmitIsStale_ShouldReadTheViewAgain', async ({ mount, pag
   await page.getByTestId(IDS.input).first().fill('Calm');
   await page.getByTestId(IDS.submit).click();
 
-  await expect(page.getByTestId(IDS.error)).toHaveText(OPEN_RESPONSE_ERRORS.stale);
+  await expect(page.getByTestId(IDS.error)).toHaveText(
+    'The question moved on. Check it and send again.',
+  );
   await expect.poll(() => stub.gets).toBe(2);
 });
 
@@ -134,7 +137,9 @@ test('OpenAnswerCard_WhenTheSubmitIsProfane_ShouldShowTheSentence', async ({ mou
   await box.fill('rude answer');
   await page.getByTestId(IDS.submit).click();
 
-  await expect(page.getByTestId(IDS.error)).toHaveText(OPEN_RESPONSE_ERRORS.profane);
+  await expect(page.getByTestId(IDS.error)).toHaveText(
+    'That word isn’t allowed here. Try a different one.',
+  );
   await expect(box).toBeFocused();
   expect(stub.sends).toEqual([{ round: 'round_1', revision: 4, text: 'rude answer' }]);
   await expect(page.getByTestId(IDS.mine)).toHaveCount(0);
@@ -330,7 +335,9 @@ test('WordCard_WhenARefusalRereadFailsAfterANewerReadSucceeded_ShouldKeepTheErro
   await page.getByTestId(IDS.input).first().fill('Calm');
   await page.getByTestId(IDS.submit).click();
   await reread.reached;
-  await expect(page.getByTestId(IDS.error)).toHaveText(OPEN_RESPONSE_ERRORS.stale);
+  await expect(page.getByTestId(IDS.error)).toHaveText(
+    'The question moved on. Check it and send again.',
+  );
   await expect(page.getByTestId(IDS.submit)).toBeDisabled();
 
   await card.update(<WordCard code="482913" slide={4} status="live" />);
