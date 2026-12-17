@@ -130,6 +130,12 @@ function shownTexts(node, out = []) {
       shownTexts(node.alternate, out);
       break;
     case 'BinaryExpression':
+      // Only + joins text; === , !== , < and in compare it and show nothing.
+      if (node.operator === '+') {
+        shownTexts(node.left, out);
+        shownTexts(node.right, out);
+      }
+      break;
     case 'LogicalExpression':
       shownTexts(node.left, out);
       shownTexts(node.right, out);

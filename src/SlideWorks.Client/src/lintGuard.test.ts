@@ -190,6 +190,15 @@ describe('i18n lint', { timeout: TIMEOUT_MS }, () => {
     ).toEqual([]);
   });
 
+  it('noBareText_WhenStringOnlyCompared_ShouldAccept', async () => {
+    expect(
+      await ruleIds([
+        "export const A = (state: string) => <p>{state === 'answered' && <b />}</p>;",
+        "export const B = (kind: string) => <p>{kind !== 'poll' ? null : <b />}</p>;",
+      ]),
+    ).toEqual([]);
+  });
+
   it('noBareText_WhenAriaHiddenOrBrand_ShouldAccept', async () => {
     expect(
       await ruleIds([
