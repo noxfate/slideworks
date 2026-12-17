@@ -26,7 +26,7 @@ public class TranslationEngineStartupTests : ApiTestFixture
         var services = scope.ServiceProvider;
 
         services.GetRequiredService<ITranslator>().ShouldNotBeNull();
-        services.GetRequiredService<ILanguageDetector>().ShouldNotBeNull();
+        services.GetRequiredService<ILanguageDetector>().ShouldBeOfType<ScriptLanguageDetector>();
         services.GetRequiredService<IModelCaller>().ShouldNotBeNull();
         services.GetRequiredService<IEngineSettings>().ShouldNotBeNull();
         services.GetRequiredService<ITranslationMetrics>().ShouldNotBeNull();
