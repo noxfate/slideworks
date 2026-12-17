@@ -83,7 +83,14 @@ describe('layRows tag', () => {
     expect(texts(next)).toEqual(['a', 'bbbb']);
   });
 
-  it('layRows_WhenFinalSettlesOnARolledUpRow_ShouldNotMoveIt', () => {
+  it('layRows_WhenAnotherSeqFollowsAnUntranslatedFinalOnTheRow_ShouldCountItsTag', () => {
+    // "a not translated" is 16 characters: "bbbb" fits after "a" alone but not after the tag.
+    const input = feed([line(1, 'a', 'final', { translated: false }), line(2, 'bbbb', 'final')]);
+    expect(texts(lay(EMPTY_ROWS, input, 0, TAG))).toEqual(['a', 'bbbb']);
+    expect(texts(lay(EMPTY_ROWS, input, 0))).toEqual(['a bbbb']);
+  });
+
+  it('layRows_WhenAHigherRevisionAddsTheTagOnARolledUpRow_ShouldKeepItsPlacement', () => {
     const first = lay(EMPTY_ROWS, feed([line(1, 'aaaa bbbb', 'final')], null), 0, TAG);
     const rolled = lay(
       first,
@@ -91,8 +98,21 @@ describe('layRows tag', () => {
       10,
       TAG,
     );
-    expect(rolled.rows.find((row) => row.words[0]?.seq === 1)?.slot).not.toBe(1);
-    const next = lay(rolled, feed([line(1, 'aaaa bbbb', 'final', { revision: 2 })]), 20, TAG);
-    expect(texts(next)).toEqual(texts(rolled));
+    const frozen = rolled.rows.find((row) => row.words[0]?.seq === 1);
+    expect(frozen?.slot).not.toBe(1);
+    const next = lay(
+      rolled,
+      feed([
+        line(1, 'aaaa bbbb', 'final', { revision: 2, translated: false }),
+        line(2, 'cccccccccccccccc'),
+        line(3, 'dddddddddddddddd'),
+      ]),
+      20,
+      TAG,
+    );
+    const after = next.rows.find((row) => row.id === frozen?.id);
+    expect(after?.words.map((word) => word.text)).toEqual(frozen?.words.map((word) => word.text));
+    expect(after?.slot).toBe(frozen?.slot);
+    expect(after?.words.every((word) => word.final && !word.translated)).toBe(true);
   });
 });
