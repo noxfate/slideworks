@@ -25,7 +25,9 @@ function sampleValues(key: string, count: number): Record<string, string | numbe
 
 function translate(key: string, values: Record<string, string | number>): string {
   const { base, context } = lookup(key);
-  return String(createI18n(LANGUAGE).t(base, context === undefined ? values : { ...values, context }));
+  return String(
+    createI18n(LANGUAGE).t(base, context === undefined ? values : { ...values, context }),
+  );
 }
 
 function pluralCategories(elements: readonly MessageFormatElement[]): string[][] {
@@ -33,9 +35,11 @@ function pluralCategories(elements: readonly MessageFormatElement[]): string[][]
   for (const element of elements) {
     if (element.type === TYPE.plural) {
       found.push(Object.keys(element.options));
-      for (const option of Object.values(element.options)) found.push(...pluralCategories(option.value));
+      for (const option of Object.values(element.options))
+        found.push(...pluralCategories(option.value));
     } else if (element.type === TYPE.select) {
-      for (const option of Object.values(element.options)) found.push(...pluralCategories(option.value));
+      for (const option of Object.values(element.options))
+        found.push(...pluralCategories(option.value));
     } else if (element.type === TYPE.tag) found.push(...pluralCategories(element.children));
   }
   return found;
@@ -47,7 +51,8 @@ describe('vi catalogue', () => {
     for (const [key, translation] of entries) {
       const text = translate(key, sampleValues(key, 2));
       expect(text, key).not.toBe('');
-      if (translation !== lookup(key).base && !/[{<#]/.test(translation)) expect(text, key).toBe(translation);
+      if (translation !== lookup(key).base && !/[{<#]/.test(translation))
+        expect(text, key).toBe(translation);
       else if (translation !== lookup(key).base) expect(text, key).not.toBe(lookup(key).base);
     }
   });
