@@ -57,7 +57,7 @@ public class GuestQuestionsLanguageViewTests : QaTestFixture
         await QaRowSeed.TranslationAsync(qa.RoundId, question.Position, "th", THAI);
         await using var guest = await JoinAsync(qa);
 
-        var view = await ReadAsync(guest, qa, "th");
+        var view = await ReadAsync(guest, qa, "th", "translated");
 
         JsonShape.AssertMatches(view, Example("translated"), "guest-questions.json translated", ScreenShapes.GuestQuestions);
         var shown = Question(view, 1);
@@ -109,11 +109,12 @@ public class GuestQuestionsLanguageViewTests : QaTestFixture
         await QaRowSeed.QuestionAsync(qa.RoundId, THAI, language: "th", guestId: asker.GuestId);
 
         var others = await ReadAsync(other, qa, "en");
-        var mine = await ReadAsync(asker, qa, "en");
+        var mine = await ReadAsync(asker, qa, "en", "ownSentAs");
 
         Numbers(others).ShouldBeEmpty();
         Numbers(mine).ShouldBe([1]);
         Question(mine, 1).GetProperty("translation").GetString().ShouldBe("pending");
+        Events.For(qa.DeckId).ShouldBeEmpty();
     }
 
     [Test]
@@ -143,7 +144,7 @@ public class GuestQuestionsLanguageViewTests : QaTestFixture
         var before = await ReadAsync(guest, qa, "en");
 
         await QaRowSeed.TranslationAsync(qa.RoundId, question.Position, "en", ENGLISH);
-        var after = await ReadAsync(guest, qa, "en");
+        var after = await ReadAsync(guest, qa, "en", "translated");
 
         Question(before, 1).GetProperty("translation").GetString().ShouldBe("pending");
         Numbers(after).ShouldBe([1]);
@@ -162,8 +163,8 @@ public class GuestQuestionsLanguageViewTests : QaTestFixture
         await using var japanese = await JoinAsync(qa);
         await using var thai = await JoinAsync(qa);
 
-        var ja = await ReadAsync(japanese, qa, "ja");
-        var th = await ReadAsync(thai, qa, "th");
+        var ja = await ReadAsync(japanese, qa, "ja", "translated");
+        var th = await ReadAsync(thai, qa, "th", "translated");
 
         Question(ja, 1).GetProperty("text").GetString().ShouldBe("大きな変更をどう分けますか？");
         Question(th, 1).GetProperty("text").GetString().ShouldBe(THAI);
@@ -177,7 +178,7 @@ public class GuestQuestionsLanguageViewTests : QaTestFixture
         var question = await QaRowSeed.QuestionAsync(qa.RoundId, THAI, language: "th", guestId: asker.GuestId);
         await QaRowSeed.TranslationAsync(qa.RoundId, question.Position, "en", ENGLISH);
 
-        var view = await ReadAsync(asker, qa, "th");
+        var view = await ReadAsync(asker, qa, "th", "ownSentAs");
 
         JsonShape.AssertMatches(view, Example("ownSentAs"), "guest-questions.json ownSentAs", ScreenShapes.GuestQuestions);
         var sentAs = Question(view, 1).GetProperty("sentAs");
@@ -194,7 +195,7 @@ public class GuestQuestionsLanguageViewTests : QaTestFixture
         var question = await QaRowSeed.QuestionAsync(qa.RoundId, THAI, language: "th", guestId: asker.GuestId);
         await QaRowSeed.TranslationAsync(qa.RoundId, question.Position, "en", null, QuestionTranslationOutcome.Failed);
 
-        var view = await ReadAsync(asker, qa, "th");
+        var view = await ReadAsync(asker, qa, "th", "ownSentAsFailed");
 
         JsonShape.AssertMatches(view, Example("ownSentAsFailed"), "guest-questions.json ownSentAsFailed", ScreenShapes.GuestQuestions);
         var sentAs = Question(view, 1).GetProperty("sentAs");
@@ -209,7 +210,7 @@ public class GuestQuestionsLanguageViewTests : QaTestFixture
         await using var asker = await JoinAsync(qa);
         await QaRowSeed.QuestionAsync(qa.RoundId, THAI, language: "th", guestId: asker.GuestId);
 
-        var view = await ReadAsync(asker, qa, "th");
+        var view = await ReadAsync(asker, qa, "th", "ownSentAs");
 
         var sentAs = Question(view, 1).GetProperty("sentAs");
         sentAs.GetProperty("text").ValueKind.ShouldBe(JsonValueKind.Null);
@@ -253,6 +254,7 @@ public class GuestQuestionsLanguageViewTests : QaTestFixture
 
         var view = await BodyAsync(await guest.GetQuestionsAsync(qa.Code));
 
+        JsonShape.AssertMatches(view, Example("translated"), "guest-questions.json translated", ScreenShapes.GuestQuestions);
         Question(view, 1).GetProperty("text").GetString().ShouldBe(ENGLISH);
         Question(view, 1).GetProperty("translation").GetString().ShouldBe("translated");
     }
@@ -266,7 +268,7 @@ public class GuestQuestionsLanguageViewTests : QaTestFixture
         await QaRowSeed.TranslationAsync(qa.RoundId, question.Position, "zh-Hant", "你如何拆分大型變更？");
         await using var guest = await JoinAsync(qa);
 
-        var view = await ReadAsync(guest, qa, "yue");
+        var view = await ReadAsync(guest, qa, "yue", "translated");
 
         Question(view, 1).GetProperty("text").GetString().ShouldBe("你點樣分拆大改動？");
         Question(view, 1).GetProperty("original").GetProperty("language").GetString().ShouldBe("en");
@@ -315,6 +317,7 @@ public class GuestQuestionsLanguageViewTests : QaTestFixture
         var body = await BodyAsync(response);
 
         response.StatusCode.ShouldBe(HttpStatusCode.Conflict);
+        JsonShape.AssertMatches(body.GetProperty("current"), Example("translated"), "guest-questions.json translated", ScreenShapes.GuestQuestions);
         Question(body.GetProperty("current"), 1).GetProperty("text").GetString().ShouldBe(THAI);
     }
 
@@ -344,10 +347,10 @@ public class GuestQuestionsLanguageViewTests : QaTestFixture
         await using var guest = await JoinAsync(qa);
         Clock.Advance(QuestionHold.Window);
 
-        var th = await ReadAsync(guest, qa, "th");
+        var th = await ReadAsync(guest, qa, "th", "translated");
         var ja = await ReadAsync(guest, qa, "ja");
         await QaRowSeed.TranslationAsync(qa.RoundId, question.Position, "ja", "大きな変更をどう分けますか？");
-        var stored = await ReadAsync(guest, qa, "ja");
+        var stored = await ReadAsync(guest, qa, "ja", "translated");
 
         Question(th, 1).GetProperty("translation").GetString().ShouldBe("translated");
         Question(ja, 1).GetProperty("translation").GetString().ShouldBe("pending");
@@ -371,8 +374,13 @@ public class GuestQuestionsLanguageViewTests : QaTestFixture
         return guest;
     }
 
-    private static async Task<JsonElement> ReadAsync(GuestClient guest, SeededQa qa, string language)
-        => await BodyAsync(await guest.GetQuestionsAsync(qa.Code, language));
+    // The GET in the language, checked against the sample's shape first (the "view" sample unless the test names another).
+    private static async Task<JsonElement> ReadAsync(GuestClient guest, SeededQa qa, string language, string example = "view")
+    {
+        var view = await BodyAsync(await guest.GetQuestionsAsync(qa.Code, language));
+        JsonShape.AssertMatches(view, Example(example), $"guest-questions.json {example}", ScreenShapes.GuestQuestions);
+        return view;
+    }
 
     private static int[] Numbers(JsonElement view) => [.. view.GetProperty("questions").EnumerateArray().Select(q => q.GetProperty("number").GetInt32())];
 

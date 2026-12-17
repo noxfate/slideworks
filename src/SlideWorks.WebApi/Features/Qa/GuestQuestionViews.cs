@@ -51,15 +51,19 @@ public class GuestQuestionViews(AppDbContext db, QaRows rows, IAudienceRoom room
         var tally = await tallies.ReadAsync(roundId.ToString(), texts.Count);
         var now = clock.GetUtcNow();
         var questions = new List<GuestQuestion>();
+        var missingAfterHold = false;
         foreach (var q in stored.Where(q => q.GuestId == guestId || (q.HiddenAt is null && q.State != QuestionState.Waiting)))
         {
             var yours = q.GuestId == guestId;
             var original = texts[q.Position];
             var row = translations.GetValueOrDefault((q.Position, reader));
-            if (q.Language != reader && row is null && !yours && QuestionHold.IsHeld(q.AskedAt, now))
+            var missing = q.Language != reader && row is null;
+            var held = missing && QuestionHold.IsHeld(q.AskedAt, now);
+            if (held && !yours)
             {
                 continue;
             }
+            missingAfterHold |= missing && !held;
             var (text, state, shownOriginal) = ReadingOf(q, original, reader, row);
             questions.Add(new GuestQuestion(
                 q.Position + 1,
@@ -74,7 +78,7 @@ public class GuestQuestionViews(AppDbContext db, QaRows rows, IAudienceRoom room
                 shownOriginal,
                 yours && q.Language != speaker ? SentAsOf(translations.GetValueOrDefault((q.Position, speaker)), speaker) : null));
         }
-        if (questions.Any(q => q.Translation == QuestionTranslationState.Pending))
+        if (missingAfterHold)
         {
             await languageEvents.ReaderLanguageAsync(deckId, reader, CancellationToken.None);
         }
