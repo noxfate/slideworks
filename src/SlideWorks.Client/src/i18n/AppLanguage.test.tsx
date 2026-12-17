@@ -1,21 +1,31 @@
-import { act } from 'react';
+import { act, useLayoutEffect } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
+import { MemoryRouter, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FixedAppLanguage } from '../test-support/FixedAppLanguage';
+import { T } from './T';
 import { AppLanguageLayout, useAppLanguage } from './AppLanguage';
 import { useT } from './useT';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
+const langAtAddress = new Map<string, string>();
 const TARGETS = ['th', 'ja', 'de', 'yue'];
 
 // Shows the language and the address, with one button per language to switch to.
 function Probe() {
   const app = useAppLanguage();
   const location = useLocation();
+  const navigate = useNavigate();
+  // What <html lang> said when each address was committed, to pin that the language is set before the address changes.
+  useLayoutEffect(() => {
+    langAtAddress.set(location.pathname, document.documentElement.lang);
+  }, [location.pathname]);
   return (
     <>
+      <output data-testid="state">{JSON.stringify(location.state)}</output>
+      <button data-nav="back" onClick={() => navigate(-1)} />
+      <button data-nav="forward" onClick={() => navigate(1)} />
       <p data-testid="probe">
         {`${app.language}|${app.ui}|${location.pathname}${location.search}${location.hash}`}
       </p>
@@ -46,14 +56,16 @@ afterEach(() => {
   document.documentElement.lang = '';
 });
 
+type Entry = string | { pathname: string; state: unknown };
+
 function phoneSpeaks(...tags: string[]) {
   vi.stubGlobal('navigator', { ...navigator, languages: tags });
 }
 
-function renderRoutes(route: string) {
+function renderRoutes(route: string, history: Entry[] = []) {
   act(() =>
     root.render(
-      <MemoryRouter initialEntries={[route]}>
+      <MemoryRouter initialEntries={[...history, route]} initialIndex={history.length}>
         <Routes>
           <Route element={<AppLanguageLayout />}>
             <Route path="/join" element={<Probe />} />
@@ -69,6 +81,9 @@ function renderRoutes(route: string) {
   );
 }
 
+const press = (nav: 'back' | 'forward') =>
+  act(() => container.querySelector<HTMLButtonElement>(`button[data-nav="${nav}"]`)?.click());
+const stateShown = () => container.querySelector('[data-testid="state"]')?.textContent;
 const shown = () => container.querySelector('[data-testid="probe"]')?.textContent;
 
 describe('AppLanguage', () => {
@@ -108,6 +123,48 @@ describe('AppLanguage', () => {
     act(() => setLanguage('th'));
 
     expect(shown()).toBe(`th|th|${to}`);
+  });
+
+  it('setLanguage_WhenOnGuestRoute_ShouldReplaceTheHistoryEntryAndKeepItsState', () => {
+    renderRoutes('/482913', ['/join']);
+    act(() => setLanguage('th'));
+    expect(shown()).toBe('th|th|/th/482913');
+
+    press('back');
+    expect(shown()).toContain('|/join');
+
+    press('forward');
+    expect(shown()).toBe('th|th|/th/482913');
+  });
+
+  it('setLanguage_WhenOnGuestRoute_ShouldKeepLocationState', () => {
+    renderRoutes('/482913', [{ pathname: '/join', state: { retry: '482913' } }]);
+    press('back');
+    expect(stateShown()).toBe('{"retry":"482913"}');
+    act(() => setLanguage('ja'));
+    expect(shown()).toBe('ja|ja|/ja/join');
+    expect(stateShown()).toBe('{"retry":"482913"}');
+  });
+
+  it('setLanguage_WhenOnGuestRoute_ShouldSetHtmlLangBeforeTheAddressChanges', () => {
+    renderRoutes('/482913');
+
+    act(() => setLanguage('th'));
+
+    expect(langAtAddress.get('/th/482913')).toBe('th');
+  });
+
+  it('T_WhenNoProvider_ShouldRenderEnglish', () => {
+    act(() =>
+      root.render(
+        <T
+          text="Sent to <b>{presenter}</b> as"
+          values={{ presenter: 'Sam' }}
+          components={{ b: <strong /> }}
+        />,
+      ),
+    );
+    expect(container.innerHTML).toBe('Sent to <strong>Sam</strong> as');
   });
 
   it('setLanguage_WhenOnGuestRoute_ShouldKeepSearchAndHash', () => {

@@ -87,10 +87,21 @@ export function AppLanguageProvider({
   const onGuestRoute =
     params.code !== undefined || withoutLanguage(location.pathname, params.lang) === '/join';
 
+  const claimOuter = useContext(LangClaim);
+  const claimed = useRef(false);
+  const claim = useCallback(() => {
+    claimed.current = true;
+    return () => {
+      claimed.current = false;
+    };
+  }, []);
   const setLanguage = useCallback(
     (code: string) => {
       const pseudo = PSEUDO_LANGUAGE && code === PSEUDO;
-      setStart({ language: pseudo ? 'en' : code, pseudo });
+      const language = pseudo ? 'en' : code;
+      setStart({ language, pseudo });
+      // Before the address changes (C4): whatever the new page reads from <html lang> already says the new language.
+      if (!claimed.current) document.documentElement.lang = language;
       if (!onGuestRoute) return;
       const rest = withoutLanguage(location.pathname, params.lang);
       navigate(
@@ -102,18 +113,10 @@ export function AppLanguageProvider({
         { replace: true, state: location.state },
       );
     },
-    [onGuestRoute, location, params.lang, navigate],
+    [onGuestRoute, location, params.lang, navigate, claimed],
   );
 
   const ui = uiLanguageOf(start.language);
-  const claimOuter = useContext(LangClaim);
-  const claimed = useRef(false);
-  const claim = useCallback(() => {
-    claimed.current = true;
-    return () => {
-      claimed.current = false;
-    };
-  }, []);
   useLayoutEffect(() => claimOuter?.(), [claimOuter]);
   useLayoutEffect(() => {
     if (!claimed.current) document.documentElement.lang = start.language;
