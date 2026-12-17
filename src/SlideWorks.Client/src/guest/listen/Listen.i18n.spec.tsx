@@ -59,15 +59,20 @@ const liveState = (lang: Lang) =>
     listening: [SPEAKS(lang)],
     speakerName: 'Sam Rivera',
   });
+// One line: a second final with the same text would show the sentence twice in the caption bubble.
 const linesOf = (lang: Lang) => [
   captionLine('finalTranslated', { seq: 1, text: SENTENCE[lang], lang, from: SPEAKS(lang) }),
-  captionLine('finalTranslated', { seq: 2, text: SENTENCE[lang], lang, from: SPEAKS(lang) }),
 ];
 
 // The live page with no Q&A card, so only the listening and captions controls are under test; the poll chip state keeps
 // the sample's open room.
-const withoutQa = guestView('live', { room: null });
-const withOpenRoom = guestView('live');
+// The logo is stubbed out: the sample's image URL does not load in a component test and shows a broken-image icon.
+const noLogo = (view: ReturnType<typeof guestView>) => ({
+  ...view,
+  look: { ...view.look, logo: null },
+});
+const withoutQa = noLogo(guestView('live', { room: null }));
+const withOpenRoom = noLogo(guestView('live'));
 
 type Mount = Parameters<Parameters<typeof test>[2]>[0]['mount'];
 

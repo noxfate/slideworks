@@ -48,7 +48,9 @@ const stateOf = (lang: Lang, overrides: Partial<CaptionsState>) =>
   });
 
 // The live page with no Q&A card, so the captions are the controls under test.
-const view = guestView('live', { room: null });
+// The logo is stubbed out: the sample's image URL does not load in a component test and shows a broken-image icon.
+const sample = guestView('live', { room: null });
+const view = { ...sample, look: { ...sample.look, logo: null } };
 
 type Mount = Parameters<Parameters<typeof test>[2]>[0]['mount'];
 
