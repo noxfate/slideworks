@@ -214,8 +214,72 @@ function settleWords(work: Work, line: CaptionLine): void {
   );
 }
 
-// Takes one line's words that are not placed yet and places them. Where a placed word's text would change, a later
-// revisions change is meant to decide it; for now a placed word keeps its first text.
+// The row being written: the newest shown row, unless the silence since the last word has passed the fade time.
+function writableRow(work: Work, now: number, timings: RowTimings): Row | null {
+  const silent = work.lastWordAt !== null && now - work.lastWordAt >= timings.fadeAfterMs;
+  if (silent) return null;
+  return shownRows(work.rows).reduce<Row | null>(
+    (a, b) => (a === null || b.slot > a.slot ? b : a),
+    null,
+  );
+}
+
+// Revises a seq's placed words to the line's new words (D7): only on the row being written. Returns the new count of
+// placed words.
+function reviseSeq(
+  work: Work,
+  line: CaptionLine,
+  count: number,
+  now: number,
+  measure: Measure,
+  width: number,
+  timings: RowTimings,
+): number {
+  const target = writableRow(work, now, timings);
+  if (!target) return count;
+  const words = splitWords(line.text, line.lang);
+  const mine = (row: Row) => row.words.filter((word) => word.seq === line.seq);
+  const onTarget = new Map(mine(target).map((word) => [word.index, word]));
+  let kept = count;
+  // Extra words go only from the row being written, newest first.
+  for (let index = count - 1; index >= words.length && onTarget.has(index); index -= 1)
+    kept = index;
+  const removed = new Set<number>();
+  for (let index = kept; index < count; index += 1) removed.add(index);
+  let firstChanged = -1;
+  const revised = target.words
+    .filter((word) => word.seq !== line.seq || !removed.has(word.index))
+    .map((word) => {
+      if (word.seq !== line.seq || word.index >= words.length) return word;
+      const next = words[word.index];
+      if (next.text === word.text) return word;
+      if (firstChanged < 0) firstChanged = word.index;
+      return { ...word, text: next.text, space: word.index === 0 || next.space };
+    });
+  const changed = firstChanged >= 0 || revised.length !== target.words.length;
+  if (!changed) return kept;
+  work.dirty = true;
+  let words2 = revised;
+  let overflow: RowWord[] = [];
+  const text = (list: RowWord[]) => rowText({ ...target, words: list });
+  if (firstChanged >= 0 && measure(text(revised)) > width) {
+    const at = revised.findIndex((word) => word.seq === line.seq && word.index === firstChanged);
+    if (at > 0) {
+      words2 = revised.slice(0, at);
+      overflow = revised.slice(at);
+    }
+  }
+  if (words2.length === 0) work.rows = work.rows.filter((row) => row !== target);
+  else work.rows = work.rows.map((row) => (row === target ? { ...target, words: words2 } : row));
+  // The moved words go through the new-row rules; a changed word does not move the silence clock.
+  const { lastWordAt, faded } = work;
+  for (const word of overflow) addWord(work, word, now, measure, width, timings);
+  work.lastWordAt = lastWordAt;
+  work.faded = faded;
+  return kept;
+}
+
+// Takes one line's words: places the new ones and revises the placed ones whose text changed.
 function placeSeq(
   work: Work,
   line: CaptionLine,
@@ -228,9 +292,10 @@ function placeSeq(
   // A late catch-up never goes into the middle.
   if (!held && line.seq < work.newest) return;
   const isFinal = line.kind === 'final';
-  if (held?.final) return;
+  // A final already seen is only replaced by a higher revision.
+  if (held?.final && (!isFinal || line.revision <= held.revision)) return;
   const words = splitWords(line.text, line.lang);
-  const count = held?.count ?? 0;
+  const count = held ? reviseSeq(work, line, held.count, now, measure, width, timings) : 0;
   for (let index = count; index < words.length; index += 1) {
     // The first word of a line is spaced from the words before it on the row (the view ignores it on a row's first word).
     const { text } = words[index];
@@ -253,7 +318,6 @@ function placeSeq(
       timings,
     );
   }
-  // TODO: revisions replace this: a placed word whose text changed is revised on the row being written.
   const total = Math.max(count, words.length);
   if (total === 0) return;
   work.placed.set(line.seq, {

@@ -181,8 +181,7 @@ describe('layRows', () => {
     const words = settled.rows[0].words;
     expect(words.map((w) => w.key)).toEqual(['1:0', '1:1', '1:2']);
     expect(words.every((w) => w.final)).toBe(true);
-    // placed words keep their first text until revisions land
-    expect(words[0].text).toBe('helo');
+    expect(words[0].text).toBe('hello');
   });
 
   it('layRows_WhenWidthChanges_ShouldKeepShownRowsAndBreakNewRowsAtTheNewWidth', () => {
