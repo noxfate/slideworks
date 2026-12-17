@@ -35,7 +35,7 @@ export type GuestTabsProps = {
 };
 
 const TAB_CLASS =
-  'inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-[10px] text-[13px] font-semibold transition-colors aria-selected:bg-white aria-selected:text-(--sw-night) focus-visible:outline-2 focus-visible:outline-(--sw-accent-glow) motion-reduce:duration-0';
+  'inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-[10px] text-[13px] font-semibold text-white transition-colors aria-selected:bg-white aria-selected:text-(--sw-night) focus-visible:outline-2 focus-visible:outline-(--sw-accent-glow) motion-reduce:duration-0';
 
 // The open poll in the audience state's activity, as one value per round, or null when no poll is open.
 const openPollOf = (activity: PollActivity | null) =>
