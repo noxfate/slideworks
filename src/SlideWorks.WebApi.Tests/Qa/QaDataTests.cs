@@ -1,5 +1,6 @@
 using SlideWorks.WebApi.Tests.Support.Storage;
 using System.Data.Common;
+using System.Runtime.CompilerServices;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using SlideWorks.Core.Polls;
@@ -62,8 +63,8 @@ public class QaDataTests : QaTestFixture
         var option = await Rows.OptionAsync(seeded.RoundId, "Why?");
 
         var refused = await Should.ThrowAsync<DbException>(() => QaRowSeed.SqlAsync($"""
-            INSERT INTO "Questions" ("RoundId", "Position", "GuestId", "State", "OnScreen", "AskedAt")
-            VALUES ({QaRowSeed.SqlGuid(seeded.RoundId)}, {option.Position}, 'g', 'Bogus', {false}, {Clock.GetUtcNow()})
+            INSERT INTO "Questions" ("RoundId", "Position", "GuestId", "Language", "State", "OnScreen", "AskedAt")
+            VALUES ({QaRowSeed.SqlGuid(seeded.RoundId)}, {option.Position}, 'g', 'en', 'Bogus', {false}, {Clock.GetUtcNow()})
             """));
 
         refused.ShouldBeRefusedBy("CK_Questions_State", DbRefusal.Check("CK_Questions_State"));
@@ -114,6 +115,172 @@ public class QaDataTests : QaTestFixture
         var question = await QaRowSeed.QuestionAsync(seeded.RoundId, "Why?", name: new string('n', 30));
 
         (await RowsAsync(rows => rows.QuestionAsync(seeded.RoundId, question.Position + 1)))!.Name.ShouldBe(new string('n', 30));
+    }
+
+    [Test]
+    public async Task Question_WhenSeededWithALanguage_ShouldStoreIt()
+    {
+        var seeded = await SeedQaAsync();
+
+        var question = await QaRowSeed.QuestionAsync(seeded.RoundId, "Why?", language: "th");
+
+        (await RowsAsync(rows => rows.QuestionAsync(seeded.RoundId, question.Position + 1)))!.Language.ShouldBe("th");
+    }
+
+    [Test]
+    public async Task Question_WhenYue_ShouldStayYue()
+    {
+        var seeded = await SeedQaAsync();
+
+        var question = await QaRowSeed.QuestionAsync(seeded.RoundId, "Why?", language: "yue");
+
+        (await RowsAsync(rows => rows.QuestionAsync(seeded.RoundId, question.Position + 1)))!.Language.ShouldBe("yue");
+    }
+
+    [Test]
+    public async Task Question_WhenWithdrawn_ShouldKeepTheRow()
+    {
+        var seeded = await SeedQaAsync();
+        var question = await QaRowSeed.QuestionAsync(seeded.RoundId, "Why?");
+
+        await QaRowSeed.WithdrawAsync(seeded.RoundId, question.Position + 1);
+
+        await using var scope = Factory.Services.CreateAsyncScope();
+        var kept = await scope.ServiceProvider.GetRequiredService<AppDbContext>().Questions.AsNoTracking()
+            .SingleAsync(q => q.RoundId == seeded.RoundId && q.Position == question.Position);
+        kept.WithdrawnAt.ShouldBe(Clock.GetUtcNow());
+    }
+
+    [Test]
+    public async Task QuestionsAsync_WhenOneIsWithdrawn_ShouldLeaveItOut()
+    {
+        var seeded = await SeedQaAsync();
+        await QaRowSeed.QuestionAsync(seeded.RoundId, "How do you split a big change?");
+        await QaRowSeed.QuestionAsync(seeded.RoundId, "What do you ship first?");
+        await QaRowSeed.QuestionAsync(seeded.RoundId, "Who reviews it?");
+
+        await QaRowSeed.WithdrawAsync(seeded.RoundId, 2);
+
+        (await RowsAsync(rows => rows.QuestionsAsync(seeded.RoundId))).Select(q => q.Position).ShouldBe([0, 2]);
+        (await RowsAsync(rows => rows.QuestionAsync(seeded.RoundId, 2))).ShouldBeNull();
+        (await RowsAsync(rows => rows.QuestionAsync(seeded.RoundId, 3)))!.Position.ShouldBe(2);
+    }
+
+    [Test]
+    public async Task WithdrawnPositionsAsync_WhenOneIsWithdrawn_ShouldListOnlyIt()
+    {
+        var seeded = await SeedQaAsync();
+        await QaRowSeed.QuestionAsync(seeded.RoundId, "How do you split a big change?");
+        await QaRowSeed.QuestionAsync(seeded.RoundId, "What do you ship first?");
+        await QaRowSeed.WithdrawAsync(seeded.RoundId, 2);
+
+        var withdrawn = await RowsAsync(rows => rows.WithdrawnPositionsAsync(seeded.RoundId));
+
+        withdrawn.ShouldBe([1]);
+    }
+
+    [Test]
+    public async Task TranslationsAsync_WhenTwoLanguagesStored_ShouldReturnBoth()
+    {
+        var seeded = await SeedQaAsync();
+        var question = await QaRowSeed.QuestionAsync(seeded.RoundId, "Why?", language: "th");
+        await QaRowSeed.TranslationAsync(seeded.RoundId, question.Position, "ja", "なぜ？", modelId: "model-a", ms: 420);
+        await QaRowSeed.TranslationAsync(seeded.RoundId, question.Position, "en", null, QuestionTranslationOutcome.Failed);
+
+        var stored = await RowsAsync(rows => rows.TranslationsAsync(seeded.RoundId));
+
+        stored.Select(t => (t.Language, t.Text, t.Outcome, t.ModelId, t.Ms)).ShouldBe(
+        [
+            ("en", null, QuestionTranslationOutcome.Failed, null, null),
+            ("ja", "なぜ？", QuestionTranslationOutcome.Translated, "model-a", 420),
+        ]);
+        stored.ShouldAllBe(t => t.CreatedAt == Clock.GetUtcNow());
+    }
+
+    [Test]
+    public async Task QuestionTranslation_WhenSecondForSameLanguage_ShouldBeRefusedByKey()
+    {
+        var seeded = await SeedQaAsync();
+        var question = await QaRowSeed.QuestionAsync(seeded.RoundId, "Why?");
+        await QaRowSeed.TranslationAsync(seeded.RoundId, question.Position, "ja", "なぜ？");
+
+        var refused = await Should.ThrowAsync<DbUpdateException>(() => QaRowSeed.TranslationAsync(seeded.RoundId, question.Position, "ja", "どうして？"));
+
+        refused.InnerException.ShouldBeRefusedBy("UNIQUE constraint failed: QuestionTranslations.RoundId", DbRefusal.Unique("PK_QuestionTranslations"));
+    }
+
+    [Test]
+    public async Task QuestionTranslation_WhenQuestionMissing_ShouldBeRefusedByForeignKey()
+    {
+        var seeded = await SeedQaAsync();
+
+        var refused = await Should.ThrowAsync<DbUpdateException>(() => QaRowSeed.TranslationAsync(seeded.RoundId, 7, "ja", "なぜ？"));
+
+        refused.InnerException.ShouldBeRefusedBy("FOREIGN KEY constraint failed", "violates foreign key constraint \"FK_QuestionTranslations_Questions_RoundId_Position\"");
+    }
+
+    [Test]
+    public async Task QuestionTranslation_WhenOutcomeUnknown_ShouldBeRefused()
+    {
+        var seeded = await SeedQaAsync();
+        var question = await QaRowSeed.QuestionAsync(seeded.RoundId, "Why?");
+
+        var refused = await Should.ThrowAsync<DbException>(() => QaRowSeed.SqlAsync($"""
+            INSERT INTO "QuestionTranslations" ("RoundId", "Position", "Language", "Text", "Outcome", "CreatedAt")
+            VALUES ({QaRowSeed.SqlGuid(seeded.RoundId)}, {question.Position}, 'ja', 'x', 'Bogus', {Clock.GetUtcNow()})
+            """));
+
+        refused.ShouldBeRefusedBy("CK_QuestionTranslations_Outcome", DbRefusal.Check("CK_QuestionTranslations_Outcome"));
+    }
+
+    [TestCase(QuestionTranslationOutcome.Translated, null)]
+    [TestCase(QuestionTranslationOutcome.Failed, "text")]
+    public async Task QuestionTranslation_WhenTextDoesNotMatchOutcome_ShouldBeRefused(QuestionTranslationOutcome outcome, string? text)
+    {
+        var seeded = await SeedQaAsync();
+        var question = await QaRowSeed.QuestionAsync(seeded.RoundId, "Why?");
+
+        var refused = await Should.ThrowAsync<DbUpdateException>(() => QaRowSeed.TranslationAsync(seeded.RoundId, question.Position, "ja", text, outcome));
+
+        refused.InnerException.ShouldBeRefusedBy("CK_QuestionTranslations_Text", DbRefusal.Check("CK_QuestionTranslations_Text"));
+    }
+
+    [Test]
+    public async Task QuestionTranslation_WhenTranslatedWithoutText_ShouldBeRefused()
+    {
+        var seeded = await SeedQaAsync();
+        var question = await QaRowSeed.QuestionAsync(seeded.RoundId, "Why?");
+
+        var refused = await Should.ThrowAsync<DbException>(() => QaRowSeed.SqlAsync($"""
+            INSERT INTO "QuestionTranslations" ("RoundId", "Position", "Language", "Outcome", "CreatedAt")
+            VALUES ({QaRowSeed.SqlGuid(seeded.RoundId)}, {question.Position}, 'ja', 'Translated', {Clock.GetUtcNow()})
+            """));
+
+        refused.ShouldBeRefusedBy("CK_QuestionTranslations_Text", DbRefusal.Check("CK_QuestionTranslations_Text"));
+    }
+
+    [Test]
+    public async Task BackfillLanguageSql_WhenDeckPrimaryIsThai_ShouldSetThaiOnItsQuestions()
+    {
+        var seeded = await SeedQaAsync();
+        await new TranslationRowSeed(Factory.Services).SettingsAsync(seeded.DeckId, true, "th", "ja");
+        await QaRowSeed.QuestionAsync(seeded.RoundId, "Why?");
+        await QaRowSeed.QuestionAsync(seeded.RoundId, "How?", language: "yue");
+
+        await QaRowSeed.SqlAsync(FormattableStringFactory.Create(SlideWorks.WebApi.Migrations.Sw944QuestionLanguages.BackfillLanguageSql));
+
+        (await RowsAsync(rows => rows.QuestionsAsync(seeded.RoundId))).Select(q => q.Language).ShouldBe(["th", "th"]);
+    }
+
+    [Test]
+    public async Task BackfillLanguageSql_WhenDeckHasNoSettings_ShouldKeepTheLanguage()
+    {
+        var seeded = await SeedQaAsync();
+        await QaRowSeed.QuestionAsync(seeded.RoundId, "Why?", language: "de");
+
+        await QaRowSeed.SqlAsync(FormattableStringFactory.Create(SlideWorks.WebApi.Migrations.Sw944QuestionLanguages.BackfillLanguageSql));
+
+        (await RowsAsync(rows => rows.QuestionsAsync(seeded.RoundId))).Select(q => q.Language).ShouldBe(["de"]);
     }
 
     [Test]

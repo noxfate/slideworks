@@ -119,6 +119,8 @@ public class QuestionAsking(
     // null when the session has no open Q&A round.
     private async Task<Stored?> StoreAsync(string deckId, Guid sessionId, string guestId, string text, string? name, bool review)
     {
+        // TODO: the detected language (D6).
+        var language = await qaRows.PrimaryLanguageAsync(deckId);
         for (var attempt = 1; attempt <= STORE_ATTEMPTS; attempt++)
         {
             await using var transaction = await db.Database.BeginTransactionAsync();
@@ -143,6 +145,7 @@ public class QuestionAsking(
                 RoundId = id,
                 Position = position,
                 GuestId = guestId,
+                Language = language,
                 Name = name,
                 State = review ? QuestionState.Waiting : QuestionState.Open,
                 AskedAt = now,

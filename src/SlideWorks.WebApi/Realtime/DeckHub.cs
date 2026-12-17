@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.SignalR;
+using SlideWorks.WebApi.Features.Qa;
 using SlideWorks.WebApi.Features.Join;
 using SlideWorks.WebApi.Features.Polls;
 using SlideWorks.WebApi.Features.Sharing;
@@ -59,7 +60,8 @@ public sealed class DeckHub(
     ICaptionsDeckGate captionsGate,
     ICaptionHistory captionHistory,
     CaptionsReconnectSweep sweep,
-    GroupPlacement placement) : Hub
+    GroupPlacement placement,
+    IQuestionLanguageEvents questionLanguages) : Hub
 {
     // The caller is the hub connection's own principal, not the request's: under long polling a hub call runs after the
     // request that opened it has finished, so IHttpContextAccessor is empty by then.
@@ -431,6 +433,7 @@ public sealed class DeckHub(
         await roster.ChooseAsync(Context.ConnectionId, language);
         var effective = AudienceSlideGroups.Effective(await translations.ForDeckAsync(found.DeckId), language);
         await placement.PlaceLeasedAsync(roster, Groups, found.DeckId, Context.ConnectionId, effective);
+        await questionLanguages.ReaderLanguageAsync(found.DeckId, effective, Context.ConnectionAborted);
         readingIn.Changed(found.DeckId);
         await using (await captionsGate.LockAsync(found.DeckId))
         {

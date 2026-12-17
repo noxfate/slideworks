@@ -77,6 +77,8 @@ public abstract class AppDbContext(DbContextOptions options) : DbContext(options
 
     public DbSet<Question> Questions => Set<Question>();
 
+    public DbSet<QuestionTranslation> QuestionTranslations => Set<QuestionTranslation>();
+
     public DbSet<QaSettingsRow> QaSettingsRows => Set<QaSettingsRow>();
 
     public DbSet<DeckTranslationSettingsRow> DeckTranslationSettings => Set<DeckTranslationSettingsRow>();
@@ -312,6 +314,21 @@ public abstract class AppDbContext(DbContextOptions options) : DbContext(options
                 table.HasCheckConstraint("CK_Questions_State", OneOf<QuestionState>("State"));
                 // Only an open question that isn't hidden can be on screen.
                 table.HasCheckConstraint("CK_Questions_OnScreen", $"\"OnScreen\" = {BoolSql(false)} OR (\"State\" = '{nameof(QuestionState.Open)}' AND \"HiddenAt\" IS NULL)");
+            });
+        });
+
+        modelBuilder.Entity<QuestionTranslation>(translation =>
+        {
+            translation.HasKey(t => new { t.RoundId, t.Position, t.Language });
+            translation.HasOne<Question>().WithMany().HasForeignKey(t => new { t.RoundId, t.Position }).OnDelete(DeleteBehavior.Restrict);
+            translation.Property(t => t.Outcome).HasConversion<string>();
+            translation.ToTable(table =>
+            {
+                table.HasCheckConstraint("CK_QuestionTranslations_Outcome", OneOf<QuestionTranslationOutcome>("Outcome"));
+                // A translated row has its text; a failed one has none.
+                table.HasCheckConstraint(
+                    "CK_QuestionTranslations_Text",
+                    $"(\"Outcome\" = '{nameof(QuestionTranslationOutcome.Translated)}' AND \"Text\" IS NOT NULL) OR (\"Outcome\" <> '{nameof(QuestionTranslationOutcome.Translated)}' AND \"Text\" IS NULL)");
             });
         });
 

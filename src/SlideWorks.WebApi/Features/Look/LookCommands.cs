@@ -8,6 +8,7 @@ using SlideWorks.WebApi.Features.Decks.Mcp;
 using SlideWorks.WebApi.Features.Images;
 using SlideWorks.WebApi.Features.Look.Mcp;
 using SlideWorks.WebApi.Features.Look.Views;
+using SlideWorks.WebApi.Features.Qa;
 using SlideWorks.WebApi.Features.Sharing;
 using SlideWorks.WebApi.Features.Templates;
 using SlideWorks.WebApi.Infrastructure.Database;
@@ -37,7 +38,8 @@ public class LookCommands(
     TimeProvider clock,
     ITemplates templates,
     IPaletteCatalogue palettes,
-    IDeckLooks looks)
+    IDeckLooks looks,
+    IQuestionLanguageEvents questionLanguages)
 {
     public const string TOOL = "set_look";
     public const string NOTHING_TO_CHANGE = "Nothing to change";
@@ -152,6 +154,10 @@ public class LookCommands(
         }
 
         await events.PublishAsync(new DeckChanged(deckId));
+        if (change.Chrome?.CaptionsLanguage is not null)
+        {
+            await questionLanguages.SpeakerLanguageChangedAsync(deckId, CancellationToken.None);
+        }
         return (deck, template, warnings);
     }
 

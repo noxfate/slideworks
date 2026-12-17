@@ -36,4 +36,32 @@ public class QaSeamTests : ApiTestFixture
             scope.ServiceProvider.GetRequiredService(seam).ShouldBeSameAs(Factory.Services.GetRequiredService(seam), seam.Name);
         }
     }
+
+    [Test]
+    public async Task SpeakerLanguage_WhenResolved_ShouldBePerRequest()
+    {
+        await using var first = Factory.Services.CreateAsyncScope();
+        await using var second = Factory.Services.CreateAsyncScope();
+
+        var inFirst = first.ServiceProvider.GetRequiredService<ISpeakerLanguage>();
+
+        first.ServiceProvider.GetRequiredService<ISpeakerLanguage>().ShouldBeSameAs(inFirst);
+        second.ServiceProvider.GetRequiredService<ISpeakerLanguage>().ShouldNotBeSameAs(inFirst);
+    }
+
+    [Test]
+    public async Task QuestionLanguageEvents_WhenResolved_ShouldBeSingleton()
+    {
+        await using var scope = Factory.Services.CreateAsyncScope();
+
+        scope.ServiceProvider.GetRequiredService<IQuestionLanguageEvents>().ShouldBeSameAs(Factory.Services.GetRequiredService<IQuestionLanguageEvents>());
+    }
+
+    [Test]
+    public async Task QuestionTranslations_WhenResolved_ShouldBeSingleton()
+    {
+        await using var scope = Factory.Services.CreateAsyncScope();
+
+        scope.ServiceProvider.GetRequiredService<IQuestionTranslations>().ShouldBeSameAs(Factory.Services.GetRequiredService<IQuestionTranslations>());
+    }
 }
