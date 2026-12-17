@@ -39,7 +39,7 @@ function countOf(text: string): number {
 }
 
 const FIELD =
-  'box-border min-h-[46px] w-full rounded-xl border-[1.5px] border-(--sw-accent-glow) bg-white/[0.08] px-3.5 text-[15px] text-white text-ellipsis placeholder:text-(--sw-night-muted) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--sw-accent-glow)';
+  'box-border min-h-[46px] w-full rounded-xl border-[1.5px] border-(--sw-accent-glow) bg-white/[0.08] px-3.5 text-[15px] text-white placeholder:text-[13px] placeholder:text-ellipsis placeholder:text-(--sw-night-muted) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--sw-accent-glow)';
 const FOCUS_RING =
   'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--sw-accent-glow)';
 
