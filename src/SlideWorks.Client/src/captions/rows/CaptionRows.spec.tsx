@@ -9,6 +9,7 @@ declare global {
   interface Window {
     __holdFonts?: Promise<unknown>;
     __releaseFonts?: () => void;
+    __timers?: { set: { id: number; delay: number }[]; cleared: number[]; fired: number[] };
   }
 }
 
@@ -140,15 +141,24 @@ test('CaptionRows_WhenFinalIsNotTranslated_ShouldShowTheTagAfterItsLastWord', as
 });
 
 test('CaptionRows_WhenReadingSeqGiven_ShouldTintOnlyThatSeqsSegments', async ({ mount, page }) => {
+  // Seq 2 starts on the first row after seq 1 and runs on to the second: two segments of one seq.
   await mount(
-    <CaptionRowsHarness feed={feed([line(1, 'alpha one'), line(2, 'beta two')])} readingSeq={2} />,
+    <CaptionRowsHarness feed={feed([line(1, 'alpha one'), line(2, TWO_ROWS)])} readingSeq={2} />,
   );
-  const segments = page.getByTestId(ROWS_IDS.line);
-  await expect(segments).toHaveCount(2);
-  await expect(segments.nth(0)).not.toHaveAttribute('data-reading', 'true');
-  await expect(segments.nth(0)).not.toHaveClass(/text-violet-300/);
-  await expect(segments.nth(1)).toHaveAttribute('data-reading', 'true');
-  await expect(segments.nth(1)).toHaveClass(/text-violet-300/);
+  await expect(rows(page)).toHaveCount(2);
+  const segments = await page.getByTestId(ROWS_IDS.line).evaluateAll((all) =>
+    all.map((segment) => ({
+      seq: segment.getAttribute('data-seq'),
+      reading: segment.getAttribute('data-reading'),
+      tinted: segment.className.includes('text-violet-300'),
+    })),
+  );
+  const read = segments.filter((segment) => segment.seq === '2');
+  const others = segments.filter((segment) => segment.seq !== '2');
+  expect(read.length).toBeGreaterThanOrEqual(2);
+  expect(others.length).toBeGreaterThanOrEqual(1);
+  for (const segment of read) expect(segment).toMatchObject({ reading: 'true', tinted: true });
+  for (const segment of others) expect(segment).toMatchObject({ reading: null, tinted: false });
 });
 
 test('CaptionRows_WhenWindowNarrows_ShouldBreakNewRowsAtTheNewWidth', async ({ mount, page }) => {
@@ -200,15 +210,24 @@ test('CaptionRows_WhenFeedChangesDuringARoll_ShouldKeepOneTimer', async ({ mount
   await startClock(page);
   const component = await mount(<CaptionRowsHarness feed={feed([], partial(1, TWO_ROWS))} />);
   await expect(rows(page)).toHaveCount(2);
-  await page.clock.runFor(2000);
-  // A word 2 s after the first: the fades count from this one (3000), not from the first (1000).
-  await component.update(<CaptionRowsHarness feed={feed([], partial(1, `${TWO_ROWS} twelve`))} />);
-  await expect(page.getByTestId(ROWS_IDS.partial).nth(1)).toContainText('twelve');
-  await page.clock.runFor(3900);
+  await page.clock.runFor(1000);
+  // Far more words than two rows hold: a roll at 2000, so a row is leaving.
+  await component.update(<CaptionRowsHarness feed={feed([], partial(1, LOTS))} />);
+  await expect.poll(async () => (await slots(page)).includes('-1')).toBe(true);
+  await expect(page.locator('[data-phase="leaving"]')).not.toHaveCount(0);
+  // A word 100 ms later, inside the roll: the fades count from this one (2100).
+  await page.clock.runFor(100);
+  await component.update(<CaptionRowsHarness feed={feed([], partial(1, `${LOTS} zzz`))} />);
+  await expect(page.getByTestId(ROWS_IDS.partial).last()).toContainText('zzz');
+  await page.clock.runFor(300);
+  // Every leaving row is gone, once, and the two rows are left.
+  await expect(rows(page)).toHaveCount(2);
+  expect(await slots(page)).toEqual(['0', '1']);
+  await page.clock.runFor(3600);
   await expect(rows(page).nth(0)).toHaveAttribute('data-phase', 'shown');
   await page.clock.runFor(100);
   await expect(rows(page).nth(0)).toHaveAttribute('data-phase', 'fading');
-  // The top row is gone at 7700; the bottom row shows until 9000.
+  // The top row is gone at 6800; the bottom row shows until 8100.
   await page.clock.runFor(1900);
   await expect(rows(page)).toHaveCount(1);
   await expect(rows(page)).toHaveAttribute('data-phase', 'shown');
@@ -225,11 +244,45 @@ test('CaptionRows_WhenUnmountedWithATimerSet_ShouldNotUpdate', async ({ mount, p
   });
   page.on('pageerror', (error) => problems.push(error.message));
   await startClock(page);
+  // Record every timer: its id and delay, the ids cleared and the ids whose callback ran.
+  await page.evaluate(() => {
+    const record = {
+      set: [] as { id: number; delay: number }[],
+      cleared: [] as number[],
+      fired: [] as number[],
+    };
+    window.__timers = record;
+    const set = window.setTimeout.bind(window);
+    const clear = window.clearTimeout.bind(window);
+    window.setTimeout = ((handler: () => void, delay?: number) => {
+      const id: number = set(() => {
+        record.fired.push(id);
+        handler();
+      }, delay);
+      record.set.push({ id, delay: delay ?? 0 });
+      return id;
+    }) as typeof window.setTimeout;
+    window.clearTimeout = ((id?: number) => {
+      if (id !== undefined) record.cleared.push(id);
+      clear(id);
+    }) as typeof window.clearTimeout;
+  });
   const component = await mount(<CaptionRowsHarness feed={feed([line(1, 'hello there')])} />);
   await expect(rows(page)).toHaveCount(1);
+  // The row timer is the one set for the first fade, 4000 ms after the word.
+  const pending = await page.evaluate(
+    () =>
+      window.__timers?.set.filter((timer) => timer.delay === 4000).map((timer) => timer.id) ?? [],
+  );
+  expect(pending.length).toBeGreaterThanOrEqual(1);
   await component.unmount();
   await page.clock.runFor(10000);
   await settle2(page);
+  const record = await page.evaluate(() => window.__timers);
+  for (const id of pending) {
+    expect(record?.cleared).toContain(id);
+    expect(record?.fired).not.toContain(id);
+  }
   expect(problems).toEqual([]);
 });
 
