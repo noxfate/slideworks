@@ -37,6 +37,7 @@ export function GuestFollowingHeader({
       {languageChip}
       <span
         data-testid={GUEST_TEST_IDS.chip}
+        data-chip
         className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold ${reconnecting ? 'bg-[rgb(234_88_12/.2)] text-[#fdba74]' : 'bg-[rgb(22_163_74/.18)] text-[#86efac]'}`}
       >
         <span

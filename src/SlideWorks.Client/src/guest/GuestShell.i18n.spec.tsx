@@ -74,6 +74,7 @@ for (const lang of LANGS) {
   }) => {
     await mountJoinPage(mount, page, lang);
     await expectEveryControlFits(page);
+    await expectNoTemplateText(page);
     await expect(page).toHaveScreenshot(`guest-shell-join-code-${lang}.png`);
   });
 
@@ -83,6 +84,7 @@ for (const lang of LANGS) {
   }) => {
     await mountRefusedCode(mount, page, lang);
     await expectEveryControlFits(page);
+    await expectNoTemplateText(page);
     await expect(page).toHaveScreenshot(`guest-shell-join-code-refused-${lang}.png`);
   });
 
@@ -93,6 +95,7 @@ for (const lang of LANGS) {
     await mountScreen(mount, lang, 'lobby', 'live');
     await expect(page.getByTestId(GUEST_TEST_IDS.lobby)).toBeVisible();
     await expectEveryControlFits(page);
+    await expectNoTemplateText(page);
     await expect(page).toHaveScreenshot(`guest-shell-lobby-${lang}.png`);
   });
 
@@ -102,6 +105,7 @@ for (const lang of LANGS) {
   }) => {
     await mountFollowing(mount, page, lang);
     await expectEveryControlFits(page);
+    await expectNoTemplateText(page);
     await expect(page).toHaveScreenshot(`guest-shell-following-${lang}.png`);
   });
 
@@ -112,6 +116,7 @@ for (const lang of LANGS) {
     await mountScreen(mount, lang, 'lobby', 'reconnecting');
     await expect(page.getByTestId(GUEST_TEST_IDS.reconnecting)).toBeVisible();
     await expectEveryControlFits(page);
+    await expectNoTemplateText(page);
     await expect(page).toHaveScreenshot(`guest-shell-reconnecting-${lang}.png`);
   });
 
@@ -122,6 +127,7 @@ for (const lang of LANGS) {
     await mountScreen(mount, lang, 'live', 'offline');
     await expect(page.getByTestId(GUEST_TEST_IDS.offline)).toBeVisible();
     await expectEveryControlFits(page);
+    await expectNoTemplateText(page);
     await expect(page).toHaveScreenshot(`guest-shell-offline-${lang}.png`);
   });
 
@@ -132,6 +138,7 @@ for (const lang of LANGS) {
     await mountScreen(mount, lang, 'ended', 'live');
     await expect(page.getByTestId(GUEST_TEST_IDS.ended)).toBeVisible();
     await expectEveryControlFits(page);
+    await expectNoTemplateText(page);
     await expect(page).toHaveScreenshot(`guest-shell-ended-${lang}.png`);
   });
 
@@ -142,6 +149,7 @@ for (const lang of LANGS) {
     await mountScreen(mount, lang, 'live', 'needs_cookies');
     await expect(page.getByTestId(GUEST_TEST_IDS.needsCookies)).toBeVisible();
     await expectEveryControlFits(page);
+    await expectNoTemplateText(page);
     await expect(page).toHaveScreenshot(`guest-shell-needs-cookies-${lang}.png`);
   });
 
@@ -151,6 +159,7 @@ for (const lang of LANGS) {
   }) => {
     await mountPrivacySheet(mount, page, lang);
     await expectEveryControlFits(page);
+    await expectNoTemplateText(page);
     await expect(page).toHaveScreenshot(`guest-shell-privacy-sheet-${lang}.png`);
   });
 

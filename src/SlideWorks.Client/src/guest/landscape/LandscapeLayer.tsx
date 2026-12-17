@@ -87,7 +87,7 @@ function Overlay({
         <span>
           {index} / {count}
         </span>
-        <span className="rounded-full bg-white/15 px-2 py-0.5">
+        <span data-chip className="rounded-full bg-white/15 px-2 py-0.5">
           {connected ? t('Live') : t('Offline')}
         </span>
         {languageChip !== null && <span className="pointer-events-auto">{languageChip}</span>}

@@ -74,6 +74,7 @@ for (const lang of LANGS) {
   }) => {
     await mountSwitch(mount, page, lang);
     await expectEveryControlFits(page);
+    await expectNoTemplateText(page);
     await expect(page).toHaveScreenshot(`layout-switch-open-${lang}.png`);
   });
 
@@ -83,6 +84,7 @@ for (const lang of LANGS) {
   }) => {
     await mountTwoPanes(mount, page, lang);
     await expectEveryControlFits(page);
+    await expectNoTemplateText(page);
     await expect(page).toHaveScreenshot(`layout-switch-two-panes-${lang}.png`);
   });
 

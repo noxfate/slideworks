@@ -1,4 +1,6 @@
 import { test, expect } from '@playwright/experimental-ct-react';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import type { Page } from 'playwright/test';
 import { AppRoutes } from '../../AppRoutes';
 import { audienceState, guestView } from '../../test-support/fixtures/guestStates';
@@ -16,6 +18,14 @@ import { GUEST_TEST_IDS } from '../testIds';
 
 test.use({ viewport: { width: 390, height: 844 } });
 
+// Read from the zh-Hant catalogue, not typed here, so the check follows the translation.
+const ZH_HANT: Record<string, string> = JSON.parse(
+  readFileSync(
+    resolve(process.cwd(), '../SlideWorks.Core.Client/src/i18n/catalogue/zh-Hant.json'),
+    'utf8',
+  ),
+);
+
 type Mount = Parameters<Parameters<typeof test>[2]>[0]['mount'];
 
 // The deck's primary is Spanish, so a guest reading English, German, Thai or Japanese is off the primary and the phone's
@@ -24,7 +34,13 @@ async function mountGuest(mount: Mount, page: Page, lang: string) {
   const base = guestView('live');
   const view = {
     ...base,
-    translations: { ...base.translations!, primary: 'es' },
+    translations: {
+      ...base.translations!,
+      primary: 'es',
+      languages: [...base.translations!.languages].sort(
+        (a, b) => Number(b.code === 'es') - Number(a.code === 'es'),
+      ),
+    },
     state: { ...base.state, language: { code: lang, fallbackLines: 2 } },
   };
   const hub = await stubDeckHub(page, { audience: { state: view.state } });
@@ -53,6 +69,7 @@ for (const lang of LANGS) {
     await mountGuest(mount, page, lang);
     await expect(chip(page)).toBeVisible();
     await expectEveryControlFits(page);
+    await expectNoTemplateText(page);
     await expect(chip(page)).toHaveScreenshot(`guest-language-chip-${lang}.png`);
   });
 
@@ -62,6 +79,7 @@ for (const lang of LANGS) {
   }) => {
     await openSheet(mount, page, lang);
     await expectEveryControlFits(page);
+    await expectNoTemplateText(page);
     await expect(page).toHaveScreenshot(`guest-language-sheet-${lang}.png`);
   });
 
@@ -73,6 +91,7 @@ for (const lang of LANGS) {
     await expect(page.getByTestId(GUEST_TEST_IDS.languageBanner)).toBeVisible();
     await expect(page.getByTestId(GUEST_TEST_IDS.fallbackNote)).toBeVisible();
     await expectEveryControlFits(page);
+    await expectNoTemplateText(page);
     await expect(page).toHaveScreenshot(`guest-language-banner-${lang}.png`);
   });
 
@@ -97,5 +116,6 @@ test('GuestLanguage_WhenTheReaderIsYue_ShouldShowZhHantWordsAndKeepLangYue', asy
   await mountGuest(mount, page, 'yue');
   expect(await page.evaluate(() => document.documentElement.lang)).toBe('yue');
   await expect(page.getByTestId(GUEST_TEST_IDS.languageBanner)).toBeVisible();
+  await expect(page.getByTestId(GUEST_TEST_IDS.chip)).toHaveText(ZH_HANT.Live);
   await expectNoTemplateText(page);
 });

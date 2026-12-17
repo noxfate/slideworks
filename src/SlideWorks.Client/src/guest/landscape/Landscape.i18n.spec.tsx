@@ -61,6 +61,7 @@ for (const lang of LANGS) {
   }) => {
     await mountOverlay(mount, page, lang);
     await expectEveryControlFits(page);
+    await expectNoTemplateText(page);
     await expect(page).toHaveScreenshot(`landscape-overlay-${lang}.png`);
   });
 
@@ -70,6 +71,7 @@ for (const lang of LANGS) {
   }) => {
     await mountPortraitHint(mount, page, lang);
     await expectEveryControlFits(page);
+    await expectNoTemplateText(page);
     await expect(page).toHaveScreenshot(`landscape-portrait-hint-${lang}.png`);
   });
 
