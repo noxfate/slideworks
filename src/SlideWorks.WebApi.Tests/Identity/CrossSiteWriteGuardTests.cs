@@ -166,6 +166,32 @@ public class CrossSiteWriteGuardTests : ApiTestFixture
         response.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
     }
 
+    // D28: /{catalogue language}/api is an API path like /api, in any case of the language.
+    [TestCase("POST", "/api/join/ABC123/questions")]
+    [TestCase("POST", "/th/api/join/ABC123/questions")]
+    [TestCase("PUT", "/th/api/join/ABC123/questions/votes")]
+    [TestCase("DELETE", "/th/api/join/ABC123/questions/1")]
+    [TestCase("POST", "/ZH-HANT/api/join/ABC123/questions")]
+    public async Task Write_WhenForeignOriginOnQuestionsRoute_ShouldReturn403(string method, string path)
+    {
+        using var anonymous = ClientFor(TestUser.Anonymous);
+
+        var response = await anonymous.SendAsync(Write(new HttpMethod(method), origin: FOREIGN_ORIGIN, path: path));
+
+        response.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+    }
+
+    // An unknown first segment is not a language, so it is no API path: nothing routes it, and the guard stays out of it.
+    [Test]
+    public async Task Post_WhenUnknownLanguageSegmentBeforeApi_ShouldReturn404()
+    {
+        using var anonymous = ClientFor(TestUser.Anonymous);
+
+        var response = await anonymous.SendAsync(Write(HttpMethod.Post, origin: FOREIGN_ORIGIN, path: "/xx/api/join/ABC123/questions"));
+
+        response.StatusCode.ShouldBe(HttpStatusCode.NotFound);
+    }
+
     [Test]
     public async Task Get_WhenForeignOrigin_ShouldNotBeGuarded()
     {

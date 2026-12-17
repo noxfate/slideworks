@@ -2,7 +2,7 @@ using Microsoft.AspNetCore.Http.Metadata;
 
 namespace SlideWorks.WebApi.Infrastructure.RequestLimits;
 
-// One request-body limit for /mcp and every /api route (K6): a body over the limit is 413 { "error": "body: at most N
+// One request-body limit for /mcp and every /api route, language-prefixed ones included (K6, D28): a body over the limit is 413 { "error": "body: at most N
 // bytes" }, never Kestrel's empty 413, and none of it reaches a tool, a controller or the JSON parser. DEFAULT_BYTES
 // applies unless the action says otherwise: [RequestBodyLimit(n)] for a tighter cap, [OwnsBodyLimit] or a framework
 // [RequestSizeLimit] / [DisableRequestSizeLimit] when the action enforces a larger cap of its own (uploads, bundles).
@@ -58,7 +58,7 @@ public class RequestBodyLimitMiddleware(RequestDelegate next)
     private static int? LimitFor(HttpRequest request)
     {
         var path = request.Path;
-        if (!path.StartsWithSegments("/mcp") && !path.StartsWithSegments("/api"))
+        if (!path.StartsWithSegments("/mcp") && !ApiPaths.IsApi(path))
         {
             return null;
         }

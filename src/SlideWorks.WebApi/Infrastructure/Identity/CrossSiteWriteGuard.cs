@@ -1,10 +1,11 @@
 using System.Security.Claims;
 using SlideWorks.WebApi.Features.Render;
+using SlideWorks.WebApi.Infrastructure;
 using SlideWorks.WebApi.Infrastructure.Setup;
 
 namespace SlideWorks.WebApi.Infrastructure.Identity;
 
-// Refuses a write under /api that another site could have made the browser send (K1). The session cookie is SameSite=Lax,
+// Refuses a write under /api (or /{catalogue language}/api, D28; see ApiPaths) that another site could have made the browser send (K1). The session cookie is SameSite=Lax,
 // and this is the second line: every request under /api with a method other than GET, HEAD, OPTIONS or TRACE, however it
 // was authenticated, is refused with 403 when its Origin is present and isn't SlideWorks' own, or when it comes from a
 // signed-in caller with neither an Origin nor Sec-Fetch-Site: same-origin. Browsers send Origin on every cross-site
@@ -31,7 +32,6 @@ namespace SlideWorks.WebApi.Infrastructure.Identity;
 // without a CORS preflight SlideWorks never grants, and the route accepts nothing but a valid token for its deck.
 public class CrossSiteWriteGuard(RequestDelegate next)
 {
-    private static readonly PathString API_PREFIX = new("/api");
     private static readonly PathString HUBS_PREFIX = new("/hubs");
     private static readonly PathString RENDER_PREFIX = new("/api/render");
 
@@ -59,7 +59,7 @@ public class CrossSiteWriteGuard(RequestDelegate next)
         => user.HasClaim(c => c.Type == SlideWorksClaims.DEVICE_SESSION_ID) && !request.Cookies.ContainsKey(AuthSetup.SESSION_COOKIE);
 
     private static bool IsGuardedWrite(HttpRequest request)
-        => request.Path.StartsWithSegments(API_PREFIX) && !IsSafe(request.Method);
+        => ApiPaths.IsApi(request.Path) && !IsSafe(request.Method);
 
     // Safe by definition (RFC 9110), so no write rides on them. Every other method is guarded, including ones nothing
     // routes today.

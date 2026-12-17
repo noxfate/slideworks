@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.SignalR.Client;
 using Microsoft.Extensions.DependencyInjection;
 using SlideWorks.Core.Qa;
 using SlideWorks.WebApi.Features.Join;
+using SlideWorks.WebApi.Features.Qa;
 using SlideWorks.WebApi.Features.Polls;
 using SlideWorks.WebApi.Features.Polls.Contracts;
 using SlideWorks.WebApi.Tests.Support;
@@ -39,6 +40,18 @@ public class GuestQuestionsViewTests : QaTestFixture
 
     [SetUp]
     public void NewMinute() => Clock.Advance(TimeSpan.FromMinutes(2));
+
+    // Whole minutes, floored: 3:59 is 3. A question time ahead of now (clock skew) is 0, never negative.
+    [TestCase(0, 0)]
+    [TestCase(180, 3)]
+    [TestCase(239, 3)]
+    [TestCase(-90, 0)]
+    public void AgeMinutes_WhenAskedSecondsAgo_ShouldFloorAndClampAtZero(int secondsAgo, int expected)
+    {
+        var now = TimeProvider.System.GetUtcNow();
+
+        GuestQuestionViews.AgeMinutes(now.AddSeconds(-secondsAgo), now).ShouldBe(expected);
+    }
 
     [Test]
     public async Task ViewAsync_WhenQuestionHidden_ShouldShowItOnlyToItsAsker()

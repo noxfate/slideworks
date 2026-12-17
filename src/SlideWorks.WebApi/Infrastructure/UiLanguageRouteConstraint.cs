@@ -16,6 +16,8 @@ public sealed class UiLanguageRouteConstraint : IRouteConstraint
     public static string CodeOf(string segment)
         => Find(segment) ?? throw new ArgumentException($"'{segment}' is not a catalogue language.", nameof(segment));
 
+    public static bool IsCatalogueLanguage(string segment) => Find(segment) is not null;
+
     private static string? Find(string segment)
         => LanguageCatalogue.All.FirstOrDefault(language => string.Equals(language.Code, segment, StringComparison.OrdinalIgnoreCase))?.Code;
 }
