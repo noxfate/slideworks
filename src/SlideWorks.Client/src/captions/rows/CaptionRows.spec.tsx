@@ -206,20 +206,73 @@ test('CaptionRows_WhenReducedMotion_ShouldHaveNoTransitions', async ({ mount, pa
   await expect(page.getByTestId(ROWS_IDS.line)).toHaveCSS('transition-duration', '0s');
 });
 
+// Record every timer: its id and delay, the ids cleared and the ids whose callback ran.
+async function recordTimers(page: Page) {
+  await page.evaluate(() => {
+    const record = {
+      set: [] as { id: number; delay: number }[],
+      cleared: [] as number[],
+      fired: [] as number[],
+    };
+    window.__timers = record;
+    const set = window.setTimeout.bind(window);
+    const clear = window.clearTimeout.bind(window);
+    window.setTimeout = ((handler: () => void, delay?: number) => {
+      const id: number = set(() => {
+        record.fired.push(id);
+        handler();
+      }, delay);
+      record.set.push({ id, delay: delay ?? 0 });
+      return id;
+    }) as typeof window.setTimeout;
+    window.clearTimeout = ((id?: number) => {
+      if (id !== undefined) record.cleared.push(id);
+      clear(id);
+    }) as typeof window.clearTimeout;
+  });
+}
+
+// The timers set and neither cleared nor fired yet, with their delays.
+const pendingTimers = (page: Page) =>
+  page.evaluate(() => {
+    const record = window.__timers!;
+    return record.set.filter(
+      (timer) => !record.cleared.includes(timer.id) && !record.fired.includes(timer.id),
+    );
+  });
+
 test('CaptionRows_WhenFeedChangesDuringARoll_ShouldKeepOneTimer', async ({ mount, page }) => {
   await startClock(page);
+  await recordTimers(page);
   const component = await mount(<CaptionRowsHarness feed={feed([], partial(1, TWO_ROWS))} />);
   await expect(rows(page)).toHaveCount(2);
+  // Exactly one row timer is pending, and a feed change clears it before arming the next.
+  const oneTimer = async () => expect.poll(async () => (await pendingTimers(page)).length).toBe(1);
+  await oneTimer();
   await page.clock.runFor(1000);
+  await oneTimer();
   // Far more words than two rows hold: a roll at 2000, so a row is leaving.
   await component.update(<CaptionRowsHarness feed={feed([], partial(1, LOTS))} />);
   await expect.poll(async () => (await slots(page)).includes('-1')).toBe(true);
   await expect(page.locator('[data-phase="leaving"]')).not.toHaveCount(0);
+  await oneTimer();
+  const beforeChange = await page.evaluate(() => window.__timers!.set.map((timer) => timer.id));
   // A word 100 ms later, inside the roll: the fades count from this one (2100).
   await page.clock.runFor(100);
   await component.update(<CaptionRowsHarness feed={feed([], partial(1, `${LOTS} zzz`))} />);
   await expect(page.getByTestId(ROWS_IDS.partial).last()).toContainText('zzz');
+  await oneTimer();
+  // The feed change cleared the timer that was pending before it.
+  const stale = await page.evaluate(
+    (ids) =>
+      ids.filter(
+        (id) => !window.__timers!.cleared.includes(id) && !window.__timers!.fired.includes(id),
+      ),
+    beforeChange,
+  );
+  expect(stale.length).toBeLessThanOrEqual(0);
   await page.clock.runFor(300);
+  await oneTimer();
   // Every leaving row is gone, once, and the two rows are left.
   await expect(rows(page)).toHaveCount(2);
   expect(await slots(page)).toEqual(['0', '1']);
@@ -244,29 +297,7 @@ test('CaptionRows_WhenUnmountedWithATimerSet_ShouldNotUpdate', async ({ mount, p
   });
   page.on('pageerror', (error) => problems.push(error.message));
   await startClock(page);
-  // Record every timer: its id and delay, the ids cleared and the ids whose callback ran.
-  await page.evaluate(() => {
-    const record = {
-      set: [] as { id: number; delay: number }[],
-      cleared: [] as number[],
-      fired: [] as number[],
-    };
-    window.__timers = record;
-    const set = window.setTimeout.bind(window);
-    const clear = window.clearTimeout.bind(window);
-    window.setTimeout = ((handler: () => void, delay?: number) => {
-      const id: number = set(() => {
-        record.fired.push(id);
-        handler();
-      }, delay);
-      record.set.push({ id, delay: delay ?? 0 });
-      return id;
-    }) as typeof window.setTimeout;
-    window.clearTimeout = ((id?: number) => {
-      if (id !== undefined) record.cleared.push(id);
-      clear(id);
-    }) as typeof window.clearTimeout;
-  });
+  await recordTimers(page);
   const component = await mount(<CaptionRowsHarness feed={feed([line(1, 'hello there')])} />);
   await expect(rows(page)).toHaveCount(1);
   // The row timer is the one set for the first fade, 4000 ms after the word.
