@@ -236,6 +236,33 @@ public class QuestionWithdrawalTests : QaTestFixture
     }
 
     [Test]
+    public async Task Withdraw_WhenVoteIsInFlightAndCommitsAfterTheSnapshot_ShouldDropThePickAndAnswerStale()
+    {
+        var qa = await SeedQaAsync();
+        await using var asker = await JoinAsync(qa);
+        await using var voter = await JoinAsync(qa);
+        await QaRowSeed.QuestionAsync(qa.RoundId, FIRST, guestId: asker.GuestId);
+        await QaRowSeed.QuestionAsync(qa.RoundId, SECOND, guestId: asker.GuestId);
+        HttpStatusCode? withdrawal = null;
+        // The vote has validated its picks and is held just before its write; the whole withdrawal, snapshot included, runs now.
+        Voters.Before(voter.GuestId, async () =>
+        {
+            using var response = await asker.WithdrawQuestionAsync(qa.Code, 1);
+            withdrawal = response.StatusCode;
+        });
+
+        var response = await voter.VoteAsync(qa.Code, new VoteRequest(qa.RoundId.ToString(), [1, 2], 0));
+        var body = await BodyAsync(response);
+
+        Voters.Interrupted.ShouldBeTrue("the vote was not held before its write");
+        withdrawal.ShouldBe(HttpStatusCode.NoContent);
+        response.StatusCode.ShouldBe(HttpStatusCode.Conflict);
+        body.GetProperty("error").GetString().ShouldBe(GuestQaErrors.STALE);
+        (await PicksAsync(qa, voter.GuestId)).ShouldBe([1]);
+        body.GetProperty("current").GetProperty("mine").GetProperty("picks").EnumerateArray().Select(p => p.GetInt32()).ShouldBe([2]);
+    }
+
+    [Test]
     public async Task Withdraw_WhenShowRacesWithdraw_ShouldEndOnScreenOr409NeverBoth()
     {
         var qa = await SeedQaAsync();

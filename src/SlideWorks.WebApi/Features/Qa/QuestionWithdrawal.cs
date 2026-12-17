@@ -25,7 +25,8 @@ namespace SlideWorks.WebApi.Features.Qa;
 // After the commit, never inside it, the question's upvotes are dropped: each guest answer of the round that holds the
 // question's position is rewritten through IRoundAnswerWriter without it (the asker's own upvote included). A stale write
 // reads the answer again and retries a few times; after that it is logged and left, since every view and count already leaves
-// a withdrawn question out. A closed round ends the drop. Then the list revision moves and the publisher runs; a failed publish
+// a withdrawn question out. A closed round ends the drop. A vote in flight that commits after this snapshot is dropped by the vote
+// itself: GuestQuestions.VoteAsync re-reads the withdrawn positions after its commit, and WithdrawnAt is committed before the snapshot. Then the list revision moves and the publisher runs; a failed publish
 // is logged and the withdrawal stands. Only the upvotes are rolled back: the question's translations stay. No activity entry (a
 // guest action) and no log line carries the text or a guest id.
 //

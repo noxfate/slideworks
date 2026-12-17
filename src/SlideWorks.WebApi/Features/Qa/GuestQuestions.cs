@@ -25,6 +25,9 @@ public class GuestQuestions(
     VoteLimiter limiter,
     IRoundAnswerWriter writer) : IGuestQuestions
 {
+    // Tries at dropping a pick that was withdrawn while the vote committed; each stale write means the answer moved on.
+    private const int DROP_ATTEMPTS = 4;
+
     public async Task<VoteResult> VoteAsync(string code, string guestId, VoteRequest request, string? language)
     {
         if (await seats.SeatAsync(code, guestId) is not { SessionId: { } sessionId } seat
@@ -58,9 +61,52 @@ public class GuestQuestions(
 
         var picks = VoteRules.Stored(answer?.Picks ?? [], request.Picks, questions);
         var target = new PollRoundRef(seat.DeckId, PollKind.Qa, null, null, sessionId.ToString(), roundId.ToString(), await views.OptionCountAsync(roundId));
-        return await writer.ReplaceAsync(target, guestId, picks, request.Revision) is RoundWrite.Written written
-            ? new VoteResult.Voted([.. written.Picks.Select(position => position + 1)], written.Revision)
-            : await StaleAsync(seat.DeckId, guestId, language);
+        if (await writer.ReplaceAsync(target, guestId, picks, request.Revision) is not RoundWrite.Written written)
+        {
+            return await StaleAsync(seat.DeckId, guestId, language);
+        }
+        // Re-check after the commit, with no lock on the vote path (votes are the hot path). A withdrawal sets WithdrawnAt, commits,
+        // and only then takes its one-time snapshot of the voters holding the pick. Either this vote committed before that snapshot,
+        // and the withdrawal drops the pick, or it committed after, so WithdrawnAt was already committed and this read sees it and
+        // drops the pick here. QuestionWithdrawal's header points back to this.
+        if (await DropWithdrawnAsync(target, roundId, guestId, written) is not null)
+        {
+            return await StaleAsync(seat.DeckId, guestId, language);
+        }
+        return new VoteResult.Voted([.. written.Picks.Select(position => position + 1)], written.Revision);
+    }
+
+    // Null when the stored picks hold no withdrawn question. Otherwise the picks are written again without them (a stale write
+    // re-reads the answer and tries again, at most DROP_ATTEMPTS times) and the result is non-null: the vote answers stale.
+    private async Task<RoundWrite?> DropWithdrawnAsync(PollRoundRef target, Guid roundId, string guestId, RoundWrite.Written written)
+    {
+        IReadOnlyList<int> stored = written.Picks;
+        var revision = written.Revision;
+        RoundWrite? dropped = null;
+        for (var attempt = 0; attempt < DROP_ATTEMPTS; attempt++)
+        {
+            var withdrawn = await rows.WithdrawnPositionsAsync(roundId);
+            if (!stored.Any(withdrawn.Contains))
+            {
+                return dropped;
+            }
+            dropped = await writer.ReplaceAsync(target, guestId, [.. stored.Where(position => !withdrawn.Contains(position))], revision);
+            if (dropped is RoundWrite.Written next)
+            {
+                stored = next.Picks;
+                revision = next.Revision;
+            }
+            else if (dropped is RoundWrite.Stale && await views.AnswerAsync(roundId, guestId) is { } current)
+            {
+                stored = current.Picks;
+                revision = current.Revision;
+            }
+            else
+            {
+                return dropped;
+            }
+        }
+        return dropped;
     }
 
     public async Task<GuestQuestionsView?> ViewAsync(string code, string guestId, string? language)
