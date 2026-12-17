@@ -46,19 +46,29 @@ public sealed class QuestionTranslations(IServiceScopeFactory scopes, TimeProvid
 
     public async Task BackfillAsync(string deckId, string language, CancellationToken cancellationToken)
     {
+        // The shared read helpers (QaReader, QaRows) take no token, so the token is checked between each read and each item.
+        cancellationToken.ThrowIfCancellationRequested();
         await using var scope = scopes.CreateAsyncScope();
         var reader = scope.ServiceProvider.GetRequiredService<QaReader>();
-        if (await reader.LiveSessionAsync(deckId) is not { } session || await reader.OpenRoundAsync(session) is not { } roundId)
+        if (await reader.LiveSessionAsync(deckId) is not { } session)
+        {
+            return;
+        }
+        cancellationToken.ThrowIfCancellationRequested();
+        if (await reader.OpenRoundAsync(session) is not { } roundId)
         {
             return;
         }
         var rows = scope.ServiceProvider.GetRequiredService<QaRows>();
+        cancellationToken.ThrowIfCancellationRequested();
         var stored = (await rows.TranslationsAsync(roundId)).Where(t => t.Language == language).Select(t => t.Position).ToHashSet();
+        cancellationToken.ThrowIfCancellationRequested();
         var lacking = (await rows.QuestionsAsync(roundId)).Where(q => q.Language != language && !stored.Contains(q.Position)).ToList();
         var ordered = lacking.Where(q => q.State != QuestionState.Answered && q.HiddenAt == null)
             .Concat(lacking.Where(q => q.State == QuestionState.Answered || q.HiddenAt != null));
         foreach (var question in ordered)
         {
+            cancellationToken.ThrowIfCancellationRequested();
             Enqueue(deckId, new QuestionTranslationItem(roundId, question.Position, language));
         }
     }

@@ -362,6 +362,20 @@ public class QuestionTranslationTests : QaTestFixture
     }
 
     [Test]
+    public async Task Backfill_WhenTheTokenIsCancelled_ShouldThrowAndQueueNothing()
+    {
+        var seeded = await ArrangeAsync();
+        await QaRowSeed.QuestionAsync(seeded.RoundId, "Cancelled one?");
+        using var cancelled = new CancellationTokenSource();
+        await cancelled.CancelAsync();
+
+        var backfill = Factory.Services.GetRequiredService<IQuestionTranslations>().BackfillAsync(seeded.DeckId, "th", cancelled.Token);
+
+        await Should.ThrowAsync<OperationCanceledException>(backfill);
+        Translator.Requests.Items.Where(r => r.Text == "Cancelled one?").ShouldBeEmpty();
+    }
+
+    [Test]
     public async Task Backfill_WhenRowExists_ShouldNotCallAgain()
     {
         var seeded = await ArrangeAsync();
