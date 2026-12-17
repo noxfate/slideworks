@@ -129,8 +129,17 @@ export function nextRowsChangeAt(
   return due.length ? Math.min(...due) : null;
 }
 
-const rowText = (row: Row): string =>
-  row.words.map((word, i) => (i > 0 && word.space ? ' ' : '') + word.text).join('');
+// `tag`: text (such as "not translated") that follows the last word of a final with translated false. Its room is
+// reserved when the words are placed (D17).
+export type RowOptions = { tag?: string };
+
+const rowText = (row: Row, tagAfter?: (word: RowWord) => boolean, tag = ''): string =>
+  row.words
+    .map(
+      (word, i) =>
+        (i > 0 && word.space ? ' ' : '') + word.text + (tagAfter?.(word) ? ` ${tag}` : ''),
+    )
+    .join('');
 
 // A mutable copy of the state for one layRows call.
 type Work = {
@@ -140,9 +149,22 @@ type Work = {
   faded: number;
   nextId: number;
   lastWordAt: number | null;
+  tag: string | undefined; // reserved after the last word of a final with translated false
+  tail: Map<number, number>; // the index of the last word of each final seen in this call
   rowWidth: number; // the width the shown rows were laid out at: a revised row overflows against this (C1)
   dirty: boolean;
 };
+
+// Whether `word` is the last word of a final the translator failed: the tag follows it.
+function isTagged(work: Work, word: RowWord): boolean {
+  if (work.tag === undefined || word.translated) return false;
+  const last = work.tail.get(word.seq) ?? (work.placed.get(word.seq)?.count ?? 0) - 1;
+  return word.index === last;
+}
+
+// A row's text as it is measured for the fit: the tag counts after a tagged word.
+const fitText = (work: Work, row: Row): string =>
+  rowText(row, (word) => isTagged(work, word), ` ${work.tag ?? ''}`.trim());
 
 function startRow(work: Work, now: number): Row {
   const shown = shownRows(work.rows);
@@ -177,6 +199,7 @@ function addWord(
   measure: Measure,
   width: number,
   timings: RowTimings,
+  tagged = false,
 ): void {
   const silent = work.lastWordAt !== null && now - work.lastWordAt >= timings.fadeAfterMs;
   let current = shownRows(work.rows).reduce<Row | null>(
@@ -185,9 +208,11 @@ function addWord(
   );
   let need = current === null || silent;
   if (!need && current && current.words.length > 0) {
-    const text = rowText(current);
+    const text = fitText(work, current);
     const full = measure(text) >= timings.fullAt * width;
-    const over = measure(text + (word.space ? ' ' : '') + word.text) > width;
+    const reserve = tagged || isTagged(work, word) ? ` ${work.tag}` : '';
+    const over =
+      measure(rowText(current) + (word.space ? ' ' : '') + word.text + reserve) > width;
     need = full || over;
   }
   if (need) current = startRow(work, now);
@@ -239,7 +264,7 @@ function setRow(
   width: number,
   timings: RowTimings,
 ): void {
-  const widthOf = (words: RowWord[]) => measure(rowText({ ...target, words }));
+  const widthOf = (words: RowWord[]) => measure(fitText(work, { ...target, words }));
   const rowWidth = work.rowWidth;
   let keep = list.length;
   if (at >= 0 && widthOf(list) > rowWidth) {
@@ -331,6 +356,22 @@ function reviseSeq(
   return kept;
 }
 
+// A final settling onto placed words: when the tag after its last word no longer fits the row being written, the
+// word moves to a new row by the D7 rule. A frozen row keeps it.
+function fitTag(
+  work: Work,
+  line: CaptionLine,
+  now: number,
+  measure: Measure,
+  width: number,
+  timings: RowTimings,
+): void {
+  const target = writableRow(work, now, timings);
+  const at = target?.words.findIndex((word) => word.seq === line.seq && isTagged(work, word)) ?? -1;
+  if (!target || at < 0) return;
+  setRow(work, target, target.words, at, now, measure, width, timings);
+}
+
 // Takes one line's words: places the new ones and revises the placed ones whose text changed.
 function placeSeq(
   work: Work,
@@ -347,6 +388,7 @@ function placeSeq(
   // A final already seen is only replaced by a higher revision.
   if (held?.final && (!isFinal || line.revision <= held.revision)) return;
   const words = splitWords(line.text, line.lang);
+  if (isFinal) work.tail.set(line.seq, words.length - 1);
   const count = held ? reviseSeq(work, line, held.count, now, measure, width, timings) : 0;
   // Words stay in seq order: an older seq's growth was placed (or dropped) by reviseSeq, never after a newer seq's.
   const wanted = held && line.seq < work.newest ? count : words.length;
@@ -370,6 +412,7 @@ function placeSeq(
       measure,
       width,
       timings,
+      work.tag !== undefined && isFinal && !line.translated && index === words.length - 1,
     );
   }
   const total = Math.max(count, wanted);
@@ -385,6 +428,7 @@ function placeSeq(
   if (isFinal) {
     settleWords(work, line);
     work.dirty = true;
+    if (work.tag !== undefined && !line.translated) fitTag(work, line, now, measure, width, timings);
   } else if (wanted > count) work.dirty = true;
 }
 
@@ -409,6 +453,7 @@ export function layRows(
   measure: Measure,
   width: number,
   timings: RowTimings = ROW_TIMINGS,
+  options?: RowOptions,
 ): RowsState {
   let base = tick(state as EngineState, now, timings);
   if (isNewSource(base, input.lines)) base = { ...EMPTY_ENGINE_ROWS, width };
@@ -419,6 +464,8 @@ export function layRows(
     faded: base.engine.faded,
     nextId: base.engine.nextId,
     lastWordAt: base.lastWordAt,
+    tag: options?.tag,
+    tail: new Map(),
     rowWidth: base.width,
     dirty: false,
   };
