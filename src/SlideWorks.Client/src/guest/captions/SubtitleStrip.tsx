@@ -90,13 +90,17 @@ export function SubtitleStrip({
     >
       {!listeningStrip && (
         <div className="flex items-center gap-2 text-[11px] text-(--sw-night-muted)">
-          {!hidden && <span data-testid={IDS.guestHeader}>{headerText(lines.at(-1), t, ui)}</span>}
+          {!hidden && (
+            <span data-testid={IDS.guestHeader} className="min-w-0">
+              {headerText(lines.at(-1), t, ui)}
+            </span>
+          )}
           {resumable ? <StripResumeButton /> : <ListenButton />}
           <button
             type="button"
             data-testid={hidden ? IDS.guestShow : IDS.guestHide}
             onClick={hidden ? onShow : onHide}
-            className="ml-auto rounded-full bg-white/10 px-2.5 py-0.5 text-[11px] text-(--sw-night-2)"
+            className="ml-auto shrink-0 rounded-full bg-white/10 px-2.5 py-0.5 text-[11px] whitespace-nowrap text-(--sw-night-2)"
           >
             {hidden ? t('Show subtitles') : t('Hide subtitles')}
           </button>

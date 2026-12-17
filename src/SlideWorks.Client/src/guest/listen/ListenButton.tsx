@@ -15,7 +15,7 @@ export function ListenButton(): ReactNode {
       type="button"
       data-testid={IDS.listenButton}
       onClick={open}
-      className="inline-flex items-center gap-1 rounded-full bg-(--sw-accent) px-2.5 py-0.5 text-[11px] font-semibold text-white"
+      className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-(--sw-accent) px-2.5 py-0.5 text-[11px] font-semibold text-white"
     >
       <HeadphonesIcon />
       {t('Listen')}

@@ -62,7 +62,7 @@ export function ListeningStrip({ feed }: { feed: CaptionFeed }): ReactNode {
           type="button"
           data-testid={paused ? IDS.resume : IDS.stop}
           onClick={paused ? listen.resume : listen.stop}
-          className="ml-auto rounded-full bg-white/10 px-2.5 py-0.5 text-[11px] text-(--sw-night-2)"
+          className="ml-auto shrink-0 rounded-full bg-white/10 px-2.5 py-0.5 text-[11px] whitespace-nowrap text-(--sw-night-2)"
         >
           {paused ? t('Resume') : t('Stop')}
         </button>
@@ -121,7 +121,7 @@ export function StripResumeButton(): ReactNode {
       type="button"
       data-testid={IDS.resume}
       onClick={resume}
-      className="rounded-full bg-violet-500 px-2.5 py-0.5 text-[11px] font-medium text-white"
+      className="shrink-0 rounded-full bg-violet-500 px-2.5 py-0.5 text-[11px] font-medium whitespace-nowrap text-white"
     >
       {t('Resume')}
     </button>
