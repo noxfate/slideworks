@@ -1,0 +1,5 @@
+{
+  "lint": false,
+  "globs": ["src/SlideWorks.Client/src/guest/language/*.{ts,tsx}"],
+  "keys": {}
+}

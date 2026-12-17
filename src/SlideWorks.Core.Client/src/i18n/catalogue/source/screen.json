@@ -1,0 +1,10 @@
+{
+  "lint": false,
+  "globs": [
+    "src/SlideWorks.Client/src/qa/screen/*.tsx",
+    "src/SlideWorks.Client/src/slides/layouts/{QaLayout,PollLayout,WordCloudLayout,JoinLayout,PollBar,OpenTextLayout}.tsx",
+    "src/SlideWorks.Client/src/slides/layouts/qaTitle.ts",
+    "src/SlideWorks.Client/src/slides/chrome/{JoinBar,DeepDiveMark,DraftStamp,PartTracker,SlideFooter}.tsx"
+  ],
+  "keys": {}
+}

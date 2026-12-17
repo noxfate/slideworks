@@ -1,0 +1,8 @@
+{
+  "lint": false,
+  "globs": [
+    "src/SlideWorks.Client/src/guest/listen/*.{ts,tsx}",
+    "src/SlideWorks.Client/src/guest/captions/*.{ts,tsx}"
+  ],
+  "keys": {}
+}

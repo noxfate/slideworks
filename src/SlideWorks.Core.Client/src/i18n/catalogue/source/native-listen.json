@@ -1,0 +1,5 @@
+{
+  "lint": false,
+  "globs": ["src/SlideWorks.Mobile/src/listen/*.{ts,tsx}"],
+  "keys": {}
+}

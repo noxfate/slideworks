@@ -13,7 +13,11 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@microsoft/signalr": "^10.0.11"
+    "@formatjs/icu-messageformat-parser": "^3.5.23",
+    "@microsoft/signalr": "^10.0.11",
+    "i18next": "^27.2.13",
+    "i18next-icu": "^2.7.1",
+    "intl-messageformat": "^12.2.1"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

@@ -1,0 +1,16 @@
+{
+  "lint": false,
+  "globs": [],
+  "keys": {
+    "Back": "Button that goes back one step in a sheet or screen. One short word, about 8 characters of room.",
+    "Cancel": "Button that dismisses a sheet or dialog without doing anything. One short word, about 10 characters of room.",
+    "Close": "Button or icon label that closes a sheet, banner or note. One short word, about 10 characters of room.",
+    "Done": "Button that finishes a step and closes the sheet. One short word, about 10 characters of room.",
+    "Loading": "Shown while a screen or list is loading. One word, about 12 characters of room.",
+    "Not now": "Button that declines a prompt for now, so it can be asked again later. Short, about 12 characters of room.",
+    "Open Settings": "Button that opens the phone's system settings, for example to allow the camera. About 16 characters of room.",
+    "Reconnecting…": "Status shown while the connection to the talk is lost and being retried. Keep the ellipsis. About 16 characters of room.",
+    "Send": "Button that sends what the guest typed or chose. One short word, about 10 characters of room.",
+    "Try again": "Button that repeats an action that failed. Short, about 14 characters of room."
+  }
+}

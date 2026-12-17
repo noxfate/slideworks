@@ -1,0 +1,9 @@
+{
+  "lint": false,
+  "globs": [
+    "src/SlideWorks.Client/src/polls/guest/*.{ts,tsx}",
+    "src/SlideWorks.Client/src/openResponses/guest/*.{ts,tsx}",
+    "src/SlideWorks.Client/src/openResponses/errors.ts"
+  ],
+  "keys": {}
+}

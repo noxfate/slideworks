@@ -1,0 +1,8 @@
+{
+  "lint": false,
+  "globs": [
+    "src/SlideWorks.Client/src/qa/guest/{AskSheet,AskBar,AskSheetContext,PollOpenedBanner}.tsx",
+    "src/SlideWorks.Client/src/qa/guest/questionErrorText.ts"
+  ],
+  "keys": {}
+}

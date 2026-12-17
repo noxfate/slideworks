@@ -1,0 +1,13 @@
+{
+  "lint": false,
+  "globs": [
+    "src/SlideWorks.Mobile/src/screens/home/{HomeScreen,JoinCard,CodeBoxes,Keypad}.tsx",
+    "src/SlideWorks.Mobile/src/screens/join/*.{ts,tsx}",
+    "src/SlideWorks.Mobile/src/screens/scan/*.tsx",
+    "src/SlideWorks.Mobile/src/screens/guest/GuestScreen.tsx",
+    "src/SlideWorks.Mobile/src/ui/Sheet.tsx",
+    "src/SlideWorks.Mobile/src/screenTitles.ts",
+    "src/SlideWorks.Mobile/app/_layout.tsx"
+  ],
+  "keys": {}
+}

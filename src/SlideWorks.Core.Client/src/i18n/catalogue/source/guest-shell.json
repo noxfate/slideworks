@@ -1,0 +1,9 @@
+{
+  "lint": false,
+  "globs": [
+    "src/SlideWorks.Client/src/guest/*.{ts,tsx}",
+    "src/SlideWorks.Client/src/guest/layout/*.{ts,tsx}",
+    "src/SlideWorks.Client/src/guest/landscape/*.{ts,tsx}"
+  ],
+  "keys": {}
+}

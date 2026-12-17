@@ -1,0 +1,9 @@
+{
+  "lint": false,
+  "globs": [
+    "src/SlideWorks.Client/src/qa/guest/{QuestionList,GuestTabs,QuestionsEmpty,ReactionRow,ReactionsLive,QuestionsLive}.tsx",
+    "src/SlideWorks.Client/src/qa/guest/usePhoneReactions.ts",
+    "src/SlideWorks.Client/src/qa/emoji.ts"
+  ],
+  "keys": {}
+}
