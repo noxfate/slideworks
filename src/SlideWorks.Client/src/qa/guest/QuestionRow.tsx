@@ -54,6 +54,14 @@ const BOX: Record<NonNullable<GuestQuestion['sentAs']>['state'], string> = {
   failed: 'border-[#fde68a] bg-[#fffbeb] text-[#78350f]',
 };
 
+// The short label of the speaker's language. SentAs.language is always a catalogue code (C8), so a miss is a broken
+// contract and says so.
+function languageTag(code: string) {
+  const language = languageOf(code);
+  if (language === undefined) throw new Error(`SentAs.language "${code}" is not a catalogue code`);
+  return language.short;
+}
+
 // A small spinner that holds still under reduced motion.
 function Spinner() {
   return (
@@ -265,7 +273,7 @@ export function QuestionRow({ question, presenter }: QuestionRowProps) {
                 <small className="flex items-center gap-1.5 text-[9.5px] leading-[1.2] font-bold tracking-[.06em] text-[#4c2fc4] uppercase">
                   {t('Sent to {presenter} as', { presenter })}
                   <span className="rounded-[4px] bg-white/70 px-[5px] py-[3px] leading-none font-semibold tracking-[.02em] whitespace-nowrap normal-case">
-                    {languageOf(sentAs.language)?.short ?? sentAs.language}
+                    {languageTag(sentAs.language)}
                   </span>
                 </small>
                 <span className="[overflow-wrap:anywhere]">{sentAs.text}</span>

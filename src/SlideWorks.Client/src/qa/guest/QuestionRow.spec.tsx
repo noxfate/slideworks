@@ -5,8 +5,10 @@ import {
   guestQuestion,
   guestQuestionExample,
   guestQuestions,
+  qaRoom,
 } from '../../test-support/fixtures/qaStates';
 import {
+  QA_LIST_TEST_IDS,
   questionNotTranslatedTestId,
   questionMetaTestId,
   questionOriginalTestId,
@@ -19,7 +21,12 @@ import {
   questionWithdrawTestId,
 } from '../testIds';
 import type { GuestQuestion } from '../types';
+import { AudienceHarness } from '../../test-support/AudienceHarness';
+import { guestView } from '../../test-support/fixtures/guestStates';
+import { stubDeckHub } from '../../test-support/stubDeckHub';
+import { stubQuestionsApi } from '../../test-support/stubQuestionsApi';
 import { QuestionList } from './QuestionList';
+import { QuestionsLive } from './QuestionsLive';
 import { QuestionsFixture, type QuestionsFixtureProps } from './QuestionsFixture';
 import { questionErrorText } from './questionErrorText';
 
@@ -124,11 +131,27 @@ test('QuestionRow_WhenWithdrawIsRefused_ShouldShowTheRefusalAndKeepTheRow', asyn
   mount,
   page,
 }) => {
-  await mount(list([own], { error: 'answered', errorFrom: 'withdraw' }));
+  const room = qaRoom('open');
+  const live = guestView('live', { room });
+  await stubDeckHub(page, { audience: { state: live.state } });
+  const api = await stubQuestionsApi(page, { view: guestQuestions('ownSentAs', { room }) });
+  api.queueWithdraw({ status: 409, json: { error: 'answered' } });
+  await mount(
+    <AudienceHarness code="482913" view={live}>
+      <QuestionsLive code="482913" language="en" room={room} status="live" showing={false}>
+        <div style={{ width: 360, padding: 16, background: 'var(--sw-night)' }}>
+          <QuestionList presenter="Sam" />
+        </div>
+      </QuestionsLive>
+    </AudienceHarness>,
+  );
+  await expect(page.getByTestId(questionSentAsTestId(1))).toBeVisible();
   await page.getByTestId(questionWithdrawTestId(1)).click();
   const refusal = questionErrorText('answered', { presenter: 'Sam', t: englishT });
   await expect(page.getByText(refusal)).toBeVisible();
+  expect(api.withdrawals).toEqual([1]);
   await expect(page.getByTestId(questionRowTestId(1))).toBeVisible();
+  await expect(page.getByTestId(questionWithdrawTestId(1))).toBeEnabled();
 });
 
 test('QuestionRow_WhenOthersQuestionIsTranslated_ShouldTagItAndToggleTheOriginalWithItsLanguageName', async ({
@@ -167,7 +190,13 @@ test('QuestionRow_WhenTranslationIsPendingAfterALanguageSwitch_ShouldShowTransla
   await page.getByTestId(questionShowOriginalTestId(1)).click();
   await expect(page.getByTestId(questionOriginalTestId(1))).toBeVisible();
   await expect(page.getByTestId(questionTranslatingTestId(2))).toHaveText('Translating…');
-  const before = await page.getByTestId(questionRowTestId(2)).boundingBox();
+  const order = () =>
+    page
+      .getByTestId(QA_LIST_TEST_IDS.list)
+      .locator('li')
+      .evaluateAll((rows) => rows.map((r) => r.getAttribute('data-testid')));
+  const before = await order();
+  expect(before).toEqual([questionRowTestId(1), questionRowTestId(2)]);
 
   const arrived: GuestQuestion = {
     ...second,
@@ -178,10 +207,13 @@ test('QuestionRow_WhenTranslationIsPendingAfterALanguageSwitch_ShouldShowTransla
   await component.update(list([first, arrived]));
   await expect(page.getByTestId(questionTranslatedTestId(2))).toBeVisible();
   await expect(page.getByTestId(questionTranslatingTestId(2))).toHaveCount(0);
+  expect(await order()).toEqual(before);
+  await expect(page.getByTestId(questionShowOriginalTestId(1))).toHaveAttribute(
+    'aria-expanded',
+    'true',
+  );
   await expect(page.getByTestId(questionOriginalTestId(1))).toBeVisible();
-  const after = await page.getByTestId(questionRowTestId(2)).boundingBox();
-  expect(after?.y).toBeGreaterThanOrEqual(before?.y ?? 0);
-  expect(await page.getByTestId(questionRowTestId(1)).boundingBox()).not.toBeNull();
+  await expect(page.getByTestId(questionOriginalTestId(2))).toHaveCount(0);
 });
 
 test('QuestionRow_WhenReadingInThai_ShouldNameTheOriginalLanguageAndAgeInThai', async ({
