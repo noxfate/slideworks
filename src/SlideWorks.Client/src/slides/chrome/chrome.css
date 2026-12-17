@@ -142,10 +142,9 @@
 
 .sw-footer-text {
   min-width: 0;
-  /* Room for descenders and Thai marks inside the clip, without moving the line. */
-  padding-block: 2px;
-  margin-block: -2px;
-  overflow: hidden;
+  /* Clip sideways only: Thai marks and descenders may overflow the box vertically, so the box keeps its height. */
+  overflow-x: clip;
+  overflow-y: visible;
   text-overflow: ellipsis;
   white-space: nowrap;
 }

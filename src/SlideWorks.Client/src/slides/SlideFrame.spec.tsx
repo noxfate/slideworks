@@ -428,6 +428,15 @@ test('the logo renders at the end of the footer, after the draft chip', async ({
   });
 });
 
+test('Thai marks in the footer are not clipped above or below the text box', async ({ mount, page }) => {
+  await mount(slide({ deckTitle: 'ภาษาไทย ผู้ที่ ปู่ ญี่ปุ่น', author: 'ฟ้า' }));
+
+  const text = page.getByTestId('slide-footer-text');
+  // Clipped sideways only, so a mark or descender past the line box stays visible and the box keeps its place.
+  expect(await text.evaluate((e) => getComputedStyle(e).overflowY)).toBe('visible');
+  expect(await text.evaluate((e) => getComputedStyle(e).overflowX)).toBe('clip');
+});
+
 test('a footer line too long for its row ends in an ellipsis on one line', async ({
   mount,
   page,

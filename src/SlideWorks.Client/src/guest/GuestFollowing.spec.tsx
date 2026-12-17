@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/experimental-ct-react';
+import { createI18n } from '@slideworks/core/i18n/i18n';
 import { AppRoutes } from '../AppRoutes';
 import { audienceState, guestView } from '../test-support/fixtures/guestStates';
 import { stubApi } from '../test-support/stubApi';
@@ -456,6 +457,9 @@ test('GuestFollowing_WhenReaderIsJapanese_ShouldShowSlideCounterThroughT', async
     { hooksConfig: { lang: 'ja' } },
   );
   await expect(page.getByTestId(GUEST_TEST_IDS.progress)).toHaveText('3 / 12');
-  await expect(page.getByText('スライド 3 / 12')).toHaveText('スライド 3 / 12');
+  // Read from the ja catalogue, not typed here, so the check follows the translation.
+  const counter = createI18n('ja').t('Slide {index} of {count}', { index: 3, count: 12 });
+  expect(counter).toContain('3');
+  await expect(page.getByText(counter, { exact: true })).toHaveText(counter);
   await expect(page.getByText(/\{(index|count)\}/)).toHaveCount(0);
 });
