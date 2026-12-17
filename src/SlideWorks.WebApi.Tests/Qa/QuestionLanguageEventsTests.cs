@@ -23,9 +23,12 @@ public class QuestionLanguageEventsTests : ApiTestFixture
 
     private CapturingLoggerProvider _logs = null!;
 
+    private CapturingLoggerProvider _eventLogs = null!;
+
     protected override Action<IServiceCollection>? ConfigureTestServices => services =>
     {
         _logs = CapturingLoggerProvider.Replace<QuestionBackfill>(services);
+        _eventLogs = CapturingLoggerProvider.Replace<QuestionLanguageEvents>(services);
         services.AddSingleton<ControlledTranslations>().AddSingleton<IQuestionTranslations>(provider => provider.GetRequiredService<ControlledTranslations>());
         FakeQuestionPublisher.AddTo(services);
     };
@@ -215,6 +218,9 @@ public class QuestionLanguageEventsTests : ApiTestFixture
 
             await Bounded.AwaitAsync(Translations.Backfilled.WhenAsync(calls => calls.Contains($"{deck}/ja")), "the backfill");
             Translations.CallsFor(deck).ShouldBe([$"{deck}/ja"]);
+            await Bounded.AwaitAsync(_eventLogs.WhenLogged(line => line.Contains($"failed for deck {deck}")), "the logged failure");
+            var failure = _eventLogs.Lines.Single(line => line.Contains($"failed for deck {deck}"));
+            failure.Split('\n')[0].ShouldEndWith($"Publishing questionControl after a language change failed for deck {deck}");
         }
         finally
         {
