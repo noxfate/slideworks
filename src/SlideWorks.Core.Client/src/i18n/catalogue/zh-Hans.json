@@ -11,7 +11,7 @@
   "Add one with the phone's voice installer, then come back.": "用手机的语音安装程序添加一个，然后回到这里。",
   "Add one: Settings › Accessibility › Spoken Content › Voices › {language}, then come back.": "添加语音：设置 › 辅助功能 › 朗读内容 › 声音 › {language}，然后回到这里。",
   "Add one: Settings › Accessibility › Spoken Content › Voices › {language}. Then reopen this sheet.": "添加语音：设置 › 辅助功能 › 朗读内容 › 声音 › {language}。然后重新打开此面板。",
-  "Add one: Settings › Text-to-speech › Preferred engine › Install voice data › {language}. Then reopen this sheet.": "添加语音：设置 › 文字转语音 › 首选引擎 › 安装语音数据 › {language}。然后重新打开此面板。",
+  "Add one: Settings › Text-to-speech › Preferred engine › Install voice data › {language}. Then reopen this sheet.": "添加语音：设置 › 文字转语音输出 › 首选引擎 › 安装语音数据 › {language}。然后重新打开此面板。",
   "Allow the camera": "允许使用相机",
   "Anonymous": "匿名",
   "Answer sent": "回答已发送",
