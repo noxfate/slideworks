@@ -335,7 +335,9 @@ test('screenshot: CaptionsLayer_WhenTopRowFaded_ShouldMatchScreenshot', async ({
   await mountPlayer(mount, page, screen(deckWith(true, true), feedOfFinals(2)));
   await expect.poll(() => livePhases(page)).toEqual(['shown', 'shown']);
   await page.clock.runFor(5000);
-  await expect.poll(() => livePhases(page)).toEqual(['fading', 'shown']);
+  // The top row has faded and gone; the other row stays in its slot.
+  await expect.poll(() => liveSlots(page)).toEqual(['1']);
+  await expect.poll(() => livePhases(page)).toEqual(['shown']);
 
   await expect(page.getByTestId('player-canvas')).toHaveScreenshot('captions-top-row-faded.png', {
     maxDiffPixels: 4000,
