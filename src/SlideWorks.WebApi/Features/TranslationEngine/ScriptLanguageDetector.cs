@@ -1,4 +1,5 @@
 using System.Text;
+using System.Text.RegularExpressions;
 using Agoda.IoC.Core;
 using Lingua;
 
@@ -14,8 +15,8 @@ namespace SlideWorks.WebApi.Features.TranslationEngine;
 //      that exist in one form only (HanVariants), and zh-Hans when none tells.
 //   4. Latin: the Lingua n-gram detector (Apache-2.0, models ship in its package) over the ten Latin catalogue
 //      languages. The hint when the text is short, when Lingua is unsure between its first and second guess, or when the
-//      hint is the guess's twin (id and ms, es and pt are close pairs: the hint wins). Low accuracy mode keeps a
-//      detection well under a millisecond.
+//      hint is its second guess within HINT_MARGIN of the first (a near-tie goes to the hint). A fast low
+//      accuracy pass decides; the slower probabilities are computed only when it disagrees with a Latin hint.
 //   5. Any other script (Cyrillic, Arabic) is not in the catalogue: the hint.
 // The detector is built once and is safe on many threads (Lingua's own contract).
 [RegisterSingleton(For = typeof(ILanguageDetector))]
@@ -23,6 +24,11 @@ public sealed class ScriptLanguageDetector : ILanguageDetector
 {
     // Fewer Latin letters than this are too little for n-grams: "ok?", "API", "thanks".
     private const int MIN_LATIN_LETTERS = 12;
+
+    // The hint wins over Lingua's first guess when the hint is its second guess (or first) and trails the first by less
+    // than this much probability: 0.2 keeps a near-tie (id 0.54 against ms 0.46) with the hint and a clear answer
+    // (vi 1.00 against en 0.00) with Lingua.
+    private const double HINT_MARGIN = 0.2;
 
     // Lingua answers Unknown when its first guess does not lead the second by this relative distance.
     private const double MIN_DISTANCE = 0.1;
@@ -47,6 +53,19 @@ public sealed class ScriptLanguageDetector : ILanguageDetector
         .WithLowAccuracyMode()
         .WithMinimumRelativeDistance(MIN_DISTANCE)
         .Build());
+
+    // Normal accuracy mode, built only when the fast guess disagrees with a Latin hint: it is slow (milliseconds) but
+    // its probabilities are meaningful for near-ties, which the low accuracy mode flattens.
+    private static readonly Lazy<LanguageDetector> _confidences = new(() => LanguageDetectorBuilder
+        .FromLanguages([.. _latin.Keys])
+        .WithPreloadedLanguageModels()
+        .Build());
+
+    // A bare domain with an optional port and path: slides.example.com/questions/when.
+    private static readonly Regex _domain = new(
+        @"^[\p{L}\p{N}-]+(\.[\p{L}\p{N}-]+)*\.[A-Za-z]{2,}(:\d+)?([/?#]\S*)?$",
+        RegexOptions.Compiled | RegexOptions.CultureInvariant,
+        TimeSpan.FromMilliseconds(50));
 
     private enum Script { Thai, Kana, Hangul, Han, Latin, Other }
 
@@ -130,12 +149,19 @@ public sealed class ScriptLanguageDetector : ILanguageDetector
         {
             return hint;
         }
-        return IsClosePair(guess, hint) ? hint : guess;
+        return guess != hint && HintIsNearTie(Prose(text), hint) ? hint : guess;
     }
 
-    // id and ms, es and pt read alike: when the hint is the guess's twin, the hint wins.
-    private static bool IsClosePair(string guess, string hint) =>
-        (guess, hint) is ("id", "ms") or ("ms", "id") or ("es", "pt") or ("pt", "es");
+    private static bool HintIsNearTie(string prose, string hint)
+    {
+        if (!_latin.ContainsValue(hint))
+        {
+            return false;
+        }
+        var ranked = _confidences.Value.ComputeLanguageConfidenceValues(prose).Take(2).ToArray();
+        var top = ranked[0].Value;
+        return ranked.Any(entry => _latin.TryGetValue(entry.Key, out var code) && code == hint && top - entry.Value < HINT_MARGIN);
+    }
 
     private static int[] Count(string text)
     {
@@ -154,8 +180,13 @@ public sealed class ScriptLanguageDetector : ILanguageDetector
     private static string Prose(string text) =>
         string.Join(' ', text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).Where(word => !IsNotProse(word)));
 
-    private static bool IsNotProse(string word) =>
-        word.StartsWith('@') || word.Contains("://", StringComparison.Ordinal) || word.StartsWith("www.", StringComparison.OrdinalIgnoreCase);
+    // A URL, a domain with a path, or an @name or address, even with brackets or punctuation around it.
+    private static bool IsNotProse(string word)
+    {
+        var token = word.Trim('(', ')', '[', ']', '{', '}', '<', '>', '"', '\'', '.', ',', ';', ':', '!', '?');
+        return token.Contains('@') || token.Contains("://", StringComparison.Ordinal) || token.StartsWith('/')
+            || token.StartsWith("www.", StringComparison.OrdinalIgnoreCase) || _domain.IsMatch(token);
+    }
 
     private static Script ScriptOf(int code) => code switch
     {

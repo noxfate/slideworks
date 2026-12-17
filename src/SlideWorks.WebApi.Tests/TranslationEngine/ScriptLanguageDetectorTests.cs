@@ -157,10 +157,38 @@ public class ScriptLanguageDetectorTests
         _detector.Detect(text, hint).ShouldBe(hint);
     }
 
-    [Test]
-    public void Detect_WhenUrlOnly_ShouldBeTheHint()
+    [TestCase("https://example.com/talks/สไลด์ @samrivera", "pt")]
+    [TestCase("slides.example.com/questions/when", "pt")]
+    [TestCase("(@sam) @sam, www.example.org (slides.example.com/talks/สไลด์)", "pt")]
+    public void Detect_WhenUrlOnly_ShouldBeTheHint(string text, string hint)
     {
-        _detector.Detect("https://example.com/talks/สไลด์ @samrivera", "pt").ShouldBe("pt");
+        _detector.Detect(text, hint).ShouldBe(hint);
+    }
+
+    [Test]
+    public void Detect_WhenEnglishAroundBareDomain_ShouldIgnoreTheDomainAndBeEn()
+    {
+        _detector.Detect("(@sam) will the slides be shared at slides.example.com/talks/สไลด์ after the talk today?", "th").ShouldBe("en");
+    }
+
+    [Test]
+    public void Detect_WhenTraditionalSentenceWithSharedCharsAndHintEn_ShouldBeZhHant()
+    {
+        _detector.Detect("家人來了嗎", "en").ShouldBe("zh-Hant");
+    }
+
+    [TestCase("wat is the beste plan for you", "nl", "nl")]
+    [TestCase("la pizza del restaurant", "pt", "pt")]
+    [TestCase("la musica del festival", "es", "es")]
+    public void Detect_WhenHintIsWithinTheMarginOfTheTopGuess_ShouldBeTheHint(string text, string hint, string expected)
+    {
+        _detector.Detect(text, hint).ShouldBe(expected);
+    }
+
+    [Test]
+    public void Detect_WhenHintIsFarBehindTheTopGuess_ShouldBeTheGuess()
+    {
+        _detector.Detect("Merci pour la présentation, pouvez-vous répéter la dernière partie de la démonstration ?", "de").ShouldBe("fr");
     }
 
     [Test]
