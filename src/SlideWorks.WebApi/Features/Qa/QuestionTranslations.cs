@@ -19,10 +19,10 @@ namespace SlideWorks.WebApi.Features.Qa;
 //   The targets translate in parallel, each result stored in its own scope as it lands (Translated with text, else a Failed
 //   row, final: never retried), then the list revision moves and the publisher runs, so guests re-read (D27). A duplicate key
 //   (a backfill stored it first) is not an error.
-// - The hold (D4): a one-shot timer on TimeProvider, started when the question is queued, ends QuestionHold.Window later. If
+// - The hold (D4): a one-shot timer on TimeProvider, due at the question's stored AskedAt plus QuestionHold.Window. If
 //   the item has not ended by then, the revision moves once more and the publisher runs, so a reader whose translation isn't
 //   stored gets the original marked as pending. An item that ends first stops its timer. A question still waiting behind an
-//   earlier one when its hold ends moves the revision too, even if it would have had no target.
+//   earlier one when its hold ends has no targets known yet: if it then has some, the revision moves when it is taken.
 // - A backfill (a reader's language changed) queues one item per question lacking that language, open and waiting questions
 //   first, then answered and hidden (D8, D30), with no hold.
 // - Memory is bounded (QuestionTranslationQueue.MAX_PENDING per deck).
@@ -34,12 +34,31 @@ public sealed class QuestionTranslations(IServiceScopeFactory scopes, TimeProvid
     private readonly ConcurrentDictionary<string, QuestionTranslationQueue> _queues = new(StringComparer.Ordinal);
     private readonly CancellationTokenSource _stop = new();
 
-    public Task QueueAsync(string deckId, Guid roundId, int position, CancellationToken cancellationToken)
+    public async Task QueueAsync(string deckId, Guid roundId, int position, CancellationToken cancellationToken)
     {
         var item = new QuestionTranslationItem(roundId, position, null);
-        item.Hold = clock.CreateTimer(_ => Task.Run(() => HoldEndedAsync(deckId, item), CancellationToken.None), null, QuestionHold.Window, Timeout.InfiniteTimeSpan);
+        // The hold ends at the stored AskedAt plus the window, so delays on the request path don't stretch it (D4).
+        var askedAt = await AskedAtAsync(roundId, position);
+        if (askedAt is { } at)
+        {
+            var left = at + QuestionHold.Window - clock.GetUtcNow();
+            item.Hold = clock.CreateTimer(_ => Task.Run(() => HoldEndedAsync(deckId, item), CancellationToken.None), null, left > TimeSpan.Zero ? left : TimeSpan.Zero, Timeout.InfiniteTimeSpan);
+        }
         Enqueue(deckId, item);
-        return Task.CompletedTask;
+    }
+
+    private async Task<DateTimeOffset?> AskedAtAsync(Guid roundId, int position)
+    {
+        try
+        {
+            await using var scope = scopes.CreateAsyncScope();
+            return (await scope.ServiceProvider.GetRequiredService<QaRows>().QuestionAsync(roundId, position + 1))?.AskedAt;
+        }
+        catch (Exception exception) when (!_stop.IsCancellationRequested)
+        {
+            log.LogError(exception, "The ask time of question {Position} of round {RoundId} could not be read; no hold", position + 1, roundId);
+            return null;
+        }
     }
 
     public async Task BackfillAsync(string deckId, string language, CancellationToken cancellationToken)
@@ -149,9 +168,15 @@ public sealed class QuestionTranslations(IServiceScopeFactory scopes, TimeProvid
             from = question.Language;
             targets = [.. wanted.Where(l => l != from && !stored.Contains(l)).Distinct(StringComparer.Ordinal)];
         }
+        var holdAlreadyEnded = item.Plan(targets);
         if (targets.Count == 0)
         {
             return;
+        }
+        if (holdAlreadyEnded)
+        {
+            // The hold ended while the item waited its turn: readers get the original as pending, so tell them once.
+            await BumpAndPublishAsync(deckId, item.RoundId);
         }
         await Task.WhenAll(targets.Select(to => TranslateAndStoreAsync(deckId, item, text, from, to)));
     }
@@ -168,9 +193,7 @@ public sealed class QuestionTranslations(IServiceScopeFactory scopes, TimeProvid
     // one language failing leaves the others alone.
     private async Task TranslateAndStoreAsync(string deckId, QuestionTranslationItem item, string text, string from, string to)
     {
-        var started = clock.GetTimestamp();
-        var (outcome, translated, modelId) = await TranslateAsync(text, from, to);
-        var ms = (int)clock.GetElapsedTime(started).TotalMilliseconds;
+        var (outcome, translated, modelId, ms) = await TranslateAsync(text, from, to);
         try
         {
             await using (var scope = scopes.CreateAsyncScope())
@@ -194,9 +217,11 @@ public sealed class QuestionTranslations(IServiceScopeFactory scopes, TimeProvid
                 catch (DbUpdateException exception) when (db.IsUniqueViolation(exception, "PK_QuestionTranslations"))
                 {
                     log.LogInformation(exception, "Question {Position} of round {RoundId} to {To} was already stored", item.Position + 1, item.RoundId, to);
+                    item.Stored(to);
                     return;
                 }
             }
+            item.Stored(to);
             log.LogInformation("Question {Position} of round {RoundId} to {To}: {Outcome} in {Ms} ms", item.Position + 1, item.RoundId, to, outcome, ms);
             await BumpAndPublishAsync(deckId, item.RoundId);
         }
@@ -206,8 +231,8 @@ public sealed class QuestionTranslations(IServiceScopeFactory scopes, TimeProvid
         }
     }
 
-    // The engine's answer as a row's outcome, text and model: Translated with non-blank text, else Failed.
-    private async Task<(QuestionTranslationOutcome Outcome, string? Text, string? ModelId)> TranslateAsync(string text, string from, string to)
+    // The engine's answer as a row's outcome, text, model and the engine's own latency: Translated with non-blank text, else Failed.
+    private async Task<(QuestionTranslationOutcome Outcome, string? Text, string? ModelId, int Ms)> TranslateAsync(string text, string from, string to)
     {
         try
         {
@@ -215,19 +240,19 @@ public sealed class QuestionTranslations(IServiceScopeFactory scopes, TimeProvid
             var result = await scope.ServiceProvider.GetRequiredService<ITranslator>()
                 .TranslateAsync(new TranslationRequest(text, from, to, TranslationContext.None, TranslationSource.Live), _stop.Token);
             return result.Outcome == TranslationOutcome.Translated && !string.IsNullOrWhiteSpace(result.Text)
-                ? (QuestionTranslationOutcome.Translated, result.Text, result.ModelId)
-                : (QuestionTranslationOutcome.Failed, null, result.ModelId);
+                ? (QuestionTranslationOutcome.Translated, result.Text, result.ModelId, result.LatencyMs)
+                : (QuestionTranslationOutcome.Failed, null, result.ModelId, result.LatencyMs);
         }
         catch (Exception exception) when (!_stop.IsCancellationRequested)
         {
             log.LogWarning(exception, "A question to {To} failed to translate", to);
-            return (QuestionTranslationOutcome.Failed, null, null);
+            return (QuestionTranslationOutcome.Failed, null, null, 0);
         }
     }
 
     private async Task HoldEndedAsync(string deckId, QuestionTranslationItem item)
     {
-        if (item.Done)
+        if (!item.HoldEnded())
         {
             return;
         }

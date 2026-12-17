@@ -32,6 +32,9 @@ public class QuestionTranslationTests : QaTestFixture
 
     private FakeLanguageDetector Detector => Factory.Services.GetRequiredService<FakeLanguageDetector>();
 
+    // The ko calls so far: the app's translator is shared, so a test gates the calls after these.
+    private int KoCalls => Translator.Requests.Items.Count(r => r.To == "ko");
+
     private CountingPublisher Published => Factory.Services.GetRequiredService<CountingPublisher>();
 
     protected override void ConfigureQaServices(IServiceCollection services)
@@ -122,17 +125,89 @@ public class QuestionTranslationTests : QaTestFixture
     {
         var seeded = await ArrangeAsync();
         await using var guest = await JoinAsync(seeded, "vi");
+        Translator.Hold("vi");
         var revisions = Factory.Services.GetRequiredService<QaRevisions>();
         var before = await revisions.CurrentAsync(seeded.RoundId.ToString());
 
         await AskAsync(guest, seeded, ThaiText("bump"));
+        await Published.WhenAsync(seeded.DeckId, 2);
+
+        // The ask bumped once and the stored en row once more; vi is still out.
+        var withEn = await revisions.CurrentAsync(seeded.RoundId.ToString());
+        withEn.ShouldBe(before + 2);
+        (await TranslationsAsync(seeded.RoundId)).ShouldHaveSingleItem().Language.ShouldBe("en");
+        await Translator.WhenCalled("vi", 1);
+        Translator.ReleaseCall("vi", 0);
         await Published.WhenAsync(seeded.DeckId, 3);
 
-        // The ask bumped once, and each of the two stored translations once more.
-        var after = await revisions.CurrentAsync(seeded.RoundId.ToString());
-        after.ShouldBeGreaterThan(before);
+        (await revisions.CurrentAsync(seeded.RoundId.ToString())).ShouldBe(withEn + 1);
         Published.CallsFor(seeded.DeckId).ShouldBe(3);
         (await TranslationsAsync(seeded.RoundId)).Count.ShouldBe(2);
+    }
+
+    [Test]
+    public async Task Ask_WhenTranslated_ShouldStoreTheEnginesLatency()
+    {
+        var seeded = await ArrangeAsync();
+        await using var guest = await JoinAsync(seeded, "ja");
+        Translator.Latency("ja", 321);
+
+        await AskAsync(guest, seeded, ThaiText("latency"));
+        await Published.WhenAsync(seeded.DeckId, 3);
+
+        var stored = (await TranslationsAsync(seeded.RoundId)).ToDictionary(t => t.Language);
+        stored["ja"].Ms.ShouldBe(321);
+        stored["en"].Ms.ShouldBe(0);
+    }
+
+    [Test]
+    public async Task Queue_WhenRequestPathWasSlow_ShouldEndTheHoldFiveSecondsAfterAskedAt()
+    {
+        var seeded = await ArrangeAsync();
+        await using var guest = await JoinAsync(seeded, "ko");
+        Translator.Hold("ko");
+        var calls = KoCalls;
+        await QaRowSeed.QuestionAsync(seeded.RoundId, "Slow request path?");
+        Clock.Advance(TimeSpan.FromSeconds(3));
+
+        await Factory.Services.GetRequiredService<IQuestionTranslations>().QueueAsync(seeded.DeckId, seeded.RoundId, 0, CancellationToken.None);
+        await Translator.WhenCalled("ko", calls + 1);
+        Clock.Advance(TimeSpan.FromSeconds(1));
+        Published.CallsFor(seeded.DeckId).ShouldBe(0);
+        Clock.Advance(TimeSpan.FromSeconds(1));
+        await Published.WhenAsync(seeded.DeckId, 1);
+
+        // The question is in en, so ko is the only target; the hold ended 5 s after AskedAt, 2 s after queueing.
+        Published.CallsFor(seeded.DeckId).ShouldBe(1);
+        Translator.ReleaseCall("ko", calls);
+    }
+
+    [Test]
+    public async Task Hold_WhenQueuedItemHasNoTargets_ShouldNotPublishAtHoldEnd()
+    {
+        var seeded = await ArrangeAsync();
+        await using var guest = await JoinAsync(seeded, "ko");
+        Translator.Hold("ko");
+        var calls = KoCalls;
+        await AskAsync(guest, seeded, ThaiText("slow head"));
+        await Published.WhenAsync(seeded.DeckId, 2);
+        await Translator.WhenCalled("ko", calls + 1);
+        // A question that is already translated for everyone, queued behind the slow one.
+        await QaRowSeed.QuestionAsync(seeded.RoundId, "Nothing to translate?");
+        await QaRowSeed.TranslationAsync(seeded.RoundId, 1, "ko", "ไม่มีอะไรต้องแปล");
+        await Factory.Services.GetRequiredService<IQuestionTranslations>().QueueAsync(seeded.DeckId, seeded.RoundId, 1, CancellationToken.None);
+
+        Clock.Advance(QuestionHold.Window);
+        await Published.WhenAsync(seeded.DeckId, 3);
+        Translator.ReleaseCall("ko", calls);
+        await Published.WhenAsync(seeded.DeckId, 4);
+        // A sentinel behind it: ask, en and ko publish three more; a publish from the empty item would make it eight.
+        await AskAsync(guest, seeded, ThaiText("sentinel"));
+        await Translator.WhenCalled("ko", calls + 2);
+        Translator.ReleaseCall("ko", calls + 1);
+        await Published.WhenAsync(seeded.DeckId, 7);
+
+        Published.CallsFor(seeded.DeckId).ShouldBe(7);
     }
 
     [Test]

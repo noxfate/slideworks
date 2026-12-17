@@ -12,6 +12,7 @@ using SlideWorks.WebApi.Features.Polls.Contracts;
 using SlideWorks.WebApi.Features.Qa.Contracts;
 using SlideWorks.WebApi.Features.Qa.Data;
 using SlideWorks.WebApi.Tests.Support;
+using SlideWorks.WebApi.Tests.Support.ApiOnly.TranslationEngine;
 
 namespace SlideWorks.WebApi.Tests.Qa;
 
@@ -33,6 +34,7 @@ public class QuestionAskTests : QaTestFixture
         FakeAudienceRoom.AddTo(services);
         FakeRoundAnswerWriter.AddTo(services);
         FakeQuestionPublisher.AddTo(services);
+        FakeLanguageDetector.AddTo(services);
     }
 
     [Test]
