@@ -38,6 +38,8 @@ async function openGuest(page: Page, mount: Parameters<Parameters<typeof test>[2
   await stubApi(page, { '/api/join/482913': { json: view } });
   const component = await mount(<AppRoutes />, { hooksConfig: { route: '/j/482913' } });
   await expect(page.getByTestId(GUEST_TEST_IDS.joined)).toBeVisible();
+  // The intro's timer starts once the hub answers the join, so wait for that before running the clock past it.
+  await expect.poll(() => hub.audienceJoins.length).toBeGreaterThan(0);
   await page.clock.runFor(JOINED_MS + 100);
   await expect(page.getByTestId('guest-slide')).toBeVisible({ timeout: 5_000 });
   return { hub, component };
