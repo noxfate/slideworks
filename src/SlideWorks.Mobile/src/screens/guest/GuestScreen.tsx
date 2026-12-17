@@ -10,6 +10,7 @@ import { HeadphonesToast } from '../../listen/HeadphonesToast';
 import { MiniPlayer } from '../../listen/MiniPlayer';
 import { createPageInbox } from '../../listen/pageInbox';
 import { HOSTED_SERVER } from '../../links';
+import { useT } from '../../i18n/useT';
 import { useAppRuntime } from '../../platform/appRuntime';
 import { joinTestIds } from '../join/testIds';
 import type { LiveSpeechNative } from '../../../modules/live-speech/src/LiveSpeech.types';
@@ -66,6 +67,7 @@ function GuestScreenBody({
 }) {
   const { kv, platform } = useAppRuntime();
   const { colors, type } = useTheme();
+  const t = useT();
   const postToPage = sink.post;
   // The page is shown once it has loaded; a load failure is the offline state, and Retry loads it again.
   const [pageLoaded, setPageLoaded] = useState(false);
@@ -108,11 +110,11 @@ function GuestScreenBody({
           {pageFailed && (
             <View style={styles.offline}>
               <Text testID={joinTestIds.offline} style={[type.body, { color: colors.text }]}>
-                Can’t reach the talk right now.
+                {t('Can’t reach the talk right now.')}
               </Text>
               <Button
                 testID={guestScreenTestIds.retry}
-                label="Try again"
+                label={t('Try again')}
                 onPress={() => {
                   setPageFailed(false);
                   setPageLayout('one');
@@ -122,7 +124,7 @@ function GuestScreenBody({
             </View>
           )}
           {joined && talk.offline && !pageLoaded && (
-            <Button testID={guestScreenTestIds.retry} label="Try again" onPress={retryJoin} />
+            <Button testID={guestScreenTestIds.retry} label={t('Try again')} onPress={retryJoin} />
           )}
           {showPage && (
             <GuestPageView

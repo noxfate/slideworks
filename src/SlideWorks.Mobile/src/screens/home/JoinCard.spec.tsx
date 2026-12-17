@@ -47,6 +47,16 @@ describe('Home join card', () => {
     expect(screen.getByTestId(homeTestIds.root)).toBeOnTheScreen();
   });
 
+  it('JoinCard_WhenOneDigitTyped_ShouldSayOneOfSixDigits', async () => {
+    await renderApp({ api: fakeApi() });
+
+    await type('4');
+
+    expect(screen.getByTestId(joinCardTestIds.code).props.accessibilityLabel).toBe(
+      'Join code, 4, 1 of 6 digits',
+    );
+  });
+
   it('JoinCard_WhenScanPressed_ShouldOpenTheScanner', async () => {
     await renderApp({ api: fakeApi() });
 

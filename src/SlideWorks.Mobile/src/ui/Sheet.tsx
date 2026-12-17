@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SIDE_SHEET_WIDTH } from '@slideworks/core/layout/foldLayout';
+import { useT } from '../i18n/useT';
 import { useLayoutSize } from '../layout/useLayoutSize';
 import { useTheme } from '../theme';
 
@@ -24,6 +25,7 @@ export function Sheet({ open, onClose, title, accessory, children, testID }: She
   const { colors, space, radius, type } = useTheme();
   const insets = useSafeAreaInsets();
   const { unfolded } = useLayoutSize();
+  const t = useT();
   const side = unfolded;
   const panelStyle = side
     ? {
@@ -59,7 +61,7 @@ export function Sheet({ open, onClose, title, accessory, children, testID }: She
             <Pressable
               testID={`${testID}-backdrop`}
               accessibilityRole="button"
-              accessibilityLabel="Close"
+              accessibilityLabel={t('Close')}
               onPress={onClose}
               style={{
                 position: 'absolute',

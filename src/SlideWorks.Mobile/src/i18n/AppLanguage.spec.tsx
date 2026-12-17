@@ -87,4 +87,19 @@ describe('AppLanguage', () => {
 
     expect(screen.getByTestId('strong')).toHaveTextContent('<b>Sam');
   });
+
+  it('T_WhenNoProvider_ShouldRenderTheEnglishText', async () => {
+    await render(
+      <Text testID="sentence">
+        <T
+          text="Sent to <b>{presenter}</b> as"
+          values={{ presenter: 'Sam' }}
+          components={{ b: <Text testID="strong" /> }}
+        />
+      </Text>,
+    );
+
+    expect(screen.getByTestId('strong')).toHaveTextContent('Sam');
+    expect(screen.getByTestId('sentence')).toHaveTextContent('Sent to Sam as');
+  });
 });

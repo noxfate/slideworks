@@ -3,6 +3,7 @@ import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { AppLanguageProvider } from '../src/i18n/AppLanguage';
+import { useT } from '../src/i18n/useT';
 import { useLayoutSize } from '../src/layout/useLayoutSize';
 import { useLiveSpeechServices } from '../src/liveSpeech/services';
 import { AppRuntimeContext, startAppRuntime } from '../src/platform/appRuntime';
@@ -41,6 +42,7 @@ export default function RootLayout() {
 // The screens' stack. It sits under the language provider so a header title can call useT().
 function RootStack({ signedIn }: { signedIn: boolean }) {
   const { colors } = useTheme();
+  const t = useT();
   const { unfolded } = useLayoutSize();
   return (
     <Stack
@@ -56,8 +58,8 @@ function RootStack({ signedIn }: { signedIn: boolean }) {
     >
       <Stack.Screen name="index" options={{ headerShown: false }} />
       {/* The guest page fills the screen (the WebView is the whole design), so no native header here. */}
-      <Stack.Screen name="join/[code]" options={{ title: screenTitles.join, headerShown: false }} />
-      <Stack.Screen name="scan" options={{ title: screenTitles.scanJoin }} />
+      <Stack.Screen name="join/[code]" options={{ title: t('Live talk'), headerShown: false }} />
+      <Stack.Screen name="scan" options={{ title: t('Scan the code') }} />
       <Stack.Protected guard={!signedIn}>
         <Stack.Screen name="sign-in" options={{ title: screenTitles.signIn }} />
       </Stack.Protected>

@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
+import { useT } from '../../i18n/useT';
 import { links } from '../../links';
 import { useTheme, type Theme } from '../../theme';
 import { Button } from '../../ui';
@@ -15,6 +16,7 @@ import { homeTestIds } from './testIds';
 // sits below the card, or beside it (`beside`, a short unfolded screen held wide) with the same mounted parts.
 export function JoinCard({ beside = false }: { beside?: boolean }) {
   const styles = stylesFor(useTheme(), beside);
+  const t = useT();
   const [code, setCode] = useState('');
   // The source of truth between renders, so two taps in one frame cannot both complete the code.
   const typed = useRef('');
@@ -43,17 +45,17 @@ export function JoinCard({ beside = false }: { beside?: boolean }) {
     <View testID={homeTestIds.join} style={styles.stack}>
       <View testID={joinCardTestIds.card} style={styles.card}>
         <Text accessibilityRole="header" style={styles.heading}>
-          Join a talk
+          {t('Join a talk')}
         </Text>
         <Text style={styles.body}>
-          Type the code on the big screen, or scan its QR code. No account needed.
+          {t('Type the code on the big screen, or scan its QR code. No account needed.')}
         </Text>
         <CodeBoxes code={code} />
         <Button
           testID={joinCardTestIds.scan}
           variant="outline"
           glyph="▣"
-          label="Scan the code"
+          label={t('Scan the code')}
           onPress={() => router.push(links.scanJoin())}
         />
       </View>
