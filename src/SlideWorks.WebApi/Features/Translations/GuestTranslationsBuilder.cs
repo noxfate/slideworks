@@ -20,29 +20,34 @@ public class GuestTranslationsBuilder(TranslationMerge merge)
         // TODO: placement follows the chosen language (D21).
         var languages = new List<GuestLanguage>(LanguageCatalogue.All.Count)
         {
-            Of(deckId, settings.Primary, 100),
+            Of(deckId, settings.Primary, new LanguageCoverage(1, 1, 0, 0, 100)),
         };
         foreach (var code in LanguageCatalogue.All.Select(l => l.Code).Where(code => code != settings.Primary))
         {
-            var complete = offered.Contains(code)
-                ? TranslationCoverage.Of(TranslationMerge.Merge(snapshot, code).Slides).Complete
-                : 0;
-            languages.Add(Of(deckId, code, complete));
+            var coverage = offered.Contains(code)
+                ? TranslationCoverage.Of(TranslationMerge.Merge(snapshot, code).Slides)
+                : new LanguageCoverage(0, 0, 0, 0, 0);
+            languages.Add(Of(deckId, code, coverage));
         }
 
         return new GuestTranslations(settings.Primary, languages);
     }
 
-    private static GuestLanguage Of(string deckId, string code, int complete)
+    private static GuestLanguage Of(string deckId, string code, LanguageCoverage coverage)
     {
         var language = LanguageCatalogue.Find(code) ?? throw new InvalidOperationException($"Deck {deckId} offers {code}, which is not in the language catalogue.");
-        return new GuestLanguage(language.Code, language.Name, language.EnglishName, language.Short, complete, CoverageOf(complete));
+        return new GuestLanguage(language.Code, language.Name, language.EnglishName, language.Short, coverage.Complete, CoverageOf(coverage));
     }
 
-    private static GuestSlideCoverage CoverageOf(int complete) => complete switch
+    // C6: none without a current slide translation, all when nothing is stale or missing, otherwise some. Complete is a
+    // truncated percentage, so it can read 0 while a line is translated; the counts decide.
+    public static GuestSlideCoverage CoverageOf(LanguageCoverage coverage)
     {
-        100 => GuestSlideCoverage.All,
-        0 => GuestSlideCoverage.None,
-        _ => GuestSlideCoverage.Some,
-    };
+        if (coverage.Current == 0)
+        {
+            return GuestSlideCoverage.None;
+        }
+
+        return coverage.Stale == 0 && coverage.Missing == 0 ? GuestSlideCoverage.All : GuestSlideCoverage.Some;
+    }
 }

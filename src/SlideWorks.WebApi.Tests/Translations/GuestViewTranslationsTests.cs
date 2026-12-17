@@ -1,6 +1,8 @@
 using System.Net.Http.Json;
 using System.Text.Json;
 using SlideWorks.Core.Translations;
+using SlideWorks.WebApi.Features.Join;
+using SlideWorks.WebApi.Features.Translations;
 using SlideWorks.WebApi.Tests.Support;
 
 namespace SlideWorks.WebApi.Tests.Translations;
@@ -94,6 +96,18 @@ public class GuestViewTranslationsTests : PollTestFixture
         th.GetProperty("slides").GetString().ShouldBe("some");
         th.GetProperty("complete").GetInt32().ShouldBe(16);
         languages.Single(l => l.GetProperty("code").GetString() == "ja").GetProperty("slides").GetString().ShouldBe("none");
+    }
+
+    // C6: one translated line among 101 truncates to 0 % complete but is still "some".
+    [Test]
+    public void CoverageOf_WhenOneLineOf101Translated_ShouldBeSomeAtZeroPercent()
+    {
+        var coverage = TranslationCoverage.Of([new MergedSlide(JsonDocument.Parse("{}").RootElement, 0, [.. Enumerable.Range(0, 101).Select(i => new LineView($"/l{i}", "x", i == 0 ? "y" : null, i == 0 ? LineState.Current : LineState.Missing))])]);
+
+        coverage.Complete.ShouldBe(0);
+        GuestTranslationsBuilder.CoverageOf(coverage).ShouldBe(GuestSlideCoverage.Some);
+        GuestTranslationsBuilder.CoverageOf(new LanguageCoverage(101, 0, 0, 101, 0)).ShouldBe(GuestSlideCoverage.None);
+        GuestTranslationsBuilder.CoverageOf(new LanguageCoverage(101, 101, 0, 0, 100)).ShouldBe(GuestSlideCoverage.All);
     }
 
     private static Dictionary<string, IReadOnlyDictionary<string, (string Text, string From)>> ThaiQuestion() => new()
