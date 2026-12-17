@@ -336,6 +336,9 @@ for (const lang of CATALOGUE_LANGUAGES) {
       }) => {
         await WALKS[path]({ mount, page, lang });
         await expectNoLeakOrTemplate(page, lang);
+        // The join page's mirrored slide is deck content and is fit-checked with the guest shell.
+        if (path === 'ask' || path === 'vote')
+          expect(await crampedBoxes(page), `${path} in ${lang}`).toEqual([]);
       });
     }
 
