@@ -396,16 +396,21 @@ public class QuestionTranslationTests : QaTestFixture
         var seeded = await ArrangeAsync();
         await using var guest = await JoinAsync(seeded, "nl");
         Translator.Hold("nl");
+        // The switch queues a backfill for id, which runs once the question's own item has ended. Holding id keeps that
+        // backfill from storing a row before the test reads, so the rows read below are only the first item's.
+        Translator.Hold("id");
         var text = ThaiText("switch");
 
         await AskAsync(guest, seeded, text);
         await Translator.WhenCalled("nl", 1);
         await guest.Connection.InvokeAsync<JsonElement>("SetLanguage", seeded.Code, "id");
         Translator.ReleaseCall("nl", 0);
-        await Published.WhenAsync(seeded.DeckId, 3);
+        // The backfill's id call is the first one, and it comes after the first item has stored en and nl and ended.
+        await Translator.WhenCalled("id", 1);
 
-        Translator.Requests.Items.Where(r => r.Text == text).Select(r => r.To).Order().ShouldBe(["en", "nl"]);
+        Translator.Requests.Items.Where(r => r.Text == text).Select(r => r.To).Order().ShouldBe(["en", "id", "nl"]);
         (await TranslationsAsync(seeded.RoundId)).Select(t => t.Language).Order().ShouldBe(["en", "nl"]);
+        Translator.ReleaseCall("id", 0);
     }
 
     // A live deck with its Q&A round, translations on, and a room that takes questions. The speaker reads en, the deck's primary.
