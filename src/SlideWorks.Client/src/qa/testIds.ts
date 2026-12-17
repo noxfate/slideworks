@@ -94,6 +94,20 @@ export const questionYouTestId = (number: number) => `qa-question-you-${number}`
 export const questionWaitingTestId = (number: number) => `qa-question-waiting-${number}`;
 export const questionOnScreenTestId = (number: number) => `qa-question-on-screen-${number}`;
 export const questionHiddenTestId = (number: number) => `qa-question-hidden-${number}`;
+// A question read in another language (D1, D4, D29). "Translated"; its "Show original" toggle; the original in its box
+// ("Original (Thai)" and the text), named for the language it was asked in; "Translating…" while it is not stored;
+// "Not translated" when it could not be.
+export const questionTranslatedTestId = (number: number) => `qa-question-translated-${number}`;
+export const questionShowOriginalTestId = (number: number) => `qa-question-show-original-${number}`;
+export const questionOriginalTestId = (number: number) => `qa-question-original-${number}`;
+export const questionTranslatingTestId = (number: number) => `qa-question-translating-${number}`;
+export const questionNotTranslatedTestId = (number: number) =>
+  `qa-question-not-translated-${number}`;
+// The asker's own question: how it reads for the speaker ("Sent to Sam as"), with data-state translated, pending or
+// failed.
+export const questionSentAsTestId = (number: number) => `qa-question-sent-as-${number}`;
+// The asker's "Withdraw" on their own question (D7).
+export const questionWithdrawTestId = (number: number) => `qa-question-withdraw-${number}`;
 
 // The ask sheet over the list (qa/guest/AskSheet).
 export const QA_ASK_SHEET_TEST_IDS = {
@@ -129,6 +143,8 @@ export const QA_ASK_SHEET_TEST_IDS = {
   limited: 'qa-ask-sheet-limited',
   // A failed send's message; the draft stays
   failed: 'qa-ask-sheet-failed',
+  // Which language the speaker reads the question in: "Sam reads questions in Thai."
+  languageNote: 'qa-ask-sheet-language-note',
 } as const;
 
 // The banner in the ask sheet when a poll opens while it is open (qa/guest/PollOpenedBanner, D7).
@@ -240,6 +256,8 @@ export const QA_PANEL_TEST_IDS = {
   notLive: 'qa-panel-not-live',
   // A refused call's message
   error: 'qa-panel-error',
+  // The language the speaker reads questions in: "Questions are read in Thai"
+  speakerLanguage: 'qa-panel-speaker-language',
   // The reactions counter: "👍 3  ❤️ 1"
   counter: 'qa-panel-counter',
   // "No reactions yet"
@@ -256,6 +274,12 @@ export const qaPanelRowTestId = (number: number) => `qa-panel-row-${number}`;
 export const qaPanelRowTextTestId = (number: number) => `qa-panel-row-text-${number}`;
 export const qaPanelRowMetaTestId = (number: number) => `qa-panel-row-meta-${number}`;
 export const qaPanelRowVotesTestId = (number: number) => `qa-panel-row-votes-${number}`;
+// A row's language tile, like "TH", on a question asked in another language than the speaker's (D5); "Translating…"
+// while its translation is not stored; "Not translated" when it could not be.
+export const qaPanelRowLanguageTestId = (number: number) => `qa-panel-row-language-${number}`;
+export const qaPanelRowNotTranslatedTestId = (number: number) =>
+  `qa-panel-row-not-translated-${number}`;
+export const qaPanelRowTranslatingTestId = (number: number) => `qa-panel-row-translating-${number}`;
 // A row's button for one action: "Approve", "Hide", "Restore", "Answered", "Reopen", "Show on screen" (or "Show on Q&A
 // slide"), "Take off screen"; each named with its question ("Hide: How do you split a big change?").
 export const qaPanelActionTestId = (action: QaAction, number: number) =>

@@ -42,6 +42,9 @@ public sealed class QaPanel(IPage page)
 
     public ILocator Rows => Root.GetByTestId("qa-panel-rows");
 
+    // The language the speaker reads questions in: "Questions are read in Thai"
+    public ILocator SpeakerLanguage => Root.GetByTestId("qa-panel-speaker-language");
+
     // "No open questions. They appear here as the room asks."
     public ILocator EmptyOpen => Root.GetByTestId("qa-panel-empty-open");
 
@@ -81,6 +84,14 @@ public sealed class QaPanel(IPage page)
     public ILocator RowMeta(int number) => Root.GetByTestId($"qa-panel-row-meta-{number}");
 
     public ILocator RowVotes(int number) => Root.GetByTestId($"qa-panel-row-votes-{number}");
+
+    // Question {number}'s language tile (like "TH") when it was asked in another language than the speaker's,
+    // "Translating…" while its translation is not stored, and "Not translated" when it could not be.
+    public ILocator RowLanguage(int number) => Root.GetByTestId($"qa-panel-row-language-{number}");
+
+    public ILocator RowNotTranslated(int number) => Root.GetByTestId($"qa-panel-row-not-translated-{number}");
+
+    public ILocator RowTranslating(int number) => Root.GetByTestId($"qa-panel-row-translating-{number}");
 
     // Question {number}'s buttons, each named with its question ("Hide: How do you split a big change?"); each is present
     // only in the states that allow it.

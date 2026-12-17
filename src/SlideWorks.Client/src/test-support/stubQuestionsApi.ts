@@ -1,5 +1,6 @@
 import type { Page, Route } from 'playwright/test';
 import { REACTION_EMOJI } from '../qa/emoji';
+import { withdrawRefusals } from './fixtures/qaStates';
 import type {
   AskRequest,
   GuestQuestion,
@@ -83,6 +84,8 @@ type Answer = { status: number; json?: unknown };
 //   room's or the revision isn't the guest's; 400 "picks: duplicate" or "picks: unknown question n"; 429 too_many_votes
 //   past 30 changes. Otherwise 200 { picks, revision + 1 }: picks on questions that can't be voted on now (answered,
 //   waiting, hidden) stay as they were, the rest are applied and the votes follow.
+// - DELETE …/questions/{n} (D7): 204 on the guest's own question; 404 no_question for another's or an unknown one; 409
+//   answered or on_screen. The list, ask and vote calls take a language segment (/th/api/join/…), recorded in `segments`.
 // - POST /api/join/{code}/reactions: 400 "emoji: unknown"; 409 reactions_off from the room; 429 too_many_reactions past
 //   10 taps. Otherwise 204.
 // Nothing is written on a refusal. Any route can be scripted instead with the queue methods. Every call is recorded,
@@ -104,6 +107,7 @@ export async function stubQuestionsApi(
     ask: [] as StubQaReply[],
     vote: [] as StubQaReply[],
     react: [] as StubQaReply[],
+    withdraw: [] as StubQaReply[],
   };
   const held: (() => Promise<void>)[] = [];
   let gets = 0;
@@ -111,6 +115,8 @@ export async function stubQuestionsApi(
   const asks: AskRequest[] = [];
   const votes: VoteRequest[] = [];
   const taps: ReactionRequest[] = [];
+  const withdrawals: number[] = [];
+  const segments: string[] = [];
 
   const bumpList = () => {
     current = {
@@ -179,6 +185,23 @@ export async function stubQuestionsApi(
     return { status: 200, json: mine };
   };
 
+  // DELETE …/questions/{n}: the guest's own question goes from every view with its upvote (D7). 404 no_question for a
+  // question that isn't there or isn't the guest's, 409 answered or on_screen (the bodies are the sample's).
+  const answerWithdraw = (number: number): Answer => {
+    const [noQuestion, answered, onScreen] = withdrawRefusals();
+    const question = current.questions.find((q) => q.number === number);
+    if (!question?.yours) return { status: 404, json: noQuestion };
+    if (question.state === 'answered') return { status: 409, json: answered };
+    if (question.onScreen) return { status: 409, json: onScreen };
+    current = {
+      ...current,
+      questions: current.questions.filter((q) => q.number !== number),
+      mine: { ...current.mine, picks: current.mine.picks.filter((n) => n !== number) },
+    };
+    bumpList();
+    return { status: 204 };
+  };
+
   const answerTap = (request: ReactionRequest): Answer => {
     if (!REACTION_EMOJI.includes(request.emoji as ReactionEmoji))
       return { status: 400, json: { error: 'emoji: unknown' } };
@@ -203,7 +226,10 @@ export async function stubQuestionsApi(
   };
 
   const path = `**/api/join/${encodeURIComponent(code)}/questions`;
+  // The language segment each list, ask and vote call went to: '' for none, '/th' for Thai.
+  const segmentOf = (route: Route) => new URL(route.request().url()).pathname.split('/api/')[0];
   await page.route(path, async (route) => {
+    segments.push(segmentOf(route));
     if (route.request().method() === 'GET') {
       gets += 1;
       return fulfil(route, queues.get.shift(), () => ({ status: 200, json: current }));
@@ -212,7 +238,16 @@ export async function stubQuestionsApi(
     asks.push(request);
     return fulfil(route, queues.ask.shift(), () => answerAsk(request));
   });
+  await page.route(
+    new RegExp(`/api/join/${encodeURIComponent(code)}/questions/\\d+$`),
+    async (route) => {
+      const number = Number(route.request().url().split('/').pop());
+      withdrawals.push(number);
+      await fulfil(route, queues.withdraw.shift(), () => answerWithdraw(number));
+    },
+  );
   await page.route(`${path}/votes`, async (route) => {
+    segments.push(segmentOf(route));
     const request = route.request().postDataJSON() as VoteRequest;
     votes.push(request);
     await fulfil(route, queues.vote.shift(), () => answerVote(request));
@@ -228,10 +263,13 @@ export async function stubQuestionsApi(
     get gets() {
       return gets;
     },
-    // Each POST's body, PUT's body and tap's body, in order.
+    // Each POST's body, PUT's body and tap's body, and each withdrawn question's number, in order.
     asks,
     votes,
     taps,
+    withdrawals,
+    // The language segment of each GET, POST and PUT of the questions, in order: '' or '/th'.
+    segments,
     // The view as the stub holds it now, with every accepted ask and vote.
     get view() {
       return structuredClone(current);
@@ -260,6 +298,9 @@ export async function stubQuestionsApi(
     },
     queueReaction(reply: StubQaReply) {
       queues.react.push(reply);
+    },
+    queueWithdraw(reply: StubQaReply) {
+      queues.withdraw.push(reply);
     },
     // Answers every held call, in the order they arrived; an unscripted one is checked against the view as it is now.
     async release() {

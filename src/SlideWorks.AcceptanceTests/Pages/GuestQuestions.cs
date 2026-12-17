@@ -121,6 +121,24 @@ public sealed class GuestQuestions(IPage page)
 
     public ILocator QuestionHidden(int number) => page.GetByTestId($"qa-question-hidden-{number}");
 
+    // A question read in another language: "Translated", its "Show original" toggle, the original's box ("Original
+    // (Thai)" and the text), "Translating…" and "Not translated".
+    public ILocator QuestionTranslated(int number) => page.GetByTestId($"qa-question-translated-{number}");
+
+    public ILocator QuestionShowOriginal(int number) => page.GetByTestId($"qa-question-show-original-{number}");
+
+    public ILocator QuestionOriginal(int number) => page.GetByTestId($"qa-question-original-{number}");
+
+    public ILocator QuestionTranslating(int number) => page.GetByTestId($"qa-question-translating-{number}");
+
+    public ILocator QuestionNotTranslated(int number) => page.GetByTestId($"qa-question-not-translated-{number}");
+
+    // The asker's own question as the speaker reads it ("Sent to Sam as"); data-state is translated, pending or failed.
+    public ILocator QuestionSentAs(int number) => page.GetByTestId($"qa-question-sent-as-{number}");
+
+    // The asker's "Withdraw" on their own question.
+    public ILocator QuestionWithdraw(int number) => page.GetByTestId($"qa-question-withdraw-{number}");
+
     // The ask sheet over the list (qa/guest/AskSheet).
     public ILocator AskSheet => page.GetByTestId("qa-ask-sheet");
 
@@ -169,6 +187,9 @@ public sealed class GuestQuestions(IPage page)
 
     // A failed send's message; the draft stays
     public ILocator AskSheetFailed => page.GetByTestId("qa-ask-sheet-failed");
+
+    // Which language the speaker reads the question in: "Sam reads questions in Thai."
+    public ILocator AskSheetLanguageNote => page.GetByTestId("qa-ask-sheet-language-note");
 
     // The banner in the ask sheet when a poll opens while it is open (qa/guest/PollOpenedBanner).
     public ILocator PollOpened => page.GetByTestId("qa-poll-opened");

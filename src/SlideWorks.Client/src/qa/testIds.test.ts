@@ -5,11 +5,21 @@ import { REACTION_EMOJI } from './emoji';
 import * as qaIds from './testIds';
 import {
   qaPanelActionTestId,
+  qaPanelRowLanguageTestId,
+  qaPanelRowNotTranslatedTestId,
+  qaPanelRowTranslatingTestId,
   qaPanelReactionCountTestId,
   qaSlideRowTestId,
   qaStripSheetActionTestId,
+  questionNotTranslatedTestId,
+  questionOriginalTestId,
   questionRowTestId,
+  questionSentAsTestId,
+  questionShowOriginalTestId,
+  questionTranslatedTestId,
+  questionTranslatingTestId,
   questionUpvoteTestId,
+  questionWithdrawTestId,
   reactionButtonTestId,
 } from './testIds';
 import { QA_ACTIONS, type QaAction, type ReactionEmoji } from './types';
@@ -85,5 +95,20 @@ describe('qa test ids', () => {
   it('name each reaction by its wire name', () => {
     expect(reactionButtonTestId('thumbsUp')).toBe('qa-reaction-thumbsUp');
     expect(qaPanelReactionCountTestId('clap')).toBe('qa-panel-count-clap');
+  });
+
+  it('questionTestIds_WhenTranslationStates_ShouldBeKebabCaseByNumber', () => {
+    expect(questionTranslatedTestId(4)).toBe('qa-question-translated-4');
+    expect(questionShowOriginalTestId(4)).toBe('qa-question-show-original-4');
+    expect(questionOriginalTestId(4)).toBe('qa-question-original-4');
+    expect(questionTranslatingTestId(4)).toBe('qa-question-translating-4');
+    expect(questionNotTranslatedTestId(4)).toBe('qa-question-not-translated-4');
+    expect(questionSentAsTestId(4)).toBe('qa-question-sent-as-4');
+    expect(questionWithdrawTestId(4)).toBe('qa-question-withdraw-4');
+    expect(qaPanelRowLanguageTestId(4)).toBe('qa-panel-row-language-4');
+    expect(qaPanelRowNotTranslatedTestId(4)).toBe('qa-panel-row-not-translated-4');
+    expect(qaPanelRowTranslatingTestId(4)).toBe('qa-panel-row-translating-4');
+    expect(qaIds.QA_PANEL_TEST_IDS.speakerLanguage).toBe('qa-panel-speaker-language');
+    expect(qaIds.QA_ASK_SHEET_TEST_IDS.languageNote).toBe('qa-ask-sheet-language-note');
   });
 });
