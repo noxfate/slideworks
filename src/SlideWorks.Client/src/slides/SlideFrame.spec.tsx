@@ -7,6 +7,7 @@ import { ScreenLanguage } from '../i18n/ScreenLanguage';
 import { ScreenLanguageProbe } from '../qa/screen/ScreenLanguageProbe';
 import { Stamp } from './blocks/Stamp';
 import { SlideFrame, type SlideFrameProps } from './SlideFrame';
+import { createI18n } from '@slideworks/core/i18n';
 
 test.use({ viewport: { width: 1920, height: 1080 } });
 
@@ -515,8 +516,8 @@ test('SlideFooter_WhenDraftOnAPseudoScreen_ShouldUseTheScreensT', async ({ mount
   await expect(chip).not.toHaveText('Draft');
 });
 
-// The screen's own language wins over the app's (C4/D23). th.json is still empty, so the words fall back to English:
-// they must not be the outer pseudo words, and the probe says which language the chrome sits in.
+// The screen's own language wins over the app's (C4/D23). The words must be Thai, not the outer pseudo
+// words, and the probe says which language the chrome sits in.
 function onAThaiScreen(chrome: ReturnType<typeof slide>) {
   return (
     <ScreenLanguage language="th">
@@ -530,7 +531,7 @@ test('SlideFrame_WhenDeepDiveOnAThaiScreen_ShouldUseTheScreensT', async ({ mount
   await mount(onAThaiScreen(slide({ deepDive: true })), { hooksConfig: { lang: 'x-pseudo' } });
 
   await expect(page.getByTestId('probe-screen-language')).toHaveText('th');
-  await expect(page.getByTestId('deep-dive-pill')).toHaveText('Deep dive');
+  await expect(page.getByTestId('deep-dive-pill')).toHaveText(createI18n('th').t('Deep dive'));
 });
 
 test('SlideFooter_WhenDraftOnAThaiScreen_ShouldUseTheScreensT', async ({ mount, page }) => {
@@ -539,5 +540,7 @@ test('SlideFooter_WhenDraftOnAThaiScreen_ShouldUseTheScreensT', async ({ mount, 
   });
 
   await expect(page.getByTestId('probe-screen-language')).toHaveText('th');
-  await expect(page.getByTestId('draft-chip')).toHaveText('Draft');
+  await expect(page.getByTestId('draft-chip')).toHaveText(
+    createI18n('th').t('Draft', { context: 'stamp' }),
+  );
 });

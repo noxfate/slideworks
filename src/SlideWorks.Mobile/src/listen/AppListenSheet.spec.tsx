@@ -1,3 +1,4 @@
+import { createI18n } from '@slideworks/core/i18n';
 import { useState } from 'react';
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { Platform } from 'react-native';
@@ -225,7 +226,7 @@ describe('AppListenSheet', () => {
     expect(screen.getByText('Listen in 粵語')).toBeOnTheScreen();
   });
 
-  it('AppListenSheet_WhenPhoneIsThaiBeforeTranslations_ShouldShowEnglishNotKeys', async () => {
+  it('AppListenSheet_WhenPhoneIsThai_ShouldShowTheThaiSheet', async () => {
     const listen = fakeAppListen({
       sheetOpen: true,
       voices: [compact],
@@ -238,7 +239,9 @@ describe('AppListenSheet', () => {
       </FakeAppListenProvider>,
       { lang: 'th' },
     );
-    expect(screen.getByText('Listen in ไทย')).toBeOnTheScreen();
-    expect(screen.getByText('Start listening')).toBeOnTheScreen();
+    const thai = createI18n('th');
+    expect(screen.getByText(thai.t('Listen in {language}', { language: 'ไทย' }))).toBeOnTheScreen();
+    expect(screen.getByText(thai.t('Start listening'))).toBeOnTheScreen();
+    expect(screen.queryByText('Start listening')).toBeNull();
   });
 });

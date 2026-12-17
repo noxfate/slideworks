@@ -43,7 +43,7 @@ public partial class Sw883GuestLanguageJourneyTests : AcceptanceTest
         await Expect(guest.Slide).ToContainTextAsync(QUOTE_THAI, new() { UseInnerText = true });
         await Expect(guest.Slide).Not.ToContainTextAsync(QUOTE, new() { UseInnerText = true });
         await Expect(guest.LanguageChip).ToHaveAttributeAsync("aria-label", new Regex("ไทย"));
-        await Expect(guest.LanguageBanner).ToContainTextAsync("Showing the slides in ไทย");
+        await Expect(guest.LanguageBanner).ToContainTextAsync(ThaiCatalogue.Text("Showing the slides in {language}.", ("language", "ไทย")));
         await Expect(guest.FallbackNote).ToHaveCountAsync(0);
 
         await guest.LanguageChip.ClickAsync();
@@ -147,7 +147,7 @@ public partial class Sw883GuestLanguageJourneyTests : AcceptanceTest
         }
 
         await Expect(screen.Question).Not.ToContainTextAsync(Thai());
-        await Expect(thaiCard.Answered).ToHaveTextAsync("2 answers so far", new() { Timeout = PUSH_TIMEOUT });
+        await Expect(thaiCard.Answered).ToHaveTextAsync(ThaiCatalogue.Text("{count, plural, one {# answer so far} other {# answers so far}}", ("count", 2)), new() { Timeout = PUSH_TIMEOUT });
         await Expect(thaiCard.OptionPercent(0)).ToHaveTextAsync("100%");
         await Expect(thaiCard.OptionYou(0)).ToBeVisibleAsync();
         await Expect(englishCard.OptionPercent(0)).ToHaveTextAsync("100%");

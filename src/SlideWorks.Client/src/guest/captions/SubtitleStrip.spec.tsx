@@ -13,6 +13,7 @@ import { FakeListenProvider } from '../../test-support/listen/fakeListen';
 import { SubtitleStrip } from './SubtitleStrip';
 import type { CaptionFeed } from '../../captions/captionFeed';
 import { GuestFollowingHarness } from '../../test-support/listen/GuestFollowingHarness';
+import { createI18n } from '@slideworks/core/i18n';
 
 const view = guestView('live');
 const PORTRAIT = { width: 390, height: 844 };
@@ -59,7 +60,9 @@ test('SubtitleStrip_WhenThaiGuestGetsTranslatedFinal_ShouldShowTranslatedFromEng
   hub.pushAudienceEvent(captionsState('pausedLeftApp', LIVE));
   hub.pushAudienceEvent(captionLine('finalTranslated'));
 
-  await expect(page.getByTestId(IDS.guestHeader)).toHaveText('Subtitles · translated from อังกฤษ');
+  await expect(page.getByTestId(IDS.guestHeader)).toHaveText(
+    createI18n('th').t('Subtitles · translated from {language}', { language: 'อังกฤษ' }),
+  );
   await expect(page.getByTestId(IDS.guestLine)).toHaveText(captionLine('finalTranslated').text);
   await expect(page.getByTestId(IDS.guestNotTranslated)).toHaveCount(0);
 });

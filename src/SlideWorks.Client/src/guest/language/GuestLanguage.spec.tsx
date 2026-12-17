@@ -42,7 +42,9 @@ test.describe('phone in Thai', () => {
   }) => {
     const hub = await mountGuest(mount, page);
     await expect(chip(page)).toHaveText('ไทย');
-    await expect(chip(page)).toHaveAccessibleName('Read the slides in ไทย');
+    await expect(chip(page)).toHaveAccessibleName(
+      createI18n('th').t('Read the slides in {language}', { language: 'ไทย' }),
+    );
     await expect(page.getByTestId(GUEST_TEST_IDS.languageBanner)).toContainText(
       createI18n('th').t('Showing the slides in {language}.', { language: 'ไทย' }),
     );

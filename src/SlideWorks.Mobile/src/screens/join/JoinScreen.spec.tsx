@@ -1,4 +1,5 @@
 import { GUEST_HEADER } from '@slideworks/core/guest';
+import { createI18n } from '@slideworks/core/i18n';
 import type { HubConnectionOptions } from '@slideworks/core/realtime/hub';
 import { act, screen, waitFor } from 'expo-router/testing-library';
 import { Text } from 'react-native';
@@ -326,14 +327,18 @@ describe('Join in the phone language', () => {
     );
   });
 
-  it('JoinScreen_WhenPhoneIsThaiAndNoTranslationYet_ShouldShowEnglishNotKeys', async () => {
+  it('JoinScreen_WhenPhoneIsThai_ShouldShowTheThaiRefusal', async () => {
     await renderScreen(<JoinStates code={code} origin={HOSTED_SERVER} talk={refusedNoSession} />, {
       lang: 'th',
     });
 
-    expect(screen.getByTestId(joinTestIds.noSession)).toHaveTextContent(
-      `No live presentation uses 123 456. ${REFUSAL_ADVICE.no_session}`,
-    );
+    const thai = createI18n('th');
+    const lead = thai
+      .t('No live presentation uses <b>{code}</b>.', { code: '123 456' })
+      .replace(/<\/?b>/g, '');
+    const text = `${lead} ${thai.t(REFUSAL_ADVICE.no_session)}`;
+    expect(text).not.toContain('No live presentation');
+    expect(screen.getByTestId(joinTestIds.noSession)).toHaveTextContent(text);
   });
 
   it('JoinScreen_WhenPhoneIsYueHK_ShouldUseZhHantUi', async () => {
