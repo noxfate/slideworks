@@ -1,6 +1,7 @@
+import { createI18n, type UiLanguage } from '@slideworks/core/i18n';
 import { languageFiles, sourceFiles } from '@slideworks/core/i18n/catalogue/files';
 import { useCameraPermissions } from 'expo-camera';
-import { act, fireEvent, screen } from 'expo-router/testing-library';
+import { act, cleanup, fireEvent, screen } from 'expo-router/testing-library';
 import { Platform } from 'react-native';
 import type { NativeVoice } from '../../modules/live-speech/src/LiveSpeech.types';
 import { AppListenSheet } from '../listen/AppListenSheet';
@@ -12,9 +13,12 @@ import { PlaysOnChips } from '../listen/PlaysOnChips';
 import { links } from '../links';
 import { HOSTED_SERVER } from '../links';
 import { JoinStates } from '../screens/join/JoinScreen';
-import { JOIN_REFUSALS, REFUSAL_ADVICE, spacedCode } from '../screens/join/refusals';
-import { createPageSink } from '../screens/guest/GuestPageView';
-import { GuestScreen } from '../screens/guest/GuestScreen';
+import {
+  JOIN_REFUSALS,
+  REFUSAL_ADVICE,
+  spacedCode,
+  type JoinRefusal,
+} from '../screens/join/refusals';
 import { guestScreenTestIds } from '../screens/guest/testIds';
 import { joinTestIds } from '../screens/join/testIds';
 import { scanTestIds } from '../screens/scan/testIds';
@@ -57,11 +61,27 @@ const englishKeys: string[] = sourceFiles
   .flatMap((source) => Object.keys(source.keys))
   .map((key) => key.split('_')[0]);
 
-// ICU templates with plain {name} arguments only, as a pattern for the text they make once filled in.
-const hasIcuBlocks = (template: string) => /\{[^}]*,/.test(template);
+// The literal text between a template's arguments. An argument is a {name} or a whole ICU block such as
+// {total, plural, one {# digit} other {# digits}}, nested braces included, so plural templates get a pattern too.
+function literalParts(template: string): string[] {
+  const parts: string[] = [''];
+  let depth = 0;
+  for (const char of template) {
+    if (char === '{') {
+      if (depth === 0) parts.push('');
+      depth += 1;
+    } else if (char === '}' && depth > 0) {
+      depth -= 1;
+    } else if (depth === 0) {
+      parts[parts.length - 1] += char;
+    }
+  }
+  return parts;
+}
+
+// A template as a pattern for the text it makes once filled in.
 function patternOf(template: string, minLength: number): RegExp | null {
-  if (hasIcuBlocks(template)) return null;
-  const parts = template.replace(/<\/?[a-z]+>/g, '').split(/\{[^}]*\}/);
+  const parts = literalParts(template.replace(/<\/?[a-z]+>/g, ''));
   if (parts.join('').trim().length < minLength) return null;
   const escaped = parts.map((part) => part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
   return new RegExp(`^${escaped.join('.+')}$`);
@@ -133,7 +153,13 @@ function sentencesOf(tree: ReactTestRendererJSON | ReactTestRendererJSON[] | nul
 }
 
 // noWordsIn: languages whose wording of this screen's few words is the English itself, so no translated word can show.
-type Scenario = { name: string; run(lang: string): Promise<void>; noWordsIn?: string[] };
+// settle: ends what run left held open (a pending permission request), after the render has been read.
+type Scenario = {
+  name: string;
+  run(lang: string): Promise<void>;
+  settle?(): Promise<void>;
+  noWordsIn?: string[];
+};
 
 const code = '123456';
 const joined = (phase: 'lobby' | 'live' | 'ended', offline = false) =>
@@ -196,14 +222,40 @@ const liveJoin = () => {
     'JoinAudience',
     anAudienceState({ phase: 'live', seq: 3, current: { index: 3, count: 12 } }),
   );
-  fakeApi({
+  const api = fakeApi({
     [`GET /api/join/${code}`]: aJoinSummary({
       deckTitle: 'Ship smaller',
       state: anAudienceState({ phase: 'live', seq: 3, current: { index: 3, count: 12 } }),
     }),
   });
-  return hub;
+  return { hub, api };
 };
+
+const REFUSAL_REPLY: Record<JoinRefusal, { status: number; body: { error: JoinRefusal } }> = {
+  no_session: { status: 404, body: { error: 'no_session' } },
+  too_many_attempts: { status: 429, body: { error: 'too_many_attempts' } },
+};
+const REFUSAL_TEST_ID: Record<JoinRefusal, string> = {
+  no_session: joinTestIds.noSession,
+  too_many_attempts: joinTestIds.tooManyAttempts,
+};
+
+// Types the code on the home keypad, as a guest does: the sixth digit opens the join screen, which the server refuses.
+async function refusedByTheServer(lang: string, refusal: JoinRefusal) {
+  fakeHub();
+  await renderApp({
+    api: fakeApi({ [`GET /api/join/${code}`]: REFUSAL_REPLY[refusal] }),
+    lang,
+  });
+  await screen.findByTestId(homeTestIds.root);
+  for (const digit of code) {
+    await fireEvent.press(screen.getByTestId(joinCardTestIds.key(Number(digit))));
+  }
+  await screen.findByTestId(REFUSAL_TEST_ID[refusal]);
+}
+
+// Holds the camera's permission request open until settle() answers it.
+let answerPermission: (() => void) | null = null;
 
 const SCENARIOS: Scenario[] = [
   {
@@ -225,9 +277,10 @@ const SCENARIOS: Scenario[] = [
     },
   },
   ...JOIN_REFUSALS.map((refusal): Scenario => ({
-    name: `JoinScreen_WhenRefused_${refusal}`,
-    run: joinStates({ status: 'refused', refusal }),
+    name: `JoinCard_WhenTheServerRefusesTheCode_${refusal}`,
+    run: (lang) => refusedByTheServer(lang, refusal),
   })),
+  { name: 'JoinScreen_WhenJoining', run: joinStates({ status: 'joining' }) },
   { name: 'JoinScreen_WhenLobby', run: joinStates(joined('lobby')) },
   { name: 'JoinScreen_WhenLive', run: joinStates(joined('live')) },
   { name: 'JoinScreen_WhenEnded', run: joinStates(joined('ended')) },
@@ -276,6 +329,26 @@ const SCENARIOS: Scenario[] = [
     },
   },
   {
+    name: 'ScanJoinScreen_WhenPermissionIsBeingAsked',
+    run: async (lang) => {
+      const state = { status: 'undetermined', granted: false, canAskAgain: true };
+      const pending = new Promise<object>((resolve) => {
+        answerPermission = () => resolve({ ...state, status: 'granted', granted: true });
+      });
+      const request = jest.fn(() => pending);
+      jest
+        .mocked(useCameraPermissions)
+        .mockReturnValue([state as never, request as never, jest.fn() as never]);
+      await renderApp({ url: links.scanJoin(), api: fakeApi(), lang });
+      await screen.findByTestId(scanTestIds.loading);
+      expect(request).toHaveBeenCalledTimes(1);
+    },
+    settle: async () => {
+      await act(async () => answerPermission?.());
+      answerPermission = null;
+    },
+  },
+  {
     name: 'ScanJoinScreen_WhenPermissionAskFails',
     run: async (lang) => {
       const state = { status: 'undetermined', granted: false, canAskAgain: true };
@@ -291,12 +364,10 @@ const SCENARIOS: Scenario[] = [
     },
   },
   {
-    name: 'GuestScreen_WhenThePageFailsToLoad',
+    name: 'GuestRoute_WhenThePageFailsToLoad',
     run: async (lang) => {
-      liveJoin();
-      await renderScreen(<GuestScreen code={code} liveSpeech={null} sink={createPageSink()} />, {
-        lang,
-      });
+      const { api } = liveJoin();
+      await renderApp({ url: links.join(code), api, lang });
       await screen.findByTestId(guestScreenTestIds.pageHost);
       const webview = (
         jest.requireMock('react-native-webview') as {
@@ -308,14 +379,20 @@ const SCENARIOS: Scenario[] = [
     },
   },
   {
-    name: 'GuestScreen_WhenRefused',
+    name: 'GuestRoute_WhenRefused',
     run: async (lang) => {
       fakeHub();
-      fakeApi({ [`GET /api/join/${code}`]: { status: 404, body: { error: 'no_session' } } });
-      await renderScreen(<GuestScreen code={code} liveSpeech={null} sink={createPageSink()} />, {
-        lang,
-      });
+      const api = fakeApi({ [`GET /api/join/${code}`]: REFUSAL_REPLY.no_session });
+      await renderApp({ url: links.join(code), api, lang });
       await screen.findByTestId(joinTestIds.noSession);
+    },
+  },
+  {
+    name: 'GuestRoute_WhenOpened',
+    run: async (lang) => {
+      const { api } = liveJoin();
+      await renderApp({ url: links.join(code), api, lang });
+      await screen.findByTestId(guestScreenTestIds.pageHost);
     },
   },
   {
@@ -428,6 +505,7 @@ async function shownIn(scenario: Scenario, lang: string) {
   await scenario.run(lang);
   const tree = screen.toJSON();
   const result = { strings: shownStrings(tree), sentences: sentencesOf(tree) };
+  await scenario.settle?.();
   shown.set(key, result);
   return result;
 }
@@ -483,23 +561,62 @@ describe.each(SCENARIOS)('$name', (scenario) => {
 });
 
 describe('JoinCard', () => {
-  it('JoinCard_WhenEachRefusalIsShownInThai_ShouldWordItInThai', async () => {
-    const th = languageFiles.th as Catalogue;
-    for (const refusal of JOIN_REFUSALS) {
-      const { unmount } = await renderScreen(
-        <JoinStates code={code} origin={HOSTED_SERVER} talk={{ status: 'refused', refusal }} />,
-        { lang: 'th' },
+  describe.each(OTHER_LANGS)('in %s', (lang) => {
+    const word = LANGUAGE_WORD[lang];
+    const catalogue = languageFiles[lang] as Catalogue;
+
+    it(`JoinCard_WhenEachRefusalIsShownIn${word}_ShouldWordItIn${word}`, async () => {
+      for (const refusal of JOIN_REFUSALS) {
+        // The keypad opens the join screen, which shows the server's refusal.
+        await refusedByTheServer(lang, refusal);
+        const advice = catalogue[REFUSAL_ADVICE[refusal]];
+        expect(advice).toBeTruthy();
+        const lead = catalogue['No live presentation uses <b>{code}</b>.']
+          .replace('{code}', spacedCode(code))
+          .replace(/<\/?b>/g, '');
+        const expected = refusal === 'no_session' ? `${lead} ${advice}` : advice;
+        expect(screen.getByTestId(REFUSAL_TEST_ID[refusal])).toHaveTextContent(expected);
+        await cleanup();
+      }
+    });
+
+    // The join code's two labels hold ICU plurals: they are compared with the catalogue's own formatting.
+    it(`JoinCard_WhenRenderedIn${word}_ShouldReadTheCodeInThe${word}Catalogue`, async () => {
+      const t = createI18n(lang as UiLanguage).t;
+      const total = 6;
+      await renderApp({ api: fakeApi(), lang });
+      await screen.findByTestId(homeTestIds.root);
+      const label = () => screen.getByTestId(joinCardTestIds.code).props.accessibilityLabel;
+      const empty = t('Join code, empty, 0 of {total, plural, one {# digit} other {# digits}}', {
+        total,
+      });
+      expect(empty).not.toMatch(/digits|[{}#]/);
+      expect(label()).toBe(empty);
+      for (const digit of '48') {
+        await fireEvent.press(screen.getByTestId(joinCardTestIds.key(Number(digit))));
+      }
+      const typed = t(
+        'Join code, {digits}, {count} of {total, plural, one {# digit} other {# digits}}',
+        { digits: '4 8', count: 2, total },
       );
-      const advice = th[REFUSAL_ADVICE[refusal]];
-      expect(advice).toBeTruthy();
-      const lead = th['No live presentation uses <b>{code}</b>.']
-        .replace('{code}', spacedCode(code))
-        .replace(/<\/?b>/g, '');
-      const testId = refusal === 'no_session' ? joinTestIds.noSession : joinTestIds.tooManyAttempts;
-      const expected = refusal === 'no_session' ? `${lead} ${advice}` : advice;
-      expect(screen.getByTestId(testId)).toHaveTextContent(expected);
-      await unmount();
-    }
+      expect(typed).not.toMatch(/digits|[{}#]/);
+      expect(label()).toBe(typed);
+    });
+  });
+});
+
+describe('GuestRoute', () => {
+  // The guest route has no native header by design: app/_layout.tsx:61 sets headerShown: false on join/[code] ("The
+  // guest page fills the screen"), so its title ("Live talk") and its back arrow are never drawn. The test reads the
+  // title from the catalogue and checks it is not on the screen in any language, and that the route renders.
+  it.each(LANGS)('GuestRoute_WhenOpenedIn_%s_ShouldDrawNoNativeHeader', async (lang) => {
+    const { api } = liveJoin();
+    await renderApp({ url: links.join(code), api, lang });
+    await screen.findByTestId(guestScreenTestIds.pageHost);
+    const title = createI18n(lang as UiLanguage).t('Live talk');
+    expect(title).toBeTruthy();
+    expect(screen.queryByText(title)).toBeNull();
+    expect(screen.queryByText('Live talk')).toBeNull();
   });
 });
 

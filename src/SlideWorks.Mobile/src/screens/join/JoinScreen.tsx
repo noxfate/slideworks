@@ -41,7 +41,11 @@ export function JoinStates({
         </Text>
       )}
       {talk.status === 'joining' && (
-        <ActivityIndicator testID={joinTestIds.joining} color={theme.colors.accent} />
+        <ActivityIndicator
+          testID={joinTestIds.joining}
+          accessibilityLabel={t('Loading')}
+          color={theme.colors.accent}
+        />
       )}
       {talk.status === 'refused' &&
         (talk.refusal === 'no_session' ? (
