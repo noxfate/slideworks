@@ -56,11 +56,18 @@ export type RowsState = {
   rows: readonly Row[]; // shown rows plus fading and leaving rows until their animation ends
   width: number; // px the next new row breaks at
   lastWordAt: number | null;
-  engine: Engine;
 };
 
-const NO_ENGINE: Engine = { placed: new Map(), newest: -Infinity, faded: 0, nextId: 0 };
-export const EMPTY_ROWS: RowsState = { rows: [], width: 0, lastWordAt: null, engine: NO_ENGINE };
+// What every state really is: a RowsState with its bookkeeping. Not exported; the public functions cast at their edge.
+type EngineState = RowsState & { engine: Engine };
+
+const EMPTY_ENGINE_ROWS: EngineState = {
+  rows: [],
+  width: 0,
+  lastWordAt: null,
+  engine: { placed: new Map(), newest: -Infinity, faded: 0, nextId: 0 },
+};
+export const EMPTY_ROWS: RowsState = EMPTY_ENGINE_ROWS;
 
 export type RowInput = { lines: readonly CaptionLine[]; partial: CaptionLine | null };
 
@@ -69,7 +76,7 @@ export const rowsShown = (state: RowsState): boolean =>
 
 const shownRows = (rows: readonly Row[]): Row[] => rows.filter((row) => row.phase === 'shown');
 
-const fadeDue = (state: RowsState, timings: RowTimings): number | null =>
+const fadeDue = (state: EngineState, timings: RowTimings): number | null =>
   state.lastWordAt === null || !rowsShown(state)
     ? null
     : state.lastWordAt + timings.fadeAfterMs + state.engine.faded * timings.fadeGapMs;
@@ -85,6 +92,10 @@ export function tickRows(
   now: number,
   timings: RowTimings = ROW_TIMINGS,
 ): RowsState {
+  return tick(state as EngineState, now, timings);
+}
+
+function tick(state: EngineState, now: number, timings: RowTimings): EngineState {
   let rows = state.rows;
   let faded = state.engine.faded;
   for (;;) {
@@ -113,7 +124,7 @@ export function nextRowsChangeAt(
   timings: RowTimings = ROW_TIMINGS,
 ): number | null {
   const times = state.rows.map((row) => endsAt(row, timings));
-  times.push(fadeDue(state, timings));
+  times.push(fadeDue(state as EngineState, timings));
   const due = times.filter((time): time is number => time !== null);
   return due.length ? Math.min(...due) : null;
 }
@@ -261,7 +272,7 @@ function placeSeq(
 
 // A final for a seq whose words are already final, at a revision no higher than the one seen, but with other text or
 // language: the feed started again (a language switch). Mirrors mergeCaptionLines.
-function isNewSource(state: RowsState, lines: readonly CaptionLine[]): boolean {
+function isNewSource(state: EngineState, lines: readonly CaptionLine[]): boolean {
   return lines.some((line) => {
     const held = state.engine.placed.get(line.seq);
     return (
@@ -281,8 +292,8 @@ export function layRows(
   width: number,
   timings: RowTimings = ROW_TIMINGS,
 ): RowsState {
-  let base = tickRows(state, now, timings);
-  if (isNewSource(base, input.lines)) base = { ...EMPTY_ROWS, width };
+  let base = tick(state as EngineState, now, timings);
+  if (isNewSource(base, input.lines)) base = { ...EMPTY_ENGINE_ROWS, width };
   const work: Work = {
     rows: [...base.rows],
     placed: new Map(base.engine.placed),
@@ -298,10 +309,11 @@ export function layRows(
   if (input.partial && input.partial.seq > newestFinal)
     placeSeq(work, input.partial, now, measure, width, timings);
   if (!work.dirty) return base.width === width ? base : { ...base, width };
-  return {
+  const next: EngineState = {
     rows: work.rows,
     width,
     lastWordAt: work.lastWordAt,
     engine: { placed: work.placed, newest: work.newest, faded: work.faded, nextId: work.nextId },
   };
+  return next;
 }

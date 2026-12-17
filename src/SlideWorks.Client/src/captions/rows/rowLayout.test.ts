@@ -160,6 +160,19 @@ describe('layRows', () => {
     expect(restarted.rows[0].words.every((w) => w.lang === 'fr')).toBe(true);
   });
 
+  it('layRows_WhenAFinalRepeatsASeqWithOnlyOtherTextOrOnlyOtherLang_ShouldStartAgainFromEmpty', () => {
+    const state = lay(EMPTY_ROWS, feed([line(1, 'hello world'), line(2, 'second one')]), 0);
+    const text = lay(state, feed([line(1, 'hello there')]), 100);
+    expect(texts(text)).toEqual(['hello there']);
+    expect(text.rows[0].id).toBe(0);
+    const lang = lay(state, feed([line(1, 'hello world', 'final', { lang: 'fr' })]), 100);
+    expect(texts(lang)).toEqual(['hello world']);
+    expect(lang.rows[0].id).toBe(0);
+    expect(lang.rows[0].words[0].lang).toBe('fr');
+    // the same final again is not a new source
+    expect(lay(state, feed([line(1, 'hello world'), line(2, 'second one')]), 100)).toBe(state);
+  });
+
   it('layRows_WhenAFinalDiffersFromItsPartial_ShouldSettleTheWordsNotStartAgain', () => {
     const partial = partialOf(1, 'helo wrld', 0);
     const settled = lay(partial, feed([line(1, 'hello there world')]), 10);
