@@ -3,16 +3,21 @@ import type { Page } from 'playwright/test';
 import { qaControlView } from '../../test-support/fixtures/qaStates';
 import {
   QA_PANEL_TEST_IDS as IDS,
+  QA_STRIP_TEST_IDS as STRIP_IDS,
   qaPanelActionTestId,
   qaPanelReactionCountTestId,
+  qaPanelRowLanguageTestId,
   qaPanelRowMetaTestId,
+  qaPanelRowNotTranslatedTestId,
   qaPanelRowTestId,
   qaPanelRowTextTestId,
+  qaPanelRowTranslatingTestId,
   qaPanelRowVotesTestId,
 } from '../testIds';
 import type { QaAction, QaControlView } from '../types';
 import { QaControlFixture, type QaControlCall } from './QaControlFixture';
 import { QaPanel } from './QaPanel';
+import { QaStrip } from './QaStrip';
 
 // The Questions panel under the frozen fixture provider: each tab's rows and buttons by state, the review tab's rule,
 // the sort, the empty, closed and not-live texts, the counter and a refused call's message. The real provider has its
@@ -579,4 +584,129 @@ test('QaPanel_WhenFocusLeavesTheSortMenu_ShouldCloseItAndLeaveFocusWhereItWent',
   await expect(page.getByTestId(IDS.sortTop)).toHaveCount(0);
   await expect(page.getByTestId(IDS.tabAnswered)).toBeFocused();
   await expect(page.getByTestId(IDS.sort)).toHaveText('Top ▾');
+});
+
+// The language tile, "Not translated" and "Translating…" (D5, D8, D29) on the fromLanguage and notTranslated samples.
+const fromLanguage = (overrides: Partial<QaControlView> = {}) =>
+  qaControlView('fromLanguage', overrides);
+const notTranslated = () => qaControlView('notTranslated');
+
+test('QaPanel_WhenAQuestionWasAskedInAnotherLanguage_ShouldShowTheLanguageTileNamedAskedInThatLanguage', async ({
+  mount,
+  page,
+}) => {
+  await mount(panel(fromLanguage()));
+  const tile = page.getByTestId(qaPanelRowLanguageTestId(1));
+  await expect(tile).toHaveText('TH');
+  await expect(tile).toHaveAttribute('aria-label', 'Asked in Thai');
+  await expect(page.getByTestId(qaPanelRowLanguageTestId(2))).toHaveAttribute(
+    'aria-label',
+    'Asked in Japanese',
+  );
+});
+
+test('QaPanel_WhenAQuestionWasAskedInTheSpeakersLanguage_ShouldShowNoTile', async ({
+  mount,
+  page,
+}) => {
+  await mount(panel(fromLanguage()));
+  await expect(page.getByTestId(qaPanelRowTestId(6))).toBeVisible();
+  await expect(page.getByTestId(qaPanelRowLanguageTestId(6))).toHaveCount(0);
+});
+
+test('QaPanel_WhenATranslationFailed_ShouldShowTheOriginalWithTheTileAndNotTranslated', async ({
+  mount,
+  page,
+}) => {
+  const view = notTranslated();
+  await mount(panel(view));
+  await expect(page.getByTestId(qaPanelRowTextTestId(1))).toHaveText(view.questions[0]!.text);
+  await expect(page.getByTestId(qaPanelRowLanguageTestId(1))).toHaveText('TH');
+  await expect(page.getByTestId(qaPanelRowNotTranslatedTestId(1))).toHaveText('Not translated');
+  await expect(page.getByTestId(qaPanelRowTranslatingTestId(1))).toHaveCount(0);
+});
+
+test('QaPanel_WhenATranslationFailed_ShouldStillOfferHideAnswerAndShow', async ({
+  mount,
+  page,
+}) => {
+  await mount(panel(notTranslated()));
+  expect(await buttonsOf(page, 1)).toEqual(['Show on screen', 'Answered', 'Hide']);
+});
+
+test('QaPanel_WhenTheSpeakersLanguageChangedAndAQuestionIsPending_ShouldShowTranslating', async ({
+  mount,
+  page,
+}) => {
+  await mount(panel(fromLanguage()));
+  await expect(page.getByTestId(qaPanelRowTranslatingTestId(2))).toHaveText('Translating…');
+  await expect(page.getByTestId(qaPanelRowTranslatingTestId(1))).toHaveCount(0);
+  await expect(page.getByTestId(qaPanelRowNotTranslatedTestId(2))).toHaveCount(0);
+});
+
+test('QaPanel_WhenLive_ShouldSayWhichLanguageQuestionsAreIn', async ({ mount, page }) => {
+  const view = await mount(panel(live()));
+  await expect(page.getByTestId(IDS.speakerLanguage)).toHaveText('Questions in English');
+  await view.update(panel(live({ speakerLanguage: 'th' })));
+  await expect(page.getByTestId(IDS.speakerLanguage)).toHaveText('Questions in Thai');
+  await view.update(panel(qaControlView('notLive')));
+  await expect(page.getByTestId(IDS.speakerLanguage)).toHaveCount(0);
+});
+
+test('QaPanel_WhenTheLanguageIsZhHant_ShouldShowZhHantOnTheTile', async ({ mount, page }) => {
+  const view = fromLanguage();
+  view.questions = view.questions.map((q) =>
+    q.number === 1 ? { ...q, fromLanguage: 'zh-Hant' } : q,
+  );
+  await mount(panel(view));
+  const tile = page.getByTestId(qaPanelRowLanguageTestId(1));
+  await expect(tile).toHaveText('ZH-HANT');
+  await expect(tile).toHaveAttribute('aria-label', /^Asked in /);
+});
+
+test('QaPanel_WhenTheMetaHasATile_ShouldKeepTheMetaTextUnchanged', async ({ mount, page }) => {
+  await mount(panel(fromLanguage()));
+  await expect(page.getByTestId(qaPanelRowMetaTestId(1))).toHaveText('Priya · 12 min');
+  await expect(page.getByTestId(qaPanelRowMetaTestId(2))).toHaveText(
+    'Anonymous · 9 min · On screen now',
+  );
+});
+
+test('QaPanel_WhenEachSample_ShouldResolveEveryNewTestId', async ({ mount, page }) => {
+  const view = await mount(panel(fromLanguage()));
+  await expect(page.getByTestId(IDS.speakerLanguage)).toBeVisible();
+  await expect(page.getByTestId(qaPanelRowLanguageTestId(1))).toBeVisible();
+  await expect(page.getByTestId(qaPanelRowTranslatingTestId(2))).toBeVisible();
+  await view.update(panel(notTranslated()));
+  await expect(page.getByTestId(qaPanelRowNotTranslatedTestId(1))).toBeVisible();
+});
+
+test('screenshot: QaPanel_WhenQuestionsInOtherLanguages_ShouldMatchScreenshot', async ({
+  mount,
+  page,
+}) => {
+  await page.setViewportSize({ width: 520, height: 520 });
+  await mount(
+    <div className="bg-[#0a0e16] p-4 text-[13px] text-[#e2e8f0]">
+      {panel(notTranslated())}
+      <div className="h-4" />
+      {panel(fromLanguage())}
+    </div>,
+  );
+  await expect(page.getByTestId(qaPanelRowNotTranslatedTestId(1))).toBeVisible();
+  await expect(page).toHaveScreenshot();
+});
+
+test('QaStrip_WhenTheTopQuestionWasAskedInThai_ShouldShowNoTile', async ({ mount, page }) => {
+  const view = fromLanguage({ onScreen: null });
+  view.questions = view.questions.map((q) => ({ ...q, onScreen: false }));
+  await mount(
+    <QaControlFixture deckId={DECK} control={view} error={null}>
+      <QaStrip deckId={DECK} />
+    </QaControlFixture>,
+  );
+  await expect(page.getByTestId(STRIP_IDS.strip)).toContainText('How do you split a big change?');
+  await expect(page.getByTestId(qaPanelRowLanguageTestId(1))).toHaveCount(0);
+  await expect(page.getByRole('img', { name: /^Asked in/ })).toHaveCount(0);
+  await expect(page.getByText('Not translated')).toHaveCount(0);
 });

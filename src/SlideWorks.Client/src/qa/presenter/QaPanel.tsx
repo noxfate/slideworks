@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { QA_PANEL_TEST_IDS as IDS, qaPanelRowTestId } from '../testIds';
 import type { QaAction, QaControlView, QaQuestion } from '../types';
+import { languageOf } from '../../translations/languages';
 import { QaPanelRow } from './QaPanelRow';
 import { QaPanelTabs, type QaPanelSort, type QaPanelTab } from './QaPanelTabs';
 import { QaSettingsStrip } from './QaSettingsStrip';
@@ -44,6 +45,9 @@ type PendingFocus = { number: number; index: number };
 // presenter's own sort; each question's moderation buttons; the settings strip and the reactions counter. A refused or
 // failed call's message shows at the top. After an action focus stays in the panel: on the same row if it is still in
 // the tab, else on the row that took its place.
+// The speaker's language by its English name; a code the catalogue lacks shows as its code.
+const languageNameOf = (code: string) => languageOf(code)?.englishName ?? code.toUpperCase();
+
 export function QaPanel({ deckId }: Props) {
   const qa = useQaControl(deckId);
   const { control, error } = qa;
@@ -183,6 +187,14 @@ export function QaPanel({ deckId }: Props) {
         )}
         <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1.5 border-t border-[#1f2937] pt-2.5 text-[11.5px] text-[#94a3b8]">
           <QaSettingsStrip deckId={deckId} />
+          {live && (
+            <span data-testid={IDS.speakerLanguage}>
+              Questions in{' '}
+              <b className="font-semibold text-[#e2e8f0]">
+                {languageNameOf(control.speakerLanguage)}
+              </b>
+            </span>
+          )}
           {control !== null && (
             <ReactionCounter enabled={control.settings.reactions} counts={control.reactions} />
           )}
