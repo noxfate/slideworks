@@ -66,6 +66,22 @@ public class GuestViewTranslationsTests : PollTestFixture
         }));
     }
 
+    [Test]
+    public async Task GuestView_WhenGuestReadsUnofferedThai_ShouldStillListThaiAsNone()
+    {
+        var poll = await SeedPollAsync();
+        var seed = new TranslationRowSeed(Factory.Services);
+        await seed.SettingsAsync(poll.DeckId, true, "en", "es");
+
+        var body = await Client.GetFromJsonAsync<JsonElement>($"/th/api/join/{poll.Code}");
+
+        var languages = body.GetProperty("translations").GetProperty("languages").EnumerateArray().ToList();
+        languages.Count.ShouldBe(16);
+        var th = languages.Single(l => l.GetProperty("code").GetString() == "th");
+        th.GetProperty("slides").GetString().ShouldBe("none");
+        th.GetProperty("complete").GetInt32().ShouldBe(0);
+    }
+
     // D21: a deck with translations off still offers every language; only the primary has its slides.
     [Test]
     public async Task GuestView_WhenOff_ShouldListAll16WithOnlyThePrimaryAll()

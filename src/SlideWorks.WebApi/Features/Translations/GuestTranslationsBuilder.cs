@@ -17,7 +17,7 @@ public class GuestTranslationsBuilder(TranslationMerge merge)
         var settings = snapshot.Settings;
         var offered = settings.Enabled ? settings.Languages : [];
 
-        // TODO: placement follows the chosen language (D21).
+        // The list is the placement's list (D21): a guest may pick any of these, and one the deck has no slides in reads the primary.
         var languages = new List<GuestLanguage>(LanguageCatalogue.All.Count)
         {
             Of(deckId, settings.Primary, new LanguageCoverage(1, 1, 0, 0, 100)),
