@@ -211,6 +211,19 @@ public class RequestLimitTests : ApiTestFixture
         response.StatusCode.ShouldBe(HttpStatusCode.RequestEntityTooLarge);
     }
 
+    // Every prefixed write is limited alike, whichever controller owns it (open text, words, poll, questions).
+    [TestCase("/th/api/join/ABC123/open-text")]
+    [TestCase("/th/api/join/ABC123/words")]
+    [TestCase("/th/api/join/ABC123/poll/answer")]
+    public async Task PrefixedGuestWrite_WhenContentLengthIsOverTheLimit_ShouldAnswer413(string path)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Post, path) { Content = ContentOf(new string('a', MCP_LIMIT + 1), chunked: false) };
+
+        using var response = await Client.SendAsync(request);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.RequestEntityTooLarge);
+    }
+
     private static string AddQuote(string deck, string quote)
         => """{"jsonrpc":"2.0","id":7,"method":"tools/call","params":{"name":"add_slide","arguments":{"deck":"DECK","layout":"quote","slots":{"quote":"QUOTE","attribution":"Sam"}}}}"""
             .Replace("DECK", deck, StringComparison.Ordinal).Replace("QUOTE", quote, StringComparison.Ordinal);

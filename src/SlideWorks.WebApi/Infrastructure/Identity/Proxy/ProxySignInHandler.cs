@@ -117,7 +117,6 @@ public sealed class ProxySignInHandler(
 
     private static bool IsDocumentGet(HttpRequest request)
         => HttpMethods.IsGet(request.Method)
-           && !request.Path.StartsWithSegments("/api")
            && !ProxySignInPaths.IsSkipped(request.Path);
 
     private static bool IsNotApprovedSignInPage(HttpRequest request)

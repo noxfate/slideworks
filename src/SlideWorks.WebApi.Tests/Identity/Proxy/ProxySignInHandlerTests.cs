@@ -127,6 +127,24 @@ public class ProxySignInHandlerTests : ApiTestFixture
         response.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
     }
 
+    // D28, C10: a language-prefixed anonymous guest read is an API read like the unprefixed one: the proxy identity is not
+    // read, so it neither redirects to sign-in nor adopts an account nor sets a session cookie.
+    [TestCase("/api/join/ABC123")]
+    [TestCase("/th/api/join/ABC123")]
+    [TestCase("/ZH-HANT/api/join/ABC123")]
+    public async Task Paths_WhenGuestReadIsUnderApiWithOrWithoutLanguage_ShouldNotReadProxyIdentityOrSetCookie(string path)
+    {
+        var email = NewEmail();
+        using var client = ProxyClient(email);
+
+        using var response = await client.GetAsync(path);
+
+        Factory.Services.GetRequiredService<IProxyIdentityReader>().ShouldBeOfType<RecordingProxyIdentityReader>().WasRead.ShouldBeFalse();
+        ((int)response.StatusCode).ShouldNotBeInRange(300, 399);
+        response.Headers.Contains("Set-Cookie").ShouldBeFalse();
+        (await CountUsersAsync(email)).ShouldBe(0);
+    }
+
     private HttpClient ProxyClient(string email, string? name = null)
     {
         var client = Factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
