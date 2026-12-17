@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { useT } from '../i18n/useT';
 import type { GuestView } from './guestView';
 import { GUEST_TEST_IDS } from './testIds';
 
@@ -6,6 +7,7 @@ import { GUEST_TEST_IDS } from './testIds';
 // app URL, so it is a plain anchor: the guest page may be on the join host, where a router link would stay on the wrong
 // host. The deck's logo is not shown, because guest images are only served while the session is live.
 export function GuestEnded({ view }: { view: GuestView }) {
+  const t = useT();
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => heading.current?.focus(), []);
 
@@ -34,21 +36,21 @@ export function GuestEnded({ view }: { view: GuestView }) {
         tabIndex={-1}
         className="font-head text-[28px] leading-tight font-bold outline-none"
       >
-        Thanks for joining
+        {t('Thanks for joining')}
       </h1>
       <p className="text-base text-(--sw-night-2)">
-        {view.deckTitle} has ended.
+        {t('{deck} has ended.', { deck: view.deckTitle })}
         <br />
-        You can close this page.
+        {t('You can close this page.')}
       </p>
       {view.deckUrl && (
         <a
           data-testid={GUEST_TEST_IDS.endedSlides}
           href={view.deckUrl}
-          aria-label={`Open the slides for ${view.deckTitle}`}
+          aria-label={t('Open the slides for {deck}', { deck: view.deckTitle })}
           className="mt-4 flex min-h-12 w-full items-center justify-center rounded-xl bg-white/10 px-4 text-base font-bold text-white no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--sw-accent-glow)"
         >
-          Open the slides
+          {t('Open the slides')}
         </a>
       )}
     </main>

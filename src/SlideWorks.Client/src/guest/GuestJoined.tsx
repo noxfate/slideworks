@@ -1,9 +1,11 @@
+import { useT } from '../i18n/useT';
 import type { GuestView } from './guestView';
 import { GUEST_TEST_IDS } from './testIds';
 
 // The "You're in" state, shown for 2 seconds after the first live state arrives. It is a status, not a prompt: nothing
 // takes focus, because the page moves on by itself.
 export function GuestJoined({ view }: { view: GuestView }) {
+  const t = useT();
   return (
     <main
       data-testid={GUEST_TEST_IDS.joined}
@@ -26,16 +28,18 @@ export function GuestJoined({ view }: { view: GuestView }) {
             <path d="M5 12.5l4.5 4.5L19 7.5" />
           </svg>
         </div>
-        <h1 className="font-head text-[28px] leading-tight font-bold">You're in</h1>
+        <h1 className="font-head text-[28px] leading-tight font-bold">{t("You're in")}</h1>
         <p className="text-base text-(--sw-night-2)">
           {view.deckTitle}
           <br />
-          <span className="text-(--sw-night-muted)">with {view.presenterName}</span>
+          <span className="text-(--sw-night-muted)">
+            {t('with {presenter}', { presenter: view.presenterName })}
+          </span>
         </p>
         <p className="mt-4 text-sm text-(--sw-night-muted)">
-          No app, no account.
+          {t('No app, no account.')}
           <br />
-          This page follows the slides by itself.
+          {t('This page follows the slides by itself.')}
         </p>
       </div>
     </main>

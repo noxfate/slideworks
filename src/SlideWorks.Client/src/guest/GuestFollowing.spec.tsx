@@ -411,3 +411,36 @@ test('GuestFollowing_WhenNotLive_ShouldNotAnnounceTheGuestToTheApp', async ({ mo
   const posts = await appPosts(page);
   expect(posts.filter((post) => post.type !== 'guestLayout')).toEqual([]);
 });
+
+test('MirroredSlide_WhenReaderIsThai_ShouldKeepTheDeckPrimary', async ({ mount, page }) => {
+  const slideText = () => page.getByTestId(GUEST_TEST_IDS.slide).innerText();
+  await mount(
+    <GuestFollowing view={view} state={view.state} status="live" setListening={noListening} />,
+    { hooksConfig: { lang: 'en' } },
+  );
+  const inEnglish = await slideText();
+  await page.reload();
+  // The pseudo-language stands in for a reader whose words differ from the deck's: the card below the slide changes, the
+  // slide's own words stay those of the deck's primary language.
+  await mount(
+    <GuestFollowing view={view} state={view.state} status="live" setListening={noListening} />,
+    { hooksConfig: { lang: 'x-pseudo' } },
+  );
+  await expect(page.getByTestId(GUEST_TEST_IDS.activityWaiting)).not.toHaveText(
+    'Nothing to answer yet',
+  );
+  expect(await slideText()).toBe(inEnglish);
+});
+
+test('GuestFollowing_WhenReaderIsJapanese_ShouldShowSlideCounterThroughT', async ({
+  mount,
+  page,
+}) => {
+  await mount(
+    <GuestFollowing view={view} state={view.state} status="live" setListening={noListening} />,
+    { hooksConfig: { lang: 'ja' } },
+  );
+  await expect(page.getByTestId(GUEST_TEST_IDS.progress)).toHaveText('3 / 12');
+  await expect(page.getByText('Slide 3 of 12')).toHaveText('Slide 3 of 12');
+  await expect(page.getByText(/\{(index|count)\}/)).toHaveCount(0);
+});

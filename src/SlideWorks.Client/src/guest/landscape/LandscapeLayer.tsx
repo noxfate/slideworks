@@ -1,4 +1,5 @@
 import { useRef, useState, type ReactNode, type RefObject } from 'react';
+import { useT } from '../../i18n/useT';
 import { GUEST_TEST_IDS } from '../testIds';
 import { CaptionsMenu } from '../listen/CaptionsMenu';
 import { ListeningRail } from '../listen/ListeningRail';
@@ -19,6 +20,7 @@ export function LandscapeLayer(props: {
   progress: number;
   languageChip: ReactNode | null;
 }): ReactNode {
+  const t = useT();
   const overlayRef = useRef<HTMLDivElement | null>(null);
   const tapRef = useRef<HTMLButtonElement | null>(null);
   const { visible, toggle, hide, keepAlive } = useOverlayTimer(overlayRef);
@@ -34,7 +36,7 @@ export function LandscapeLayer(props: {
       <button
         ref={tapRef}
         type="button"
-        aria-label="Show slide controls"
+        aria-label={t('Show slide controls')}
         aria-expanded={visible}
         onClick={visible ? hideFromTap : toggle}
         className="fixed inset-0 z-10 cursor-default bg-transparent"
@@ -63,6 +65,7 @@ function Overlay({
   overlayRef: RefObject<HTMLDivElement | null>;
   keepAlive: () => void;
 }): ReactNode {
+  const t = useT();
   const [refused, setRefused] = useState(false);
   const canFullscreen = fullscreenSupported();
 
@@ -85,7 +88,7 @@ function Overlay({
           {index} / {count}
         </span>
         <span className="rounded-full bg-white/15 px-2 py-0.5">
-          {connected ? 'Live' : 'Offline'}
+          {connected ? t('Live') : t('Offline')}
         </span>
         {languageChip !== null && <span className="pointer-events-auto">{languageChip}</span>}
         <OverlayListenButton />
@@ -97,7 +100,7 @@ function Overlay({
             onClick={requestFullscreen}
             className="pointer-events-auto ml-auto rounded-full bg-white/15 px-3 py-1"
           >
-            Full screen
+            {t('Full screen')}
           </button>
         )}
       </div>
@@ -107,7 +110,7 @@ function Overlay({
           data-testid={GUEST_TEST_IDS.landscapeFullscreenError}
           className="mx-auto rounded-md bg-black/70 px-3 py-1 text-xs"
         >
-          Full screen isn&apos;t available here
+          {t("Full screen isn't available here")}
         </p>
       )}
       <div className="h-1 w-full bg-white/20">

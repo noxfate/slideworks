@@ -1,7 +1,9 @@
+import { useT } from '../i18n/useT';
 import { GUEST_TEST_IDS } from './testIds';
 
 // Over the last screen while the connection comes back. The page catches up silently afterwards.
 export function ReconnectingBanner() {
+  const t = useT();
   return (
     <div
       data-testid={GUEST_TEST_IDS.reconnecting}
@@ -12,7 +14,7 @@ export function ReconnectingBanner() {
         aria-hidden
         className="size-4 shrink-0 animate-spin rounded-full border-2 border-white/40 border-t-white motion-reduce:animate-none"
       />
-      Reconnecting… you'll catch up by yourself.
+      {t("Reconnecting… you'll catch up by yourself.")}
     </div>
   );
 }

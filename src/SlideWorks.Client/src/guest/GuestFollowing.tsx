@@ -9,6 +9,7 @@ import { JoinProvider } from '../slides/JoinContext';
 import { QA_SCREEN_OFF, QA_SCREEN_PENDING, QaScreenProvider } from '../qa/screen/QaScreenContext';
 import { GuestQa } from '../qa/guest/GuestQa';
 import { useAppLanguage } from '../i18n/AppLanguage';
+import { ScreenLanguage } from '../i18n/ScreenLanguage';
 import { useT } from '../i18n/useT';
 import { SlideRenderer } from '../slides/SlideRenderer';
 import type { SlideDeck } from '../slides/slots';
@@ -120,12 +121,15 @@ function MirroredSlide({
             <QaScreenProvider
               state={room !== null && room.round === null ? QA_SCREEN_OFF : QA_SCREEN_PENDING}
             >
-              <SlideRenderer
-                slide={{ ...slide, number: current.index, part: null, deepDive: false }}
-                deck={deck}
-                total={current.count}
-                step={current.step}
-              />
+              {/* The slide's own chrome reads in the deck's primary language, not the guest's (D23). */}
+              <ScreenLanguage language={view.translations?.primary ?? null}>
+                <SlideRenderer
+                  slide={{ ...slide, number: current.index, part: null, deepDive: false }}
+                  deck={deck}
+                  total={current.count}
+                  step={current.step}
+                />
+              </ScreenLanguage>
             </QaScreenProvider>
           </JoinProvider>
         </div>
@@ -275,7 +279,7 @@ export function GuestFollowing({
                   role="status"
                   className="grid aspect-video w-full shrink-0 place-items-center rounded-[10px] border border-white/10 bg-black/30 text-sm text-(--sw-night-2) [@media(orientation:landscape)_and_(max-height:500px)]:w-[min(100cqw,calc(100cqh*16/9))] [@media(orientation:landscape)_and_(max-height:500px)]:rounded-none"
                 >
-                  Waiting for the presenter
+                  {t('Waiting for the presenter')}
                 </div>
               </div>
             )}
@@ -283,7 +287,9 @@ export function GuestFollowing({
               <div
                 className={`flex items-center gap-2.5 text-[11px] text-(--sw-night-muted) [@media(orientation:landscape)_and_(max-height:500px)]:hidden ${two ? styles.prog : ''}`}
               >
-                <span className="sr-only">{`Slide ${current.index} of ${current.count}`}</span>
+                <span className="sr-only">
+                  {t('Slide {index} of {count}', { index: current.index, count: current.count })}
+                </span>
                 <p data-testid={GUEST_TEST_IDS.progress} aria-hidden className="tabular-nums">
                   {`${current.index} / ${current.count}`}
                 </p>

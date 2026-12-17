@@ -272,3 +272,17 @@ test('retyping the same code after a miss on /th keeps /th', async ({ mount, pag
   await expect.poll(() => reads).toBe(2);
   await expect(page.getByTestId('location')).toHaveText('/th/j/482931');
 });
+
+test('JoinCodePage_WhenNoSession_ShouldKeepTheCodeBoldInsideOneSentence', async ({
+  mount,
+  page,
+}) => {
+  await stubApi(page, { '/api/join/482913': miss });
+  await mount(<AppRoutes />, { hooksConfig: { route: '/j/482913' } });
+  const error = page.getByTestId(JOIN_CODE_TEST_IDS.error);
+  await expect(error.locator('b')).toHaveCount(1);
+  await expect(error.locator('b')).toHaveText('482 913');
+  await expect(error).toHaveText(
+    'No live presentation uses 482 913. Check the code on the screen. Did you swap two digits?',
+  );
+});

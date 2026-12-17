@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { useT } from '../i18n/useT';
 import { GUEST_TEST_IDS } from './testIds';
 import type { Retry } from './useRetry';
 
@@ -19,6 +20,7 @@ export function GuestOffline({
   onRetry: Retry;
   random?: () => number;
 }) {
+  const t = useT();
   const heading = useRef<HTMLHeadingElement>(null);
   const retry = useRef(onRetry);
   const randomRef = useRef(random);
@@ -90,19 +92,21 @@ export function GuestOffline({
         tabIndex={-1}
         className="font-head text-[22px] leading-tight font-bold outline-none"
       >
-        Can't reach the room
+        {t("Can't reach the room")}
       </h1>
       <p className="text-base text-(--sw-night-2)">
-        This network may block live updates, or you're offline. We'll keep trying every few seconds.
+        {t(
+          "This network may block live updates, or you're offline. We'll keep trying every few seconds.",
+        )}
       </p>
       <button
         type="button"
         data-testid={GUEST_TEST_IDS.offlineRetry}
-        aria-label="Try now to reach the room"
+        aria-label={t('Try now to reach the room')}
         onClick={() => tryNow.current()}
         className="mt-3 min-h-12 w-full rounded-xl bg-white/10 px-4 text-base font-bold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--sw-accent-glow)"
       >
-        Try now
+        {t('Try now')}
       </button>
     </main>
   );

@@ -8,6 +8,8 @@ import {
   type KeyboardEvent,
 } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
+import { T } from '../i18n/T';
+import { useT } from '../i18n/useT';
 import { JOIN_CODE_LENGTH, JOIN_CODE_TEST_IDS, joinCodeBoxTestId } from './testIds';
 
 // Why the digits are being asked for again: the code has no session, or too many wrong codes were tried. The page says
@@ -17,11 +19,12 @@ export type JoinCodeError = 'no_session' | 'too_many_attempts';
 // What the keypad itself can say on top of what GuestPage reports.
 type Shown = JoinCodeError | 'leading_zero';
 
-const ADVICE: Record<Shown, string> = {
-  no_session: 'Check the code on the screen. Did you swap two digits?',
-  too_many_attempts: 'Too many tries. Wait a minute and try again.',
-  leading_zero: "Join codes don't start with 0. Check the code on the screen.",
-};
+// What to check for each reason, one literal per branch so the extractor finds each sentence.
+function adviceText(shown: Shown, t: ReturnType<typeof useT>): string {
+  if (shown === 'no_session') return t('Check the code on the screen. Did you swap two digits?');
+  if (shown === 'too_many_attempts') return t('Too many tries. Wait a minute and try again.');
+  return t("Join codes don't start with 0. Check the code on the screen.");
+}
 
 const positions = Array.from({ length: JOIN_CODE_LENGTH }, (_, index) => index);
 // A whole code can arrive appended to a digit already in the box (one-time-code autofill): the code is the last six.
@@ -35,6 +38,7 @@ type RetryState = { retry: string };
 // /join, the keypad: six digit boxes that go to /j/{code} on the sixth digit. GuestPage shows it too, with the code it
 // could not open and the error.
 export function JoinCodePage({ code, error }: { code?: string; error?: JoinCodeError }) {
+  const t = useT();
   const navigate = useNavigate();
   // A language segment in the address stays through the keypad (C10).
   const { lang } = useParams();
@@ -155,14 +159,14 @@ export function JoinCodePage({ code, error }: { code?: string; error?: JoinCodeE
         <b className="font-head text-sm">SlideWorks</b>
       </header>
       <h1 className="mt-3.5 font-head text-2xl leading-tight font-extrabold tracking-tight">
-        Join a presentation
+        {t('Join a presentation')}
       </h1>
       <p className="text-[13.5px] leading-normal text-(--sw-night-2)">
-        Type the code on the screen.
+        {t('Type the code on the screen.')}
       </p>
       <div
         role="group"
-        aria-label="Join code"
+        aria-label={t('Join code')}
         className="grid grid-cols-[repeat(3,1fr)_10px_repeat(3,1fr)] gap-1.5"
       >
         {positions.map((position) => (
@@ -173,7 +177,10 @@ export function JoinCodePage({ code, error }: { code?: string; error?: JoinCodeE
                 boxes.current[position] = element;
               }}
               data-testid={joinCodeBoxTestId(position + 1)}
-              aria-label={`Digit ${position + 1} of ${JOIN_CODE_LENGTH}`}
+              aria-label={t('Digit {position} of {count}', {
+                position: position + 1,
+                count: JOIN_CODE_LENGTH,
+              })}
               aria-invalid={shown ? true : undefined}
               aria-describedby={shown ? JOIN_CODE_TEST_IDS.error : undefined}
               type="text"
@@ -192,7 +199,7 @@ export function JoinCodePage({ code, error }: { code?: string; error?: JoinCodeE
       </div>
       {!shown && (
         <p className="text-[11.5px] leading-normal text-(--sw-night-muted)">
-          It joins as soon as you type the last digit.
+          {t('It joins as soon as you type the last digit.')}
         </p>
       )}
       {shown && (
@@ -222,10 +229,15 @@ export function JoinCodePage({ code, error }: { code?: string; error?: JoinCodeE
           <span>
             {shown === 'no_session' && attempted.length === JOIN_CODE_LENGTH ? (
               <>
-                No live presentation uses <b>{spaced(attempted)}</b>. {ADVICE.no_session}
+                <T
+                  text="No live presentation uses <b>{code}</b>."
+                  values={{ code: spaced(attempted) }}
+                  components={{ b: <b /> }}
+                />{' '}
+                {adviceText('no_session', t)}
               </>
             ) : (
-              ADVICE[shown]
+              adviceText(shown, t)
             )}
           </span>
         </div>
@@ -239,7 +251,7 @@ export function JoinCodePage({ code, error }: { code?: string; error?: JoinCodeE
             boxes.current[0]?.focus();
           }}
         >
-          Clear and try again
+          {t('Clear and try again')}
         </button>
       )}
     </main>

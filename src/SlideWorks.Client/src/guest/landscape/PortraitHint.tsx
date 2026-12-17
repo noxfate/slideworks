@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useT } from '../../i18n/useT';
 import { GUEST_TEST_IDS } from '../testIds';
 
 const STORAGE_KEY = 'sw.landscapeHint';
@@ -46,6 +47,7 @@ function remember(): void {
 // The one-time "Turn sideways to read the slide full screen" hint above the slide in portrait (SW-883 D6). It goes away
 // with its close button or once the phone has been turned, and only on a phone in portrait, and stays away: the choice is kept in localStorage.
 export function PortraitHint(): ReactNode {
+  const t = useT();
   const [dismissed, setDismissed] = useState(alreadySeen);
   const hint = useRef<HTMLDivElement | null>(null);
 
@@ -70,10 +72,10 @@ export function PortraitHint(): ReactNode {
       data-testid={GUEST_TEST_IDS.portraitHint}
       className="hidden items-center gap-2 rounded-[10px] bg-white/10 px-3 py-2 text-xs text-(--sw-night-2) [@media(orientation:portrait)_and_(max-width:500px)]:flex"
     >
-      <p className="flex-1">Turn sideways to read the slide full screen</p>
+      <p className="flex-1">{t('Turn sideways to read the slide full screen')}</p>
       <button
         type="button"
-        aria-label="Close hint"
+        aria-label={t('Close hint')}
         data-testid={GUEST_TEST_IDS.portraitHintClose}
         onClick={() => {
           if (hint.current !== null) moveFocusPast(hint.current);
