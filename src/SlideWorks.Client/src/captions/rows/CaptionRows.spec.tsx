@@ -33,9 +33,11 @@ const feed = (lines: CaptionLine[], live: CaptionLine | null = null): CaptionFee
 
 // Monospace 20 px is about 12 px a character, so a 400 px window is full at 30 characters.
 const TWO_ROWS = 'one two three four five six seven eight nine ten eleven';
-const THREE_ROWS = `${TWO_ROWS} twelve thirteen fourteen`;
+const LOTS = `${TWO_ROWS} ${TWO_ROWS} ${TWO_ROWS} ${TWO_ROWS}`;
 
 const rows = (page: Page) => page.getByTestId(ROWS_IDS.row);
+// The slot of every row in the DOM, in order.
+const slots = (page: Page) => rows(page).evaluateAll((all) => all.map((row) => row.dataset.slot));
 const frame = (page: Page) => page.getByTestId(ROWS_FRAME);
 // The clock starts at 1000 ms: layout and the fade timers all run on it.
 async function startClock(page: Page) {
@@ -70,14 +72,15 @@ test('CaptionRows_WhenAThirdRowIsNeeded_ShouldRollUpWithoutMovingTheWindow', asy
   await expect(rows(page)).toHaveCount(2);
   const before = (await frame(page).boundingBox())!;
 
-  await component.update(<CaptionRowsHarness feed={feed([], partial(1, THREE_ROWS))} />);
-  await expect(rows(page)).toHaveCount(3);
-  await expect(rows(page).nth(0)).toHaveAttribute('data-phase', 'leaving');
-  await expect(rows(page).nth(0)).toHaveAttribute('data-slot', '-1');
-  await expect(rows(page).nth(1)).toHaveAttribute('data-slot', '0');
-  await expect(rows(page).nth(2)).toHaveAttribute('data-slot', '1');
+  // Far more words than two rows hold, so the roll happens whatever width the font gives a character.
+  await component.update(<CaptionRowsHarness feed={feed([], partial(1, LOTS))} />);
+  await expect.poll(async () => (await slots(page)).includes('-1')).toBe(true);
+  const slotsNow = await slots(page);
+  expect(slotsNow.filter((slot) => slot !== '-1')).toEqual(['0', '1']);
+  expect(await frame(page).boundingBox()).toEqual(before);
   await page.clock.runFor(300);
   await expect(rows(page)).toHaveCount(2);
+  expect(await slots(page)).toEqual(['0', '1']);
   expect(await frame(page).boundingBox()).toEqual(before);
 });
 
@@ -152,20 +155,25 @@ test('CaptionRows_WhenWindowNarrows_ShouldBreakNewRowsAtTheNewWidth', async ({ m
   const first = 'one two three four five six';
   const component = await mount(<CaptionRowsHarness feed={feed([], partial(1, first))} />);
   await expect(rows(page)).toHaveCount(1);
+  const wide = (await page.getByTestId(ROWS_IDS.partial).boundingBox())!;
+  expect(wide.width).toBeGreaterThan(160);
   await component.update(<CaptionRowsHarness feed={feed([], partial(1, first))} width={160} />);
   await expect(frame(page)).toHaveCSS('width', '160px');
   await settle(page);
   await component.update(
     <CaptionRowsHarness
-      feed={feed([], partial(1, `${first} seven eight nine ten eleven twelve`))}
+      feed={feed([], partial(1, `${first} seven eight nine ten eleven twelve thirteen fourteen`))}
       width={160}
     />,
   );
-  await expect(rows(page)).toHaveCount(4);
-  // The first row keeps its words; the rows started after the change break at 160 px (13 characters).
+  await expect.poll(() => rows(page).count()).toBeGreaterThanOrEqual(3);
+  // The first row keeps its words; the rows started after the change break within 160 px.
   await expect(rows(page).nth(0)).toHaveText(first);
-  const texts = await rows(page).allTextContents();
-  expect(texts.slice(1)).toEqual(['seven eight', 'nine ten', 'eleven twelve']);
+  const widths = await page
+    .getByTestId(ROWS_IDS.partial)
+    .evaluateAll((all) => all.map((segment) => segment.getBoundingClientRect().width));
+  expect(widths.length).toBeGreaterThanOrEqual(3);
+  for (const width of widths.slice(1)) expect(width).toBeLessThanOrEqual(160);
 });
 
 test('CaptionRows_WhenLiveTurnsOff_ShouldClearTheRows', async ({ mount, page }) => {
@@ -281,11 +289,14 @@ test('screenshot: CaptionRows_WhenRolledUpWithAPartial_ShouldMatchScreenshot', a
   await startClock(page);
   await mount(
     <CaptionRowsHarness
-      feed={feed([line(1, TWO_ROWS)], partial(2, 'and then it keeps going'))}
+      feed={feed(
+        [line(1, TWO_ROWS)],
+        partial(2, 'and then it keeps going and going well past the end of the line'),
+      )}
       readingSeq={1}
     />,
   );
-  await expect(rows(page)).toHaveCount(3);
+  await expect.poll(async () => (await slots(page)).includes('-1')).toBe(true);
   await page.clock.runFor(300);
   await expect(rows(page)).toHaveCount(2);
   await expect(frame(page)).toHaveScreenshot('caption-rows-rolled-up.png');
