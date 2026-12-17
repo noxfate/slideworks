@@ -8,6 +8,7 @@ import {
   type Measure,
   type Row,
   type RowInput,
+  type RowOptions,
   type RowsState,
 } from './rowLayout';
 
@@ -21,18 +22,29 @@ const NO_ROWS: readonly Row[] = [];
 
 // The measure for a box's font: one canvas context for the hook's life. The font is set from the element's computed
 // style (the font shorthand can be empty, so its four parts are joined).
-function measureFor(context: CanvasRenderingContext2D, element: HTMLElement): Measure {
-  const style = getComputedStyle(element);
-  context.font = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+function measureFor(context: CanvasRenderingContext2D, font: string): Measure {
+  context.font = font;
   return (text) => context.measureText(text).width;
 }
 
+const fontOf = (element: HTMLElement): string => {
+  const style = getComputedStyle(element);
+  return `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+};
+
 // Runs the row engine (C1) against the clock, the window's width and font, and the fonts being ready. Until the fonts
 // are ready and the window has a width, no rows are laid out. `live` false resets to nothing.
-export function useCaptionRows(input: RowInput, live: boolean): CaptionRowsView {
+export function useCaptionRows(
+  input: RowInput,
+  live: boolean,
+  options?: RowOptions,
+): CaptionRowsView {
   const [element, setElement] = useState<HTMLElement | null>(null);
   const [width, setWidth] = useState(0);
-  const [fontsReady, setFontsReady] = useState(false);
+  // The window's computed font, and the font whose face is loaded and measurable.
+  const [font, setFont] = useState('');
+  const [loadedFont, setLoadedFont] = useState('');
+  const tag = options?.tag;
   const [context] = useState(() => document.createElement('canvas').getContext('2d'));
   const [state, setState] = useState<RowsState>(EMPTY_ROWS);
   // Counts timer firings that changed nothing, so the timer is armed again.
@@ -45,44 +57,59 @@ export function useCaptionRows(input: RowInput, live: boolean): CaptionRowsView 
   }
   const windowRef = useCallback((next: HTMLElement | null) => setElement(next), []);
 
+  // The computed font is read when the window is set and again when its class or style changes (a size switch).
   useEffect(() => {
+    if (!element) return;
+    setFont(fontOf(element));
+    const observer = new MutationObserver(() => setFont(fontOf(element)));
+    observer.observe(element, { attributes: true, attributeFilter: ['class', 'style'] });
+    return () => observer.disconnect();
+  }, [element]);
+
+  // fonts.ready only covers faces already loading: ask for this font's face, so the canvas never measures a fallback.
+  // A rejected load or a missing face measures with what the browser has.
+  useEffect(() => {
+    if (!font) return;
     let active = true;
-    void document.fonts.ready.then(() => {
-      if (active) setFontsReady(true);
+    void Promise.allSettled([document.fonts.ready, document.fonts.load(font)]).then(() => {
+      if (active) setLoadedFont(font);
     });
     return () => {
       active = false;
     };
-  }, []);
+  }, [font]);
 
   useEffect(() => {
     if (!element) return;
     const observer = new ResizeObserver((entries) => {
       const last = entries.at(-1);
-      if (last) setWidth(last.contentRect.width);
+      if (last) {
+        setWidth(last.contentRect.width);
+        setFont(fontOf(element));
+      }
     });
     observer.observe(element);
     return () => observer.disconnect();
   }, [element]);
 
-  const ready = live && fontsReady && width > 0 && element !== null && context !== null;
+  const ready = live && font !== '' && loadedFont === font && width > 0 && element !== null && context !== null;
   const { lines, partial } = input;
 
   useEffect(() => {
     if (!ready) return;
-    const measure = measureFor(context, element);
+    const measure = measureFor(context, font);
     let active = true;
     // Placed after the effect has finished: a state set inside it would cascade renders.
     queueMicrotask(() => {
       if (active)
         setState((current) =>
-          layRows(current, { lines, partial }, performance.now(), measure, width),
+          layRows(current, { lines, partial }, performance.now(), measure, width, undefined, { tag }),
         );
     });
     return () => {
       active = false;
     };
-  }, [live, ready, context, element, lines, partial, width]);
+  }, [live, ready, context, font, lines, partial, width, tag]);
 
   useEffect(() => {
     const at = nextRowsChangeAt(state);

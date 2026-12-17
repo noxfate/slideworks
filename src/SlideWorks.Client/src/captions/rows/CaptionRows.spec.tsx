@@ -9,6 +9,8 @@ declare global {
   interface Window {
     __holdFonts?: Promise<unknown>;
     __releaseFonts?: () => void;
+    __releaseLoad?: () => void;
+    __loadCalls?: string[];
     __timers?: { set: { id: number; delay: number }[]; cleared: number[]; fired: number[] };
   }
 }
@@ -345,6 +347,54 @@ test('CaptionRows_WhenFontsAreNotReady_ShouldLayNothingOut', async ({ mount, pag
   await expect(rows(page)).toHaveCount(0);
   await page.evaluate(() => window.__releaseFonts?.());
   await expect(rows(page)).toHaveText('hello there');
+});
+
+test('CaptionRows_WhenTheFontFaceIsLoading_ShouldLayNothingOutUntilItLoads', async ({
+  mount,
+  page,
+}) => {
+  await page.evaluate(() => {
+    window.__loadCalls = [];
+    const held = new Promise<FontFace[]>((release) => {
+      window.__releaseLoad = () => release([]);
+    });
+    document.fonts.load = (font: string) => {
+      window.__loadCalls?.push(font);
+      return held;
+    };
+  });
+  await mount(<CaptionRowsHarness feed={feed([line(1, 'hello there')])} />);
+  await settle(page);
+  await expect(frame(page)).toHaveAttribute('data-shown', 'false');
+  await expect(rows(page)).toHaveCount(0);
+  expect(await page.evaluate(() => window.__loadCalls)).toEqual([
+    expect.stringContaining('600 20px'),
+  ]);
+  await page.evaluate(() => window.__releaseLoad?.());
+  await expect(rows(page)).toHaveText('hello there');
+});
+
+test('CaptionRows_WhenTheFontLoadFails_ShouldMeasureWithWhatTheBrowserHas', async ({
+  mount,
+  page,
+}) => {
+  await page.evaluate(() => {
+    document.fonts.load = () => Promise.reject(new Error('no face'));
+  });
+  await mount(<CaptionRowsHarness feed={feed([line(1, 'hello there')])} />);
+  await expect(rows(page)).toHaveText('hello there');
+});
+
+test('CaptionRows_WhenRowsAreLaidOut_ShouldFitTheWindowAsRendered', async ({ mount, page }) => {
+  await mount(<CaptionRowsHarness feed={feed([line(1, LOTS)])} />);
+  await expect(rows(page).first()).toBeVisible();
+  // Reading the DOM in a test is fine: the breaks were decided from canvas measures, and the DOM agrees.
+  const fits = await rows(page).evaluateAll((all) => {
+    const window = all[0].parentElement as HTMLElement;
+    return all.map((row) => row.scrollWidth <= window.clientWidth);
+  });
+  expect(fits.length).toBeGreaterThan(0);
+  expect(fits.every(Boolean)).toBe(true);
 });
 
 test('CaptionRows_WhenThai_ShouldBreakBetweenWords', async ({ mount, page }) => {
