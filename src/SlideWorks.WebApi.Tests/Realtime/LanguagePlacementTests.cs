@@ -2,6 +2,8 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.AspNetCore.SignalR.Client;
 using Microsoft.Extensions.DependencyInjection;
+using SlideWorks.WebApi.Features.Polls;
+using SlideWorks.WebApi.Features.Polls.Contracts;
 using SlideWorks.WebApi.Features.Qa;
 using SlideWorks.WebApi.Realtime;
 using SlideWorks.WebApi.Realtime.Presenting;
@@ -29,10 +31,13 @@ public class LanguagePlacementTests : ApiTestFixture
     protected override Action<IServiceCollection>? ConfigureTestServices => services =>
     {
         services.AddSingleton<SettablePresentations>().AddSingleton<IPresentations>(provider => provider.GetRequiredService<SettablePresentations>());
+        services.AddSingleton<RecordingActivity>().AddSingleton<IAudienceActivity>(provider => provider.GetRequiredService<RecordingActivity>());
         services.AddSingleton<ReaderLanguageLog>().AddSingleton<IQuestionLanguageEvents>(provider => provider.GetRequiredService<ReaderLanguageLog>());
     };
 
     private SettablePresentations Presentations => Factory.Services.GetRequiredService<SettablePresentations>();
+
+    private RecordingActivity Activity => Factory.Services.GetRequiredService<RecordingActivity>();
 
     private ReaderLanguageLog Readers => Factory.Services.GetRequiredService<ReaderLanguageLog>();
 
@@ -66,6 +71,23 @@ public class LanguagePlacementTests : ApiTestFixture
         // The seams a question is translated through see a Thai reader on a deck that has no Thai slides.
         (await ReadingAsync(deck)).ShouldContain(new ReadingInCount("th", 1));
         Readers.For(deck).ShouldBe([$"reader {deck} th"]);
+    }
+
+    [Test]
+    public async Task Move_WhenGuestsReadOfferedJaAndUnofferedTh_ShouldAskTheActivityForJaOnly()
+    {
+        var (deck, code) = await GoLiveAsync(await JaDeckAsync());
+        var thai = await JoinAsync(code);
+        var japanese = await JoinAsync(code);
+        await thai.Connection.InvokeAsync<JsonElement>("SetLanguage", code, "th");
+        await japanese.Connection.InvokeAsync<JsonElement>("SetLanguage", code, "ja");
+        Activity.Clear(deck);
+
+        await MoveAsync(deck, slide: 1);
+        await NextStateAsync(thai);
+        await NextStateAsync(japanese);
+
+        Activity.Languages(deck).ShouldBe([null, null, "ja"], ignoreOrder: true);
     }
 
     [Test]
@@ -276,5 +298,39 @@ public class LanguagePlacementTests : ApiTestFixture
         }
 
         public Task SpeakerLanguageChangedAsync(string deckId, CancellationToken cancellationToken) => Task.CompletedTask;
+    }
+
+    // Records the language each composition asks the activity for; an activity on screen is never needed here.
+    public sealed class RecordingActivity : IAudienceActivity
+    {
+        private readonly Lock _gate = new();
+        private readonly List<(string Deck, string? Language)> _asked = [];
+
+        public void Clear(string deckId)
+        {
+            lock (_gate)
+            {
+                _asked.RemoveAll(a => a.Deck == deckId);
+            }
+        }
+
+        public IReadOnlyList<string?> Languages(string deckId)
+        {
+            lock (_gate)
+            {
+                return [.. _asked.Where(a => a.Deck == deckId).Select(a => a.Language)];
+            }
+        }
+
+        public Task<PollActivity?> ForDeckAsync(string deckId, string? language)
+        {
+            lock (_gate)
+            {
+                _asked.Add((deckId, language));
+            }
+            return Task.FromResult<PollActivity?>(null);
+        }
+
+        public Task<PollActivity?> ForCodeAsync(string code, string? language) => Task.FromResult<PollActivity?>(null);
     }
 }

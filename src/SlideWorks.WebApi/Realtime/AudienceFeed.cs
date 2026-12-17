@@ -284,8 +284,9 @@ public sealed class AudienceFeed : IDisposable
             AudiencePhase.Live,
             current,
             live.Revision,
-            // Null for the primary (and with translations off), so the activity skips its translation reads; once per language.
-            await ActivityAsync(services, deckId, settings.Enabled && language != settings.Primary ? language : null),
+            // Null for the primary, for a language the deck does not offer and with translations off (poll texts fall back to the
+            // primary), so the activity skips its translation reads; once per language.
+            await ActivityAsync(services, deckId, settings.Enabled && settings.Languages.Contains(language, StringComparer.Ordinal) ? language : null),
             live.Room,
             // D24: FallbackLines already leaves out emphasis entries; taken as it is.
             language != settings.Primary || settings.Enabled ? new AudienceLanguage(language, fallbackLines) : null);

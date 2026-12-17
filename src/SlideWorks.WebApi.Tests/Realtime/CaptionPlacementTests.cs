@@ -72,20 +72,31 @@ public class CaptionPlacementTests : ApiTestFixture
     [Test]
     public async Task Accept_WhenThaiTranslationFails_ShouldSendHeardToThaiOnly()
     {
-        Translator.Fail("ko", TranslationOutcome.Unreachable);
         var (deck, code) = await LiveDeckAsync(translated: true);
-        var korean = await JoinedAsync(code, "ko");
+        var thai = await JoinedAsync(code, "th");
         var japanese = await JoinedAsync(code, "ja");
+        var english = await JoinedAsync(code, null);
+        Translator.Fail("th", TranslationOutcome.Unreachable);
 
-        await AcceptAsync(deck, "Slice the action first.");
-        var failed = await NextCaptionAsync(korean);
-        var fine = await NextCaptionAsync(japanese);
+        try
+        {
+            await AcceptAsync(deck, "Slice the action first.");
+            var failed = await NextCaptionAsync(thai);
+            var fine = await NextCaptionAsync(japanese);
+            var heard = await NextCaptionAsync(english);
 
-        failed.GetProperty("lang").GetString().ShouldBe("ko");
-        failed.GetProperty("text").GetString().ShouldBe("Slice the action first.");
-        failed.GetProperty("translated").GetBoolean().ShouldBeFalse();
-        fine.GetProperty("text").GetString().ShouldBe("Slice the action first. [ja]");
-        fine.GetProperty("translated").GetBoolean().ShouldBeTrue();
+            failed.GetProperty("lang").GetString().ShouldBe("th");
+            failed.GetProperty("text").GetString().ShouldBe("Slice the action first.");
+            failed.GetProperty("translated").GetBoolean().ShouldBeFalse();
+            fine.GetProperty("text").GetString().ShouldBe("Slice the action first. [ja]");
+            fine.GetProperty("translated").GetBoolean().ShouldBeTrue();
+            heard.GetProperty("lang").GetString().ShouldBe("en");
+            heard.GetProperty("translated").GetBoolean().ShouldBeTrue();
+        }
+        finally
+        {
+            Translator.Recover("th");
+        }
     }
 
     private async Task<GuestClient> JoinedAsync(string code, string? language)
