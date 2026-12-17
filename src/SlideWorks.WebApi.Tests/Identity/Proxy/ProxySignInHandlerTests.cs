@@ -169,6 +169,8 @@ public class ProxySignInHandlerTests : ApiTestFixture
 
     private HttpClient ProxyClient(string email, string? name = null)
     {
+        // The reader is one instance for the fixture, so each test starts with a clean record of what it read.
+        Factory.Services.GetRequiredService<IProxyIdentityReader>().ShouldBeOfType<RecordingProxyIdentityReader>().Reset();
         var client = Factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
         client.DefaultRequestHeaders.Add("Origin", PublicUrl);
         client.DefaultRequestHeaders.Add(ProxyEmailHeader, email);
@@ -208,6 +210,8 @@ public class ProxySignInHandlerTests : ApiTestFixture
     private sealed class RecordingProxyIdentityReader : IProxyIdentityReader
     {
         public bool WasRead { get; private set; }
+
+        public void Reset() => WasRead = false;
 
         public Task<ProxyIdentity?> ReadAsync(HttpRequest request, CancellationToken cancellationToken)
         {
