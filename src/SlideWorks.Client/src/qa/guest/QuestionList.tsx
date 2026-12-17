@@ -36,9 +36,8 @@ export function QuestionList({ presenter }: QuestionListProps) {
   const open = questions.filter((q) => q.state === 'open');
   // The open count changes only when the list does (a tally moves votes, not states); a screen reader hears it at most
   // once every 5 seconds.
-  const said = useCalmAnnouncement(
-    t('{count, plural, one {# open question} other {# open questions}}', { count: open.length }),
-  );
+  // The calm count is a number; the sentence is worded at render, so a language switch re-words it at once.
+  const said = Number(useCalmAnnouncement(String(open.length)));
   // An ask's failure shows in the ask sheet; the list shows a read's or an upvote's.
   const shownError = error !== null && errorFrom !== 'ask' ? error : null;
 
@@ -96,7 +95,7 @@ export function QuestionList({ presenter }: QuestionListProps) {
   return (
     <section data-testid={QA_LIST_TEST_IDS.list} aria-label={t('Questions')} className={CARD}>
       <p aria-live="polite" className="sr-only">
-        {said}
+        {t('{count, plural, one {# open question} other {# open questions}}', { count: said })}
       </p>
       {questions.length === 0 ? (
         <QuestionsEmpty presenter={presenter} />
