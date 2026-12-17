@@ -26,7 +26,7 @@ describe('buildResources', () => {
 });
 
 describe('files', () => {
-  test('files_WhenListed_ShouldBeTheFourteenEmptyFiles', () => {
+  test('files_WhenListed_ShouldBeTheFourteenFiles', () => {
     expect(Object.keys(languageFiles).sort()).toEqual(
       [
         'de',

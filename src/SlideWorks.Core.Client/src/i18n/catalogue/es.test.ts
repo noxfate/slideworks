@@ -54,7 +54,9 @@ describe('es catalogue', () => {
   });
 
   test('Plural_WhenEntryIsPlural_ShouldUseTheLanguagesCategories', () => {
-    const categories = new Set(new Intl.PluralRules('es').resolvedOptions().pluralCategories);
+    const categories = new Set<string>(
+      new Intl.PluralRules('es').resolvedOptions().pluralCategories,
+    );
     let plurals = 0;
     for (const key of sourceKeys) {
       const text = translations[key];
