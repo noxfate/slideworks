@@ -63,11 +63,13 @@ export function QaPanelRow({ question, showOn, onAction }: Props) {
       data-testid={qaPanelRowTestId(number)}
       data-number={number}
       className={`grid grid-cols-[34px_minmax(0,1fr)] gap-2.5 rounded-[9px] border px-2.5 py-2 ${
-        up
-          ? 'border-[#4ade80] bg-[#16a34a]/10'
-          : question.translation === 'failed'
-            ? 'border-[#fbbf24]/35 bg-white/[0.04]'
-            : 'border-transparent bg-white/[0.04]'
+        up ? 'bg-[#16a34a]/10' : 'bg-white/[0.04]'
+      } ${
+        question.translation === 'failed'
+          ? 'border-[#fbbf24]/35'
+          : up
+            ? 'border-[#4ade80]'
+            : 'border-transparent'
       }`}
     >
       <div

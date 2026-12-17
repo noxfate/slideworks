@@ -685,7 +685,7 @@ test('screenshot: QaPanel_WhenQuestionsInOtherLanguages_ShouldMatchScreenshot', 
   mount,
   page,
 }) => {
-  await page.setViewportSize({ width: 520, height: 520 });
+  await page.setViewportSize({ width: 520, height: 900 });
   await mount(
     <div className="bg-[#0a0e16] p-4 text-[13px] text-[#e2e8f0]">
       {panel(notTranslated())}
@@ -709,4 +709,18 @@ test('QaStrip_WhenTheTopQuestionWasAskedInThai_ShouldShowNoTile', async ({ mount
   await expect(page.getByTestId(qaPanelRowLanguageTestId(1))).toHaveCount(0);
   await expect(page.getByRole('img', { name: /^Asked in/ })).toHaveCount(0);
   await expect(page.getByText('Not translated')).toHaveCount(0);
+});
+
+test('QaPanel_WhenATranslationFailedOnAQuestionOnScreen_ShouldKeepTheAmberBorderAndTheOnScreenMark', async ({
+  mount,
+  page,
+}) => {
+  const view = notTranslated();
+  view.onScreen = 1;
+  view.questions = view.questions.map((q) => ({ ...q, onScreen: q.number === 1 }));
+  await mount(panel(view));
+  const row = page.getByTestId(qaPanelRowTestId(1));
+  await expect(row).toHaveCSS('border-top-color', 'oklab(0.836861 0.0159629 0.163645 / 0.35)');
+  await expect(page.getByTestId(qaPanelRowMetaTestId(1))).toContainText('On screen now');
+  await expect(page.getByTestId(qaPanelRowNotTranslatedTestId(1))).toBeVisible();
 });
