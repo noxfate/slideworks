@@ -339,7 +339,8 @@ test('screenshot: SubtitleStrip_WhenRolledUp_ShouldMatchScreenshot', async ({ mo
     captionLine('finalNotTranslated', { lang: 'en', seq: 2, text: LONG, translated: true }),
   );
   hub.pushAudienceEvent(captionLine('partial', { seq: 3 }));
-  await expect(page.getByTestId(IDS.guestPartial)).toBeVisible();
+  // The partial can wrap onto both rows on a narrower font, so it is one or two segments.
+  await expect(page.getByTestId(IDS.guestPartial).last()).toBeVisible();
   await expect(rows(page)).toHaveCount(2);
 
   await expect(page).toHaveScreenshot('guest-captions-rolled-up-390.png');
