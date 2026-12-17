@@ -73,6 +73,19 @@ public class QuestionAskTests : QaTestFixture
     }
 
     [Test]
+    public async Task AskAsync_WhenDeckPrimaryIsThai_ShouldStoreTheQuestionInThai()
+    {
+        var seeded = await ArrangeAsync();
+        await new TranslationRowSeed(Factory.Services).SettingsAsync(seeded.DeckId, true, "th", "en");
+        await using var guest = await JoinAsync(seeded);
+
+        var response = await guest.AskAsync(seeded.Code, new AskRequest("ขอถามเรื่องการแบ่งงานหน่อยครับ", null));
+
+        response.StatusCode.ShouldBe(HttpStatusCode.Created);
+        (await QuestionsAsync(seeded.RoundId)).ShouldHaveSingleItem().Language.ShouldBe("th");
+    }
+
+    [Test]
     public async Task AskAsync_WhenReviewOn_ShouldBeWaiting()
     {
         var seeded = await ArrangeAsync(QaSettings.Default with { Review = true });
