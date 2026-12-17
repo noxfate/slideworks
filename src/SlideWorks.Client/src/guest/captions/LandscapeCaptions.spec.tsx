@@ -4,6 +4,10 @@ import { AppRoutes } from '../../AppRoutes';
 import { CAPTIONS_TEST_IDS as IDS } from '../../captions/testIds';
 import { captionLine, captionsState } from '../../test-support/fixtures/captions';
 import { guestView } from '../../test-support/fixtures/guestStates';
+import type { CaptionFeed } from '../../captions/captionFeed';
+import type { CaptionLine } from '../../captions/types';
+import { CaptionsHarness } from '../../test-support/listen/CaptionsHarness';
+import { LISTEN_TEST_IDS } from '../listen/testIds';
 import { stubApi } from '../../test-support/stubApi';
 import { stubDeckHub } from '../../test-support/stubDeckHub';
 
@@ -19,7 +23,10 @@ async function openGuest(page: Page, mount: Parameters<Parameters<typeof test>[2
   return { hub, component };
 }
 
-test('LandscapeCaptions_WhenLandscape_ShouldShowTwoLines', async ({ mount, page }) => {
+test('LandscapeCaptions_WhenLandscape_ShouldShowTheRowsAndLetTapsThrough', async ({
+  mount,
+  page,
+}) => {
   await page.setViewportSize(LANDSCAPE);
   const { hub } = await openGuest(page, mount);
   hub.pushAudienceEvent(captionsState('pausedLeftApp', LIVE));
@@ -27,8 +34,7 @@ test('LandscapeCaptions_WhenLandscape_ShouldShowTwoLines', async ({ mount, page 
     hub.pushAudienceEvent(captionLine('finalTranslated', { seq, lang: 'en', text: `line ${seq}` }));
   }
 
-  const lines = page.getByTestId(IDS.guestLine);
-  await expect(lines).toHaveText(['line 2', 'line 3']);
+  await expect(page.getByTestId(IDS.guestStrip)).toContainText('line 3');
   await expect(page.getByTestId(IDS.guestHide)).toHaveCount(0);
   // Taps reach the slide's tap layer through the captions.
   await expect(page.getByTestId(IDS.guestStrip)).toHaveCSS('pointer-events', 'none');
@@ -47,4 +53,261 @@ test('screenshot: LandscapeCaptions_WhenLandscape_ShouldMatchScreenshot', async 
   await expect(page.getByTestId(IDS.guestLine)).toBeVisible();
 
   await expect(page).toHaveScreenshot('guest-captions-landscape-844.png');
+});
+
+const SHORT = 'hello there';
+// About 95 characters: more than one row in any size.
+const LONG =
+  'the quick brown fox jumps over the lazy dog and keeps on running through the fields all day long';
+const LONGER = `${LONG} ${LONG} ${LONG}`;
+const THAI = 'ขั้นแรกที่ต้องแบ่งคือการกระทำของผู้ใช้ ไม่ใช่เลเยอร์';
+
+const final = (seq: number, text: string, lang = 'en'): CaptionLine =>
+  captionLine('finalTranslated', { seq, lang, text });
+const feedOf = (
+  lines: CaptionLine[],
+  state = captionsState('pausedLeftApp', LIVE),
+): CaptionFeed => ({ state, lines, partial: null });
+const strip = (page: Page) => page.getByTestId(IDS.guestStrip);
+const rows = (page: Page) => page.getByTestId(IDS.guestRow);
+// The width of the text on each row: from the first segment's left edge to the last one's right edge.
+const rowWidths = (page: Page) =>
+  rows(page).evaluateAll((all) =>
+    all.map((row) => {
+      const spans = [...row.children].map((child) => child.getBoundingClientRect());
+      return spans.length ? spans[spans.length - 1].right - spans[0].left : 0;
+    }),
+  );
+async function startClock(page: Page) {
+  await page.clock.install({ time: 0 });
+  await page.clock.pauseAt(1000);
+}
+
+test('LandscapeCaptions_WhenOver_ShouldShowLeftAlignedRowsInAFixedBoxAtTheBottomLeft', async ({
+  mount,
+  page,
+}) => {
+  await page.setViewportSize(LANDSCAPE);
+  const component = await mount(<CaptionsHarness feed={feedOf([final(1, SHORT)])} />);
+  await expect(rows(page)).toHaveCount(1);
+  const one = (await strip(page).boundingBox())!;
+
+  await component.update(<CaptionsHarness feed={feedOf([final(1, LONG)])} />);
+  await expect(rows(page)).toHaveCount(2);
+  const two = (await strip(page).boundingBox())!;
+
+  expect(two.y).toBe(one.y);
+  expect(two.height).toBe(one.height);
+  expect(one.x).toBe(24);
+  expect(one.y + one.height).toBe(LANDSCAPE.height - 14);
+  await expect(strip(page)).toHaveCSS('text-align', 'left');
+  await expect(strip(page)).toHaveAttribute('data-place', 'over');
+});
+
+test('LandscapeCaptions_WhenBelow_ShouldShowTheRowsInTheBand', async ({ mount, page }) => {
+  await page.setViewportSize(LANDSCAPE);
+  await page.evaluate(() => localStorage.setItem('sw.captions.place', 'below'));
+  await mount(<CaptionsHarness feed={feedOf([final(1, LONG)])} />);
+  await expect(rows(page)).toHaveCount(2);
+
+  const band = (await strip(page).boundingBox())!;
+  expect(band.height).toBe(64);
+  expect(band.y + band.height).toBe(LANDSCAPE.height);
+  for (const row of await rows(page).all()) {
+    const box = (await row.boundingBox())!;
+    expect(box.y).toBeGreaterThanOrEqual(band.y);
+    expect(box.y + box.height).toBeLessThanOrEqual(band.y + band.height);
+  }
+  await page.evaluate(() => localStorage.removeItem('sw.captions.place'));
+});
+
+test('LandscapeCaptions_WhenOverSwitchesToBelowMidSentence_ShouldBreakOnlyNewRowsAtTheBandWidth', async ({
+  mount,
+  page,
+}) => {
+  await page.setViewportSize(LANDSCAPE);
+  const component = await mount(<CaptionsHarness feed={feedOf([final(1, LONG)])} />);
+  await expect(rows(page)).toHaveCount(2);
+  const overWidth = Math.max(...(await rowWidths(page)));
+  expect(overWidth).toBeLessThanOrEqual(600 - 28);
+
+  await page.getByTestId(LISTEN_TEST_IDS.ccButton).click();
+  await page.getByTestId(LISTEN_TEST_IDS.ccPlace).nth(1).click();
+  await expect(strip(page)).toHaveAttribute('data-place', 'below');
+  await component.update(<CaptionsHarness feed={feedOf([final(1, LONG), final(2, LONGER)])} />);
+  // Rows started after the switch break at the band's width, which is wider than the box's.
+  await expect.poll(async () => Math.max(...(await rowWidths(page)))).toBeGreaterThan(overWidth);
+  expect(Math.max(...(await rowWidths(page)))).toBeLessThanOrEqual(LANDSCAPE.width - 48);
+  // The rows already shown were laid out at the box's width and keep it.
+  expect(Math.min(...(await rowWidths(page)))).toBeLessThanOrEqual(overWidth);
+  await page.evaluate(() => localStorage.removeItem('sw.captions.place'));
+});
+
+test('LandscapeCaptions_WhenSilent_ShouldFadeTheRowsAndTheBoxInPlace', async ({ mount, page }) => {
+  await page.setViewportSize(LANDSCAPE);
+  await startClock(page);
+  await mount(<CaptionsHarness feed={feedOf([final(1, LONG)])} />);
+  await expect(rows(page)).toHaveCount(2);
+  const before = (await strip(page).boundingBox())!;
+  await expect(strip(page)).toHaveCSS('opacity', '1');
+
+  await page.clock.runFor(4000);
+  await expect(rows(page).nth(0)).toHaveAttribute('data-phase', 'fading');
+  await page.clock.runFor(2000);
+  await page.clock.runFor(700);
+  await expect(rows(page)).toHaveCount(0);
+
+  await expect(strip(page)).toHaveCSS('opacity', '0');
+  expect(await strip(page).boundingBox()).toEqual(before);
+});
+
+test('LandscapeCaptions_WhenListening_ShouldTintTheSegmentsOfTheLineBeingRead', async ({
+  mount,
+  page,
+}) => {
+  await page.setViewportSize(LANDSCAPE);
+  await mount(
+    <CaptionsHarness
+      feed={feedOf([final(1, SHORT), final(2, 'and then more')])}
+      listen={{ status: 'listening', readingSeq: 1, nextSeq: 2 }}
+    />,
+  );
+
+  const lines = page.getByTestId(IDS.guestLine);
+  await expect(lines).toHaveCount(2);
+  await expect(lines.nth(0)).toHaveAttribute('data-reading', 'true');
+  await expect(lines.nth(0)).toHaveClass(/text-violet-300/);
+  await expect(lines.nth(1)).not.toHaveAttribute('data-reading', /.*/);
+  await expect(lines.nth(1)).not.toHaveClass(/violet/);
+});
+
+test('LandscapeCaptions_WhenTheLineBeingReadHasRolledOff_ShouldTintNothing', async ({
+  mount,
+  page,
+}) => {
+  await page.setViewportSize(LANDSCAPE);
+  await mount(
+    <CaptionsHarness
+      feed={feedOf([final(2, SHORT), final(3, 'and then more')])}
+      listen={{ status: 'listening', readingSeq: 1, nextSeq: 2 }}
+    />,
+  );
+
+  const lines = page.getByTestId(IDS.guestLine);
+  await expect(lines).toHaveCount(2);
+  for (const line of await lines.all()) {
+    await expect(line).not.toHaveAttribute('data-reading', /.*/);
+    await expect(line).not.toHaveClass(/violet/);
+  }
+});
+
+test('LandscapeCaptions_WhenListenPausedForHeadphones_ShouldTintNothing', async ({
+  mount,
+  page,
+}) => {
+  await page.setViewportSize(LANDSCAPE);
+  await mount(
+    <CaptionsHarness
+      feed={feedOf([final(1, SHORT), final(2, 'and then more')])}
+      listen={{ status: 'pausedHeadphones', readingSeq: 1, nextSeq: 2 }}
+    />,
+  );
+
+  const lines = page.getByTestId(IDS.guestLine);
+  await expect(lines).toHaveCount(2);
+  for (const line of await lines.all()) {
+    await expect(line).not.toHaveAttribute('data-reading', /.*/);
+    await expect(line).not.toHaveClass(/violet/);
+  }
+});
+
+test('LandscapeCaptions_WhenPaused_ShouldShowTheStatusOnTheTopRow', async ({ mount, page }) => {
+  await page.setViewportSize(LANDSCAPE);
+  await mount(<CaptionsHarness feed={feedOf([], captionsState('pausedLeftApp'))} />);
+
+  await expect(page.getByTestId(IDS.guestLeftApp)).toBeVisible();
+  const box = (await strip(page).boundingBox())!;
+  const status = (await page.getByTestId(IDS.guestLeftApp).boundingBox())!;
+  // Padding 7 px, then the top row (24 px at the middle size).
+  expect(status.y).toBeGreaterThanOrEqual(box.y + 7);
+  expect(status.y + status.height).toBeLessThanOrEqual(box.y + 7 + 24 + 1);
+  await expect(rows(page)).toHaveCount(0);
+});
+
+test('LandscapeCaptions_WhenReconnecting_ShouldShowTheStatusAndClearTheRows', async ({
+  mount,
+  page,
+}) => {
+  await page.setViewportSize(LANDSCAPE);
+  const component = await mount(<CaptionsHarness feed={feedOf([final(1, LONG)])} />);
+  await expect(rows(page)).toHaveCount(2);
+  const before = (await strip(page).boundingBox())!;
+
+  await component.update(
+    <CaptionsHarness feed={feedOf([final(1, LONG)], captionsState('reconnecting'))} />,
+  );
+
+  await expect(page.getByTestId(IDS.guestReconnecting)).toBeVisible();
+  await expect(rows(page)).toHaveCount(0);
+  expect((await strip(page).boundingBox())!.y).toBe(before.y);
+});
+
+test('LandscapeCaptions_WhenStateTurnsOff_ShouldShowNothing', async ({ mount, page }) => {
+  await page.setViewportSize(LANDSCAPE);
+  const component = await mount(<CaptionsHarness feed={feedOf([final(1, SHORT)])} />);
+  await expect(rows(page)).toHaveCount(1);
+
+  await component.update(
+    <CaptionsHarness feed={feedOf([], { ...captionsState('pausedLeftApp'), state: 'off' })} />,
+  );
+
+  await expect(strip(page)).toHaveCount(0);
+  await expect(rows(page)).toHaveCount(0);
+});
+
+test('LandscapeCaptions_WhenGuestSwitchesLanguage_ShouldStartTheRowsAgain', async ({
+  mount,
+  page,
+}) => {
+  await page.setViewportSize(LANDSCAPE);
+  // The guest is in Thai: the feed restarts and the same seq arrives in Thai, its own language, not a relabelled line.
+  const component = await mount(<CaptionsHarness feed={feedOf([final(1, SHORT)])} />);
+  await expect(strip(page)).toContainText(SHORT);
+  const lines = page.getByTestId(IDS.guestLine);
+  await component.update(
+    <CaptionsHarness feed={feedOf([final(1, SHORT), final(2, 'and then more')])} />,
+  );
+  await expect(lines).toHaveCount(2);
+
+  await component.update(<CaptionsHarness feed={feedOf([final(1, THAI, 'th')])} />);
+
+  await expect(strip(page)).not.toContainText(SHORT);
+  await expect(lines).toHaveText([THAI]);
+  await expect(lines).toHaveAttribute('lang', 'th');
+});
+
+test('screenshot: LandscapeCaptions_WhenListening_ShouldMatchScreenshot', async ({
+  mount,
+  page,
+}) => {
+  await page.setViewportSize(LANDSCAPE);
+  await mount(
+    <CaptionsHarness
+      feed={feedOf([final(1, LONG), final(2, 'and then more')])}
+      listen={{ status: 'listening', readingSeq: 1, nextSeq: 2 }}
+    />,
+  );
+  await expect(rows(page)).toHaveCount(2);
+
+  await expect(page).toHaveScreenshot('landscape-captions-listening-844.png');
+});
+
+test('screenshot: LandscapeCaptions_WhenLarge_ShouldMatchScreenshot', async ({ mount, page }) => {
+  await page.setViewportSize(LANDSCAPE);
+  await page.evaluate(() => localStorage.setItem('sw.captions.size', 'l'));
+  await mount(<CaptionsHarness feed={feedOf([final(1, LONG)])} />);
+  await expect(rows(page)).toHaveCount(2);
+
+  await expect(page).toHaveScreenshot('landscape-captions-large-844.png');
+  await page.evaluate(() => localStorage.removeItem('sw.captions.size'));
 });
