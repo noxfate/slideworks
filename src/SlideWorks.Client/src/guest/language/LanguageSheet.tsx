@@ -1,11 +1,14 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
-import type { GuestTranslations } from '../guestView';
+import { languageName } from '@slideworks/core/i18n';
+import { useAppLanguage } from '../../i18n/AppLanguage';
+import { useT } from '../../i18n/useT';
+import type { GuestLanguage, GuestTranslations } from '../guestView';
 import { SIDE_SHEET_WIDTH } from '@slideworks/core/layout/foldLayout';
 import { useGuestLayout } from '../layout/useGuestLayout';
 import { GUEST_TEST_IDS } from '../testIds';
 
-// The sheet the language chip opens (SW-883 D2): the deck's languages in their own names, each with its English name and
-// how complete it is. A bottom sheet on a portrait phone, a side panel when the phone is sideways, and a 340-wide side sheet
+// The sheet the language chip opens (SW-883 D2): the deck's languages in their own names, each with its name in the app's
+// language and how much of the deck it has. A bottom sheet on a portrait phone, a side panel when the phone is sideways, and a 340-wide side sheet
 // on an unfolded screen. Escape or the backdrop closes it
 // and focus goes back to where it was opened from (or to the chip, when that has gone). A refused switch shows its
 // message here and the sheet stays open.
@@ -24,6 +27,8 @@ export function LanguageSheet({
   onPick: (code: string) => Promise<void>;
   onClose: () => void;
 }) {
+  const t = useT();
+  const { ui } = useAppLanguage();
   const { layout, sideSheets } = useGuestLayout();
   const placement = layout === 'full' ? 'panel' : sideSheets ? 'sheet' : 'bottom';
   const section = useRef<HTMLElement>(null);
@@ -41,6 +46,14 @@ export function LanguageSheet({
       target?.focus();
     };
   }, []);
+
+  // The right-hand label from how much of the deck exists in the language (C6): branch on slides, not on complete.
+  const coverage = (language: GuestLanguage) => {
+    if (language.slides === 'all') return t('Complete');
+    if (language.slides === 'some')
+      return t('{percent}% translated', { percent: language.complete });
+    return t('Slides in {language}', { language: languageName(translations.primary, ui) });
+  };
 
   // Every way out is inert while a switch is in flight, so its failure message can't be lost with the sheet.
   const close = () => {
@@ -87,7 +100,7 @@ export function LanguageSheet({
         style={placement === 'sheet' ? { width: SIDE_SHEET_WIDTH } : undefined}
       >
         <h2 id="guest-language-heading" className="font-head text-lg font-bold">
-          Read the slides in
+          {t('Read the slides in')}
         </h2>
         <ul className="m-0 flex list-none flex-col gap-2 p-0">
           {translations.languages.map((language) => {
@@ -106,12 +119,10 @@ export function LanguageSheet({
                   <span className="min-w-0 flex-1">
                     <span className="block text-base font-semibold">{language.name}</span>
                     <span className="block text-xs text-(--sw-night-muted)">
-                      {language.englishName}
+                      {languageName(language.code, ui)}
                     </span>
                   </span>
-                  <span className="text-xs text-(--sw-night-2)">
-                    {language.complete >= 100 ? 'Complete' : `${language.complete}% translated`}
-                  </span>
+                  <span className="text-xs text-(--sw-night-2)">{coverage(language)}</span>
                 </button>
               </li>
             );
@@ -123,7 +134,7 @@ export function LanguageSheet({
             role="alert"
             className="text-sm text-[#fdba74]"
           >
-            Couldn't switch language. Try again.
+            {t("Couldn't switch language. Try again.")}
           </p>
         )}
       </section>

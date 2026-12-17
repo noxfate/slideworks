@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { useAppLanguage } from '../i18n/AppLanguage';
 import { AudienceOpenResponsesContext } from '../openResponses/useOpenResponse';
 import { AudienceQuestionsContext } from '../qa/guest/AudienceQuestionsContext';
 import { AudiencePollsContext } from './AudiencePollsContext';
@@ -11,8 +12,12 @@ import { useAudience } from './useAudience';
 import type { Retry } from './useRetry';
 
 function Screens({ code, view: initial, onRetry }: Props) {
-  // Where the phone starts: a pick kept for this session, else its own language when the deck has it (D3).
-  const start = useMemo(() => initialLanguage(code, initial.translations), [code, initial]);
+  // Where the phone starts: a pick kept for this session, else the app's language when the deck has it (D3, D10).
+  const appLanguage = useAppLanguage().language;
+  const start = useMemo(
+    () => initialLanguage(code, initial.translations, appLanguage),
+    [code, initial, appLanguage],
+  );
   const {
     view,
     state,
