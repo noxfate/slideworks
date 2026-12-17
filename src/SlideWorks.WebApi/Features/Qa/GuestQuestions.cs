@@ -25,7 +25,7 @@ public class GuestQuestions(
     VoteLimiter limiter,
     IRoundAnswerWriter writer) : IGuestQuestions
 {
-    public async Task<VoteResult> VoteAsync(string code, string guestId, VoteRequest request)
+    public async Task<VoteResult> VoteAsync(string code, string guestId, VoteRequest request, string? language)
     {
         if (await seats.SeatAsync(code, guestId) is not { SessionId: { } sessionId } seat
             || await rooms.ForDeckAsync(seat.DeckId) is not { } room)
@@ -43,7 +43,7 @@ public class GuestQuestions(
         var answer = await views.AnswerAsync(roundId, guestId);
         if (!Guid.TryParse(request.Round, out var asked) || asked != roundId || (answer?.Revision ?? 0) != request.Revision)
         {
-            return await StaleAsync(seat.DeckId, guestId);
+            return await StaleAsync(seat.DeckId, guestId, language);
         }
         var questions = await rows.QuestionsAsync(roundId);
         if (VoteRules.Check(request.Picks, questions) is { } broken)
@@ -55,13 +55,13 @@ public class GuestQuestions(
         var target = new PollRoundRef(seat.DeckId, PollKind.Qa, null, null, sessionId.ToString(), roundId.ToString(), await views.OptionCountAsync(roundId));
         return await writer.ReplaceAsync(target, guestId, picks, request.Revision) is RoundWrite.Written written
             ? new VoteResult.Voted([.. written.Picks.Select(position => position + 1)], written.Revision)
-            : await StaleAsync(seat.DeckId, guestId);
+            : await StaleAsync(seat.DeckId, guestId, language);
     }
 
-    public async Task<GuestQuestionsView?> ViewAsync(string code, string guestId)
-        => await seats.SeatAsync(code, guestId) is { SessionId: not null } seat ? await views.ViewAsync(seat.DeckId, guestId) : null;
+    public async Task<GuestQuestionsView?> ViewAsync(string code, string guestId, string? language)
+        => await seats.SeatAsync(code, guestId) is { SessionId: not null } seat ? await views.ViewAsync(seat.DeckId, guestId, language) : null;
 
     // The guest's view now, for a stale vote; NoSession when the session ended meanwhile.
-    private async Task<VoteResult> StaleAsync(string deckId, string guestId)
-        => await views.ViewAsync(deckId, guestId) is { } current ? new VoteResult.Stale(current) : new VoteResult.NoSession();
+    private async Task<VoteResult> StaleAsync(string deckId, string guestId, string? language)
+        => await views.ViewAsync(deckId, guestId, language) is { } current ? new VoteResult.Stale(current) : new VoteResult.NoSession();
 }

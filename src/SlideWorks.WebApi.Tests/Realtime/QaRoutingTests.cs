@@ -274,10 +274,11 @@ public class QaRoutingTests : PollTestFixture
             new QaCounts(1, 1, 0, 0),
             1,
             [
-                new QaQuestion(1, "How do you split a big change?", "Priya", "12 min", QuestionState.Open, false, true, 14),
-                new QaQuestion(2, WAITING, "Sam K", "2 min", QuestionState.Waiting, false, false, 1),
+                new QaQuestion(1, "How do you split a big change?", "Priya", "12 min", QuestionState.Open, false, true, 14, null, QuestionTranslationState.None),
+                new QaQuestion(2, WAITING, "Sam K", "2 min", QuestionState.Waiting, false, false, 1, null, QuestionTranslationState.None),
             ],
-            new ReactionCounts(41, 12, 7, 3, 28));
+            new ReactionCounts(41, 12, 7, 3, 28),
+            "en");
 
     // IQaRounds and IReactions over FakeQaRounds and FakeReactions, recording for one watched deck what the order tests need:
     // how many times the room had been read when OpenAsync ran, and the session's phase, read in a scope of its own, when

@@ -36,13 +36,14 @@ public class QaDoublesTests : ApiTestFixture
         await using var scope = Factory.Services.CreateAsyncScope();
         var seam = scope.ServiceProvider.GetRequiredService<IQuestionAsking>();
 
-        var result = await seam.AskAsync(code, "guest-a", new AskRequest("Why?", null));
+        var result = await seam.AskAsync(code, "guest-a", new AskRequest("Why?", null), "ja");
 
         result.ShouldBe(new AskResult.Limited(42));
         fake.CallsFor(code).ShouldBe([("guest-a", new AskRequest("Why?", null))]);
+        fake.LanguagesFor(code).ShouldBe(["ja"]);
         fake.Reset();
         fake.CallsFor(code).ShouldBeEmpty();
-        await Should.ThrowAsync<InvalidOperationException>(() => seam.AskAsync(code, "guest-a", new AskRequest("Why?", null)));
+        await Should.ThrowAsync<InvalidOperationException>(() => seam.AskAsync(code, "guest-a", new AskRequest("Why?", null), "ja"));
     }
 
     [Test]
@@ -50,22 +51,24 @@ public class QaDoublesTests : ApiTestFixture
     {
         var fake = Factory.Services.GetRequiredService<FakeGuestQuestions>();
         var code = NewKey();
-        var view = new GuestQuestionsView(_room, [], new MyVotes([], 0));
+        var view = new GuestQuestionsView(_room, [], new MyVotes([], 0), "en");
         fake.SetView(code, view);
         fake.SetVote(code, new VoteResult.Voted([1, 3], 2));
         await using var scope = Factory.Services.CreateAsyncScope();
         var seam = scope.ServiceProvider.GetRequiredService<IGuestQuestions>();
         var request = new VoteRequest("round-1", [1, 3], 1);
 
-        var voted = await seam.VoteAsync(code, "guest-b", request);
-        var read = await seam.ViewAsync(code, "guest-b");
+        var voted = await seam.VoteAsync(code, "guest-b", request, "th");
+        var read = await seam.ViewAsync(code, "guest-b", "th");
 
         voted.ShouldBeOfType<VoteResult.Voted>().Revision.ShouldBe(2);
         read.ShouldBeSameAs(view);
         fake.VotesFor(code).ShouldBe([("guest-b", request)]);
         fake.ViewsFor(code).ShouldBe(["guest-b"]);
+        fake.VoteLanguagesFor(code).ShouldBe(["th"]);
+        fake.ViewLanguagesFor(code).ShouldBe(["th"]);
         fake.Reset();
-        (await seam.ViewAsync(code, "guest-b")).ShouldBeNull();
+        (await seam.ViewAsync(code, "guest-b", null)).ShouldBeNull();
     }
 
     [Test]
@@ -73,7 +76,7 @@ public class QaDoublesTests : ApiTestFixture
     {
         var fake = Factory.Services.GetRequiredService<FakeQuestionModeration>();
         var deck = NewKey();
-        var view = new QaControlView(5, false, null, QaSettings.Default, null, [], new QaCounts(0, 0, 0, 0), null, [], ReactionCounts.Zero);
+        var view = new QaControlView(5, false, null, QaSettings.Default, null, [], new QaCounts(0, 0, 0, 0), null, [], ReactionCounts.Zero, "en");
         fake.Set(deck, view);
         await using var scope = Factory.Services.CreateAsyncScope();
         var seam = scope.ServiceProvider.GetRequiredService<IQuestionModeration>();

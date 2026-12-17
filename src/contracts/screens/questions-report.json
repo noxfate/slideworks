@@ -11,42 +11,60 @@
           "name": "Priya",
           "state": "open",
           "votes": 14,
-          "askedAt": "2026-11-17T09:12:00+00:00"
+          "askedAt": "2026-11-17T09:12:00+00:00",
+          "original": "How do you split a big change?",
+          "language": "en",
+          "withdrawn": false
         },
         {
           "text": "What is the smallest slice you have shipped?",
           "name": null,
           "state": "open",
           "votes": 9,
-          "askedAt": "2026-11-17T09:15:00+00:00"
+          "askedAt": "2026-11-17T09:15:00+00:00",
+          "original": "What is the smallest slice you have shipped?",
+          "language": "en",
+          "withdrawn": false
         },
         {
           "text": "Do feature flags count as shipping?",
           "name": "Sam K",
           "state": "answered",
           "votes": 6,
-          "askedAt": "2026-11-17T09:16:00+00:00"
+          "askedAt": "2026-11-17T09:16:00+00:00",
+          "original": "Do feature flags count as shipping?",
+          "language": "en",
+          "withdrawn": false
         },
         {
           "text": "Who reviews the slices?",
           "name": null,
           "state": "waiting",
           "votes": 1,
-          "askedAt": "2026-11-17T09:22:00+00:00"
+          "askedAt": "2026-11-17T09:22:00+00:00",
+          "original": "Who reviews the slices?",
+          "language": "en",
+          "withdrawn": false
         },
         {
           "text": "Why is this talk so long?",
           "name": null,
           "state": "hidden",
           "votes": 2,
-          "askedAt": "2026-11-17T09:23:00+00:00"
+          "askedAt": "2026-11-17T09:23:00+00:00",
+          "original": "Why is this talk so long?",
+          "language": "en",
+          "withdrawn": false
         },
         {
           "text": "How do you handle database migrations?",
           "name": null,
           "state": "open",
           "votes": 3,
-          "askedAt": "2026-11-17T09:24:00+00:00"
+          "askedAt": "2026-11-17T09:24:00+00:00",
+          "original": "How do you handle database migrations?",
+          "language": "en",
+          "withdrawn": false
         }
       ]
     },
@@ -61,14 +79,20 @@
           "name": "Alex",
           "state": "answered",
           "votes": 4,
-          "askedAt": "2026-11-10T09:41:00+00:00"
+          "askedAt": "2026-11-10T09:41:00+00:00",
+          "original": "Is the recording shared afterwards?",
+          "language": "en",
+          "withdrawn": false
         },
         {
           "text": "Can we get the slides?",
           "name": null,
           "state": "answered",
           "votes": 11,
-          "askedAt": "2026-11-10T09:52:00+00:00"
+          "askedAt": "2026-11-10T09:52:00+00:00",
+          "original": "Can we get the slides?",
+          "language": "en",
+          "withdrawn": false
         }
       ]
     }

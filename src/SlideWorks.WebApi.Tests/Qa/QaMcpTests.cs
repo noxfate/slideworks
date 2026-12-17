@@ -265,7 +265,7 @@ public class QaMcpTests : QaTestFixture
         raw.ShouldNotContain("asker-guest-7f3a");
         raw.ShouldNotContain("voter-guest-9c1d");
         var question = report.GetProperty("sessions")[0].GetProperty("questions")[0];
-        question.EnumerateObject().Select(p => p.Name).ShouldBe(["text", "name", "state", "votes", "askedAt"]);
+        question.EnumerateObject().Select(p => p.Name).ShouldBe(["text", "name", "state", "votes", "askedAt", "original", "language", "withdrawn"]);
         report.GetProperty("sessions")[0].EnumerateObject().Select(p => p.Name).ShouldBe(["startedAt", "asked", "answered", "hidden", "questions"]);
     }
 

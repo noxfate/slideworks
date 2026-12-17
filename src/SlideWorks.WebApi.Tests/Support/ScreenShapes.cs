@@ -162,6 +162,8 @@ public static class ScreenShapes
             "audienceState.activity", "audienceState.room", "audienceState.room.round", "pollTally.counts", "pollControl.control.round",
             "pollControl.control.settings.max", "pollControl.control.settings.correct", "questionControl.control.round",
             "questionControl.control.here", "questionControl.control.onScreen", "questionControl.control.questions[].name",
+            // SW-944 C8: null when the question was asked in the speaker's language.
+            "questionControl.control.questions[].fromLanguage",
             // SW-883 K5: null while translations are off.
             "audienceState.language",
             // SW-886 K11: null when translations were turned off.
@@ -242,17 +244,44 @@ public static class ScreenShapes
     public static readonly JsonShapeOptions QaRoom = new() { NullablePaths = ["round"] };
 
     // GET /api/join/{code}/questions (guest-questions.json "view", Q4), and the stale vote's "current".
-    public static readonly JsonShapeOptions GuestQuestions = new() { NullablePaths = ["room.round", "questions[].name"] };
+    // original is null unless the question is translated; sentAs only on the asker's own question when it isn't in the speaker's
+    // language, and its text is null until the translation is stored (C8).
+    public static readonly JsonShapeOptions GuestQuestions = new()
+    {
+        NullablePaths = ["room.round", "questions[].name", "questions[].original", "questions[].sentAs", "questions[].sentAs.text"],
+    };
+
+    // The "created" body of the ask route (question-ask.json, Q4, C8): the asker's question, whose original is always null (a new
+    // question is not translated yet) and whose sentAs is null in the stub and pending, with no text, once it is real.
+    public static readonly JsonShapeOptions QuestionAskCreated = new()
+    {
+        NullablePaths = ["question.name", "question.original", "question.sentAs", "question.sentAs.text"],
+    };
 
     // The ask route's bodies (question-ask.json, Q4): the request (name null for anonymous), the 201, and the error bodies.
-    public static readonly JsonShapeOptions QuestionAsk = new() { NullablePaths = ["request.name", "created.question.name"] };
+    public static readonly JsonShapeOptions QuestionAsk = new()
+    {
+        NullablePaths = ["request.name", .. QuestionAskCreated.NullablePaths.Select(path => "created." + path)],
+    };
+
+    // The 409 of a stale vote (question-votes.json "stale", Q4): its "current" is a GuestQuestionsView.
+    public static readonly JsonShapeOptions QuestionVotesStale = new()
+    {
+        NullablePaths = [.. GuestQuestions.NullablePaths.Select(path => "current." + path)],
+    };
 
     // The votes route's bodies (question-votes.json, Q4): the request, the 200, the 409 and the error bodies.
-    public static readonly JsonShapeOptions QuestionVotes = new() { NullablePaths = ["stale.current.room.round", "stale.current.questions[].name"] };
+    public static readonly JsonShapeOptions QuestionVotes = new()
+    {
+        NullablePaths = [.. QuestionVotesStale.NullablePaths.Select(path => "stale." + path)],
+    };
+
+    // The withdraw route's refusal bodies (question-withdraw.json, C8): { "error": code }, no nulls.
+    public static readonly JsonShapeOptions QuestionWithdraw = new();
 
     // A QaControlView (qa-control.json "live", Q6): every Q&A presenter route's response and the questionControl event's
     // "control". Round, here and onScreen are null when not live.
-    public static readonly JsonShapeOptions QaControl = new() { NullablePaths = ["round", "here", "onScreen", "questions[].name"] };
+    public static readonly JsonShapeOptions QaControl = new() { NullablePaths = ["round", "here", "onScreen", "questions[].name", "questions[].fromLanguage"] };
 
     // deck-checks.json (SW-3 K2): the error is null in the sample, so error strings are asserted directly, not through JsonShape.
     // The Translations card (translations.json, SW-886 K7). A complete language has no missing or out-of-date slides, so
@@ -340,12 +369,23 @@ public static class ScreenShapes
 
     private static readonly JsonShapeOptions _guestQuestionsFile = new()
     {
-        NullablePaths = ["view.room.round", "view.questions[].name", "ownHidden.room.round", "ownHidden.questions[].name"],
+        NullablePaths =
+        [
+            .. new[] { "view", "ownHidden", "translated", "pending", "failed", "ownSentAs", "ownSentAsFailed" }.SelectMany(example => new[]
+            {
+                $"{example}.room.round", $"{example}.questions[].name", $"{example}.questions[].original", $"{example}.questions[].sentAs",
+                $"{example}.questions[].sentAs.text",
+            }),
+        ],
     };
 
     private static readonly JsonShapeOptions _qaControlFile = new()
     {
-        NullablePaths = ["live.questions[].name", "notLive.round", "notLive.here", "notLive.onScreen"],
+        NullablePaths =
+        [
+            "notLive.round", "notLive.here", "notLive.onScreen",
+            .. new[] { "live", "notLive", "fromLanguage", "notTranslated" }.SelectMany(example => new[] { $"{example}.questions[].name", $"{example}.questions[].fromLanguage" }),
+        ],
     };
 
     // A sample that carries a built-in deck's look, checked against itself: only what a built-in leaves null in a look
@@ -383,6 +423,7 @@ public static class ScreenShapes
         "question-votes.json" => QuestionVotes,
         "qa-control.json" => _qaControlFile,
         "questions-report.json" => QuestionsReport,
+        "question-withdraw.json" => QuestionWithdraw,
         "captions.json" => Captions,
         "speech-models.json" => SpeechModels,
         "admin-speech.json" => AdminSpeech,

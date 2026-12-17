@@ -39,8 +39,9 @@ public class QuestionAsking(
     // Each clash means another ask took the position, so the next attempt reads a higher one.
     private const int STORE_ATTEMPTS = 5;
 
-    public async Task<AskResult> AskAsync(string code, string guestId, AskRequest request)
+    public async Task<AskResult> AskAsync(string code, string guestId, AskRequest request, string? language)
     {
+        // TODO: the detector's hint.
         if (await SessionAsync(code, guestId) is not { } session)
         {
             return new AskResult.NoSession();
@@ -90,7 +91,8 @@ public class QuestionAsking(
         var state = question.State == QuestionState.Waiting ? QuestionStatus.Waiting : QuestionStatus.Open;
         var votes = mine.Picks.Contains(question.Position + 1) ? 1 : 0;
         return new AskResult.Asked(
-            new GuestQuestion(question.Position + 1, stored.Text, question.Name, QuestionAge.Label(question.AskedAt, clock.GetUtcNow()), state, votes, false, true),
+            // TODO: a pending SentAs when the question isn't in the speaker's language.
+            new GuestQuestion(question.Position + 1, stored.Text, question.Name, GuestQuestionViews.AgeMinutes(question.AskedAt, clock.GetUtcNow()), state, votes, false, true, QuestionTranslationState.None, null, null),
             mine);
     }
 

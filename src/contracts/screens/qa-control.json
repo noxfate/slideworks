@@ -38,7 +38,9 @@
         "state": "open",
         "hidden": false,
         "onScreen": false,
-        "votes": 14
+        "votes": 14,
+        "fromLanguage": null,
+        "translation": "none"
       },
       {
         "number": 2,
@@ -48,7 +50,9 @@
         "state": "open",
         "hidden": false,
         "onScreen": true,
-        "votes": 9
+        "votes": 9,
+        "fromLanguage": null,
+        "translation": "none"
       },
       {
         "number": 3,
@@ -58,7 +62,9 @@
         "state": "answered",
         "hidden": false,
         "onScreen": false,
-        "votes": 6
+        "votes": 6,
+        "fromLanguage": null,
+        "translation": "none"
       },
       {
         "number": 4,
@@ -68,7 +74,9 @@
         "state": "waiting",
         "hidden": false,
         "onScreen": false,
-        "votes": 1
+        "votes": 1,
+        "fromLanguage": null,
+        "translation": "none"
       },
       {
         "number": 5,
@@ -78,7 +86,9 @@
         "state": "open",
         "hidden": true,
         "onScreen": false,
-        "votes": 2
+        "votes": 2,
+        "fromLanguage": null,
+        "translation": "none"
       },
       {
         "number": 6,
@@ -88,7 +98,9 @@
         "state": "open",
         "hidden": false,
         "onScreen": false,
-        "votes": 3
+        "votes": 3,
+        "fromLanguage": null,
+        "translation": "none"
       }
     ],
     "reactions": {
@@ -97,7 +109,8 @@
       "laugh": 7,
       "wow": 3,
       "clap": 28
-    }
+    },
+    "speakerLanguage": "en"
   },
   "notLive": {
     "seq": 198,
@@ -126,7 +139,234 @@
       "laugh": 0,
       "wow": 0,
       "clap": 0
-    }
+    },
+    "speakerLanguage": "en"
+  },
+  "fromLanguage": {
+    "seq": 212,
+    "live": true,
+    "round": "4f1d2c8e-9a7b-4e3f-8c21-6b5a0d9e7f12",
+    "settings": {
+      "questions": "open",
+      "review": true,
+      "names": true,
+      "reactions": true,
+      "showOn": "anySlide"
+    },
+    "here": {
+      "slide": 5,
+      "questions": true,
+      "reactions": true
+    },
+    "slides": [
+      {
+        "slide": 3,
+        "questions": false,
+        "reactions": true
+      }
+    ],
+    "counts": {
+      "open": 3,
+      "waiting": 1,
+      "answered": 1,
+      "hidden": 1
+    },
+    "onScreen": 2,
+    "questions": [
+      {
+        "number": 1,
+        "text": "How do you split a big change?",
+        "name": "Priya",
+        "age": "12 min",
+        "state": "open",
+        "hidden": false,
+        "onScreen": false,
+        "votes": 14,
+        "fromLanguage": "th",
+        "translation": "translated"
+      },
+      {
+        "number": 2,
+        "text": "いちばん小さく出荷したものは何ですか?",
+        "name": null,
+        "age": "9 min",
+        "state": "open",
+        "hidden": false,
+        "onScreen": true,
+        "votes": 9,
+        "fromLanguage": "ja",
+        "translation": "pending"
+      },
+      {
+        "number": 3,
+        "text": "Do feature flags count as shipping?",
+        "name": "Sam K",
+        "age": "8 min",
+        "state": "answered",
+        "hidden": false,
+        "onScreen": false,
+        "votes": 6,
+        "fromLanguage": null,
+        "translation": "none"
+      },
+      {
+        "number": 4,
+        "text": "Who reviews the slices?",
+        "name": null,
+        "age": "2 min",
+        "state": "waiting",
+        "hidden": false,
+        "onScreen": false,
+        "votes": 1,
+        "fromLanguage": null,
+        "translation": "none"
+      },
+      {
+        "number": 5,
+        "text": "Why is this talk so long?",
+        "name": null,
+        "age": "1 min",
+        "state": "open",
+        "hidden": true,
+        "onScreen": false,
+        "votes": 2,
+        "fromLanguage": null,
+        "translation": "none"
+      },
+      {
+        "number": 6,
+        "text": "How do you handle database migrations?",
+        "name": null,
+        "age": "now",
+        "state": "open",
+        "hidden": false,
+        "onScreen": false,
+        "votes": 3,
+        "fromLanguage": null,
+        "translation": "none"
+      }
+    ],
+    "reactions": {
+      "thumbsUp": 41,
+      "heart": 12,
+      "laugh": 7,
+      "wow": 3,
+      "clap": 28
+    },
+    "speakerLanguage": "en"
+  },
+  "notTranslated": {
+    "seq": 212,
+    "live": true,
+    "round": "4f1d2c8e-9a7b-4e3f-8c21-6b5a0d9e7f12",
+    "settings": {
+      "questions": "open",
+      "review": true,
+      "names": true,
+      "reactions": true,
+      "showOn": "anySlide"
+    },
+    "here": {
+      "slide": 5,
+      "questions": true,
+      "reactions": true
+    },
+    "slides": [
+      {
+        "slide": 3,
+        "questions": false,
+        "reactions": true
+      }
+    ],
+    "counts": {
+      "open": 3,
+      "waiting": 1,
+      "answered": 1,
+      "hidden": 1
+    },
+    "onScreen": 2,
+    "questions": [
+      {
+        "number": 1,
+        "text": "คุณแบ่งการเปลี่ยนแปลงขนาดใหญ่อย่างไร?",
+        "name": "Priya",
+        "age": "12 min",
+        "state": "open",
+        "hidden": false,
+        "onScreen": false,
+        "votes": 14,
+        "fromLanguage": "th",
+        "translation": "failed"
+      },
+      {
+        "number": 2,
+        "text": "What is the smallest slice you have shipped?",
+        "name": null,
+        "age": "9 min",
+        "state": "open",
+        "hidden": false,
+        "onScreen": true,
+        "votes": 9,
+        "fromLanguage": null,
+        "translation": "none"
+      },
+      {
+        "number": 3,
+        "text": "Do feature flags count as shipping?",
+        "name": "Sam K",
+        "age": "8 min",
+        "state": "answered",
+        "hidden": false,
+        "onScreen": false,
+        "votes": 6,
+        "fromLanguage": null,
+        "translation": "none"
+      },
+      {
+        "number": 4,
+        "text": "Who reviews the slices?",
+        "name": null,
+        "age": "2 min",
+        "state": "waiting",
+        "hidden": false,
+        "onScreen": false,
+        "votes": 1,
+        "fromLanguage": null,
+        "translation": "none"
+      },
+      {
+        "number": 5,
+        "text": "Why is this talk so long?",
+        "name": null,
+        "age": "1 min",
+        "state": "open",
+        "hidden": true,
+        "onScreen": false,
+        "votes": 2,
+        "fromLanguage": null,
+        "translation": "none"
+      },
+      {
+        "number": 6,
+        "text": "How do you handle database migrations?",
+        "name": null,
+        "age": "now",
+        "state": "open",
+        "hidden": false,
+        "onScreen": false,
+        "votes": 3,
+        "fromLanguage": null,
+        "translation": "none"
+      }
+    ],
+    "reactions": {
+      "thumbsUp": 41,
+      "heart": 12,
+      "laugh": 7,
+      "wow": 3,
+      "clap": 28
+    },
+    "speakerLanguage": "en"
   },
   "settingsRequest": {
     "questions": "closed",

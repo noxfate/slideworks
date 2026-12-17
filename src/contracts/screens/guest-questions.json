@@ -12,51 +12,66 @@
         "number": 1,
         "text": "How do you split a big change?",
         "name": "Priya",
-        "age": "12 min",
+        "ageMinutes": 12,
         "state": "open",
         "votes": 14,
         "onScreen": false,
-        "yours": false
+        "yours": false,
+        "translation": "none",
+        "original": null,
+        "sentAs": null
       },
       {
         "number": 2,
         "text": "What is the smallest slice you have shipped?",
         "name": null,
-        "age": "9 min",
+        "ageMinutes": 9,
         "state": "open",
         "votes": 9,
         "onScreen": true,
-        "yours": false
+        "yours": false,
+        "translation": "none",
+        "original": null,
+        "sentAs": null
       },
       {
         "number": 3,
         "text": "Do feature flags count as shipping?",
         "name": "Sam K",
-        "age": "8 min",
+        "ageMinutes": 8,
         "state": "answered",
         "votes": 6,
         "onScreen": false,
-        "yours": false
+        "yours": false,
+        "translation": "none",
+        "original": null,
+        "sentAs": null
       },
       {
         "number": 4,
         "text": "Who reviews the slices?",
         "name": null,
-        "age": "2 min",
+        "ageMinutes": 2,
         "state": "waiting",
         "votes": 1,
         "onScreen": false,
-        "yours": true
+        "yours": true,
+        "translation": "none",
+        "original": null,
+        "sentAs": null
       },
       {
         "number": 6,
         "text": "How do you handle database migrations?",
         "name": null,
-        "age": "now",
+        "ageMinutes": 0,
         "state": "open",
         "votes": 3,
         "onScreen": false,
-        "yours": false
+        "yours": false,
+        "translation": "none",
+        "original": null,
+        "sentAs": null
       }
     ],
     "mine": {
@@ -65,7 +80,8 @@
         4
       ],
       "revision": 3
-    }
+    },
+    "speakerLanguage": "en"
   },
   "ownHidden": {
     "room": {
@@ -80,51 +96,66 @@
         "number": 1,
         "text": "How do you split a big change?",
         "name": "Priya",
-        "age": "12 min",
+        "ageMinutes": 12,
         "state": "open",
         "votes": 14,
         "onScreen": false,
-        "yours": false
+        "yours": false,
+        "translation": "none",
+        "original": null,
+        "sentAs": null
       },
       {
         "number": 2,
         "text": "What is the smallest slice you have shipped?",
         "name": null,
-        "age": "9 min",
+        "ageMinutes": 9,
         "state": "open",
         "votes": 9,
         "onScreen": true,
-        "yours": false
+        "yours": false,
+        "translation": "none",
+        "original": null,
+        "sentAs": null
       },
       {
         "number": 3,
         "text": "Do feature flags count as shipping?",
         "name": "Sam K",
-        "age": "8 min",
+        "ageMinutes": 8,
         "state": "answered",
         "votes": 6,
         "onScreen": false,
-        "yours": false
+        "yours": false,
+        "translation": "none",
+        "original": null,
+        "sentAs": null
       },
       {
         "number": 4,
         "text": "Who reviews the slices?",
         "name": null,
-        "age": "2 min",
+        "ageMinutes": 2,
         "state": "hidden",
         "votes": 1,
         "onScreen": false,
-        "yours": true
+        "yours": true,
+        "translation": "none",
+        "original": null,
+        "sentAs": null
       },
       {
         "number": 6,
         "text": "How do you handle database migrations?",
         "name": null,
-        "age": "now",
+        "ageMinutes": 0,
         "state": "open",
         "votes": 3,
         "onScreen": false,
-        "yours": false
+        "yours": false,
+        "translation": "none",
+        "original": null,
+        "sentAs": null
       }
     ],
     "mine": {
@@ -133,7 +164,291 @@
         4
       ],
       "revision": 3
-    }
+    },
+    "speakerLanguage": "en"
+  },
+  "translated": {
+    "room": {
+      "round": "4f1d2c8e-9a7b-4e3f-8c21-6b5a0d9e7f12",
+      "questions": "open",
+      "names": true,
+      "reactions": true,
+      "listRevision": 57
+    },
+    "questions": [
+      {
+        "number": 1,
+        "text": "คุณแบ่งการเปลี่ยนแปลงขนาดใหญ่อย่างไร?",
+        "name": "Priya",
+        "ageMinutes": 12,
+        "state": "open",
+        "votes": 14,
+        "onScreen": false,
+        "yours": false,
+        "translation": "translated",
+        "original": {
+          "text": "How do you split a big change?",
+          "language": "en"
+        },
+        "sentAs": null
+      },
+      {
+        "number": 2,
+        "text": "ชิ้นงานที่เล็กที่สุดที่คุณเคยส่งมอบคือชิ้นไหน?",
+        "name": null,
+        "ageMinutes": 9,
+        "state": "open",
+        "votes": 9,
+        "onScreen": true,
+        "yours": false,
+        "translation": "translated",
+        "original": {
+          "text": "What is the smallest slice you have shipped?",
+          "language": "en"
+        },
+        "sentAs": null
+      },
+      {
+        "number": 3,
+        "text": "ฟีเจอร์แฟลกนับเป็นการส่งมอบหรือไม่?",
+        "name": "Sam K",
+        "ageMinutes": 8,
+        "state": "answered",
+        "votes": 6,
+        "onScreen": false,
+        "yours": false,
+        "translation": "translated",
+        "original": {
+          "text": "Do feature flags count as shipping?",
+          "language": "en"
+        },
+        "sentAs": null
+      },
+      {
+        "number": 6,
+        "text": "คุณจัดการกับการย้ายฐานข้อมูลอย่างไร?",
+        "name": null,
+        "ageMinutes": 0,
+        "state": "open",
+        "votes": 3,
+        "onScreen": false,
+        "yours": false,
+        "translation": "none",
+        "original": null,
+        "sentAs": null
+      }
+    ],
+    "mine": {
+      "picks": [
+        1,
+        6
+      ],
+      "revision": 3
+    },
+    "speakerLanguage": "en"
+  },
+  "pending": {
+    "room": {
+      "round": "4f1d2c8e-9a7b-4e3f-8c21-6b5a0d9e7f12",
+      "questions": "open",
+      "names": true,
+      "reactions": true,
+      "listRevision": 57
+    },
+    "questions": [
+      {
+        "number": 1,
+        "text": "คุณแบ่งการเปลี่ยนแปลงขนาดใหญ่อย่างไร?",
+        "name": "Priya",
+        "ageMinutes": 12,
+        "state": "open",
+        "votes": 14,
+        "onScreen": false,
+        "yours": false,
+        "translation": "translated",
+        "original": {
+          "text": "How do you split a big change?",
+          "language": "en"
+        },
+        "sentAs": null
+      },
+      {
+        "number": 2,
+        "text": "What is the smallest slice you have shipped?",
+        "name": null,
+        "ageMinutes": 9,
+        "state": "open",
+        "votes": 9,
+        "onScreen": true,
+        "yours": false,
+        "translation": "pending",
+        "original": null,
+        "sentAs": null
+      },
+      {
+        "number": 6,
+        "text": "How do you handle database migrations?",
+        "name": null,
+        "ageMinutes": 0,
+        "state": "open",
+        "votes": 3,
+        "onScreen": false,
+        "yours": false,
+        "translation": "pending",
+        "original": null,
+        "sentAs": null
+      }
+    ],
+    "mine": {
+      "picks": [
+        1
+      ],
+      "revision": 2
+    },
+    "speakerLanguage": "en"
+  },
+  "failed": {
+    "room": {
+      "round": "4f1d2c8e-9a7b-4e3f-8c21-6b5a0d9e7f12",
+      "questions": "open",
+      "names": true,
+      "reactions": true,
+      "listRevision": 57
+    },
+    "questions": [
+      {
+        "number": 1,
+        "text": "คุณแบ่งการเปลี่ยนแปลงขนาดใหญ่อย่างไร?",
+        "name": "Priya",
+        "ageMinutes": 12,
+        "state": "open",
+        "votes": 14,
+        "onScreen": false,
+        "yours": false,
+        "translation": "translated",
+        "original": {
+          "text": "How do you split a big change?",
+          "language": "en"
+        },
+        "sentAs": null
+      },
+      {
+        "number": 2,
+        "text": "What is the smallest slice you have shipped?",
+        "name": null,
+        "ageMinutes": 9,
+        "state": "open",
+        "votes": 9,
+        "onScreen": true,
+        "yours": false,
+        "translation": "failed",
+        "original": null,
+        "sentAs": null
+      }
+    ],
+    "mine": {
+      "picks": [
+        1
+      ],
+      "revision": 2
+    },
+    "speakerLanguage": "en"
+  },
+  "ownSentAs": {
+    "room": {
+      "round": "4f1d2c8e-9a7b-4e3f-8c21-6b5a0d9e7f12",
+      "questions": "open",
+      "names": true,
+      "reactions": true,
+      "listRevision": 57
+    },
+    "questions": [
+      {
+        "number": 1,
+        "text": "คุณแบ่งการเปลี่ยนแปลงขนาดใหญ่อย่างไร?",
+        "name": "Noor",
+        "ageMinutes": 1,
+        "state": "open",
+        "votes": 1,
+        "onScreen": false,
+        "yours": true,
+        "translation": "none",
+        "original": null,
+        "sentAs": {
+          "text": "How do you split a big change?",
+          "language": "en",
+          "state": "translated"
+        }
+      },
+      {
+        "number": 2,
+        "text": "What is the smallest slice you have shipped?",
+        "name": null,
+        "ageMinutes": 9,
+        "state": "open",
+        "votes": 9,
+        "onScreen": true,
+        "yours": false,
+        "translation": "pending",
+        "original": null,
+        "sentAs": null
+      }
+    ],
+    "mine": {
+      "picks": [
+        1
+      ],
+      "revision": 1
+    },
+    "speakerLanguage": "en"
+  },
+  "ownSentAsFailed": {
+    "room": {
+      "round": "4f1d2c8e-9a7b-4e3f-8c21-6b5a0d9e7f12",
+      "questions": "open",
+      "names": true,
+      "reactions": true,
+      "listRevision": 57
+    },
+    "questions": [
+      {
+        "number": 1,
+        "text": "คุณแบ่งการเปลี่ยนแปลงขนาดใหญ่อย่างไร?",
+        "name": "Noor",
+        "ageMinutes": 1,
+        "state": "open",
+        "votes": 1,
+        "onScreen": false,
+        "yours": true,
+        "translation": "none",
+        "original": null,
+        "sentAs": {
+          "text": null,
+          "language": "en",
+          "state": "failed"
+        }
+      },
+      {
+        "number": 2,
+        "text": "What is the smallest slice you have shipped?",
+        "name": null,
+        "ageMinutes": 9,
+        "state": "open",
+        "votes": 9,
+        "onScreen": true,
+        "yours": false,
+        "translation": "pending",
+        "original": null,
+        "sentAs": null
+      }
+    ],
+    "mine": {
+      "picks": [
+        1
+      ],
+      "revision": 1
+    },
+    "speakerLanguage": "en"
   },
   "guestErrors": [
     {

@@ -175,7 +175,9 @@
           "state": "open",
           "hidden": false,
           "onScreen": false,
-          "votes": 14
+          "votes": 14,
+          "fromLanguage": null,
+          "translation": "none"
         },
         {
           "number": 2,
@@ -185,7 +187,9 @@
           "state": "open",
           "hidden": false,
           "onScreen": true,
-          "votes": 9
+          "votes": 9,
+          "fromLanguage": null,
+          "translation": "none"
         },
         {
           "number": 3,
@@ -195,7 +199,9 @@
           "state": "answered",
           "hidden": false,
           "onScreen": false,
-          "votes": 6
+          "votes": 6,
+          "fromLanguage": null,
+          "translation": "none"
         },
         {
           "number": 4,
@@ -205,7 +211,9 @@
           "state": "waiting",
           "hidden": false,
           "onScreen": false,
-          "votes": 1
+          "votes": 1,
+          "fromLanguage": null,
+          "translation": "none"
         },
         {
           "number": 5,
@@ -215,7 +223,9 @@
           "state": "open",
           "hidden": true,
           "onScreen": false,
-          "votes": 2
+          "votes": 2,
+          "fromLanguage": null,
+          "translation": "none"
         },
         {
           "number": 6,
@@ -225,7 +235,9 @@
           "state": "open",
           "hidden": false,
           "onScreen": false,
-          "votes": 3
+          "votes": 3,
+          "fromLanguage": null,
+          "translation": "none"
         }
       ],
       "reactions": {
@@ -234,7 +246,8 @@
         "laugh": 7,
         "wow": 3,
         "clap": 28
-      }
+      },
+      "speakerLanguage": "en"
     }
   },
   "reactions": {

@@ -31,51 +31,66 @@
           "number": 1,
           "text": "How do you split a big change?",
           "name": "Priya",
-          "age": "12 min",
+          "ageMinutes": 12,
           "state": "open",
           "votes": 14,
           "onScreen": false,
-          "yours": false
+          "yours": false,
+          "translation": "none",
+          "original": null,
+          "sentAs": null
         },
         {
           "number": 2,
           "text": "What is the smallest slice you have shipped?",
           "name": null,
-          "age": "9 min",
+          "ageMinutes": 9,
           "state": "open",
           "votes": 9,
           "onScreen": true,
-          "yours": false
+          "yours": false,
+          "translation": "none",
+          "original": null,
+          "sentAs": null
         },
         {
           "number": 3,
           "text": "Do feature flags count as shipping?",
           "name": "Sam K",
-          "age": "8 min",
+          "ageMinutes": 8,
           "state": "answered",
           "votes": 6,
           "onScreen": false,
-          "yours": false
+          "yours": false,
+          "translation": "none",
+          "original": null,
+          "sentAs": null
         },
         {
           "number": 4,
           "text": "Who reviews the slices?",
           "name": null,
-          "age": "2 min",
+          "ageMinutes": 2,
           "state": "waiting",
           "votes": 1,
           "onScreen": false,
-          "yours": true
+          "yours": true,
+          "translation": "none",
+          "original": null,
+          "sentAs": null
         },
         {
           "number": 6,
           "text": "How do you handle database migrations?",
           "name": null,
-          "age": "now",
+          "ageMinutes": 0,
           "state": "open",
           "votes": 3,
           "onScreen": false,
-          "yours": false
+          "yours": false,
+          "translation": "none",
+          "original": null,
+          "sentAs": null
         }
       ],
       "mine": {
@@ -84,7 +99,8 @@
           4
         ],
         "revision": 3
-      }
+      },
+      "speakerLanguage": "en"
     }
   },
   "invalid": [

@@ -114,7 +114,7 @@ public class GuestQuestionsViewTests : QaTestFixture
         Question(view, 2).GetProperty("votes").GetInt32().ShouldBe(2);
         Question(view, 1).GetProperty("text").GetString().ShouldBe(FIRST);
         Question(view, 1).GetProperty("name").GetString().ShouldBe("Sam K");
-        Question(view, 1).GetProperty("age").GetString().ShouldBe("3 min");
+        Question(view, 1).GetProperty("ageMinutes").GetInt32().ShouldBe(3);
         Question(view, 1).GetProperty("onScreen").GetBoolean().ShouldBeFalse();
         Question(view, 2).GetProperty("onScreen").GetBoolean().ShouldBeTrue();
         Question(view, 2).GetProperty("name").ValueKind.ShouldBe(JsonValueKind.Null);

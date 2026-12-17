@@ -32,6 +32,7 @@ public class QaReader(
     IPollTallies tallies,
     IReactions reactions,
     ILiveSeq seq,
+    ISpeakerLanguage speakerLanguage,
     TimeProvider clock)
 {
     public async Task<QaControlView> ControlAsync(string deckId)
@@ -44,7 +45,7 @@ public class QaReader(
             .ToList();
         if (await LiveSessionAsync(deckId) is not { } session)
         {
-            return new QaControlView(stamp, false, null, current, null, slides, new QaCounts(0, 0, 0, 0), null, [], ReactionCounts.Zero);
+            return new QaControlView(stamp, false, null, current, null, slides, new QaCounts(0, 0, 0, 0), null, [], ReactionCounts.Zero, await speakerLanguage.ForDeckAsync(deckId, CancellationToken.None));
         }
         var round = current.Questions == QaQuestions.Off ? null : await OpenRoundAsync(session);
         var questions = round is { } id ? await QuestionsAsync(id) : [];
@@ -58,7 +59,8 @@ public class QaReader(
             CountsOf(questions),
             questions.SingleOrDefault(q => q.OnScreen)?.Number,
             questions,
-            await reactions.TotalsAsync(session));
+            await reactions.TotalsAsync(session),
+            await speakerLanguage.ForDeckAsync(deckId, CancellationToken.None));
     }
 
     // The deck's live audience session, or null when it isn't live. The phase rule is IAudienceSessions'.
@@ -94,7 +96,10 @@ public class QaReader(
                 q.State,
                 q.HiddenAt != null,
                 q.OnScreen,
-                tally.Counts[q.Position]))
+                tally.Counts[q.Position],
+                // TODO: the language it was asked in and how it reads in the speaker's.
+                null,
+                QuestionTranslationState.None))
             .ToList();
     }
 

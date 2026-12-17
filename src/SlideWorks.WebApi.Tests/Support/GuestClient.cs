@@ -89,12 +89,24 @@ public sealed class GuestClient : IAsyncDisposable
     // GET /api/join/{code}/questions: the room, the questions this guest may see and its own upvotes (Q4).
     public Task<HttpResponseMessage> GetQuestionsAsync(string code) => _http.GetAsync($"/api/join/{code}/questions");
 
+    // The same with a language prefix (C8, C10): /{language}/api/join/{code}/questions, the segment as given.
+    public Task<HttpResponseMessage> GetQuestionsAsync(string code, string language) => _http.GetAsync($"/{language}/api/join/{code}/questions");
+
     // POST /api/join/{code}/questions with this body, usually an AskRequest; any other object goes as it serialises, for a
     // test of a malformed body (Q4).
     public Task<HttpResponseMessage> AskAsync(string code, object body) => _http.PostAsJsonAsync($"/api/join/{code}/questions", body);
 
+    public Task<HttpResponseMessage> AskAsync(string code, object body, string language) => _http.PostAsJsonAsync($"/{language}/api/join/{code}/questions", body);
+
     // PUT /api/join/{code}/questions/votes with this body, usually a VoteRequest; any other object goes as it serialises (Q4).
     public Task<HttpResponseMessage> VoteAsync(string code, object body) => _http.PutAsJsonAsync($"/api/join/{code}/questions/votes", body);
+
+    public Task<HttpResponseMessage> VoteAsync(string code, object body, string language) => _http.PutAsJsonAsync($"/{language}/api/join/{code}/questions/votes", body);
+
+    // DELETE /api/join/{code}/questions/{number}: the asker withdraws their own question (D7, C8); a language prefix is for the
+    // test that the route has none.
+    public Task<HttpResponseMessage> WithdrawQuestionAsync(string code, int number, string? language = null)
+        => _http.DeleteAsync($"{(language is null ? "" : "/" + language)}/api/join/{code}/questions/{number}");
 
     // POST /api/join/{code}/reactions with this body, usually a ReactionRequest; any other object goes as it serialises (Q7).
     public Task<HttpResponseMessage> ReactAsync(string code, object body) => _http.PostAsJsonAsync($"/api/join/{code}/reactions", body);

@@ -135,7 +135,7 @@ public class QaFramePrivacyTests : QaTestFixture
             .Select(v => v.GetProperty("number").GetInt32());
 
     private static QaQuestion Question(int number, string text, QuestionState state, int votes)
-        => new(number, text, null, "now", state, false, false, votes);
+        => new(number, text, null, "now", state, false, false, votes, null, QuestionTranslationState.None);
 
     private static QaControlView Live(SeededQa qa, IReadOnlyList<QaQuestion> questions)
         => new(
@@ -152,7 +152,7 @@ public class QaFramePrivacyTests : QaTestFixture
                 questions.Count(q => q.Hidden)),
             null,
             questions,
-            ReactionCounts.Zero);
+            ReactionCounts.Zero, "en");
 
     private sealed record Room(SeededQa Qa, HubReceiver Watcher, GuestClient Guest);
 }

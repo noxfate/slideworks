@@ -16,21 +16,23 @@ namespace SlideWorks.WebApi.Features.Qa;
 // and nothing says which guest asked or upvoted but Yours on the guest's own question. Every read is untracked, so a view
 // built after a refused vote sees the rows as they are now.
 [RegisterPerRequest]
-public class GuestQuestionViews(AppDbContext db, QaRows rows, IAudienceRoom rooms, IPollTallies tallies, TimeProvider clock)
+public class GuestQuestionViews(AppDbContext db, QaRows rows, IAudienceRoom rooms, IPollTallies tallies, ISpeakerLanguage speakerLanguage, TimeProvider clock)
 {
     private static readonly MyVotes _noVotes = new([], 0);
 
     // The view of the deck's live session for this guest, or null when the deck has no room (it isn't live). With no round
     // (questions off) it has the room and no questions.
-    public async Task<GuestQuestionsView?> ViewAsync(string deckId, string guestId)
+    public async Task<GuestQuestionsView?> ViewAsync(string deckId, string guestId, string? language)
     {
+        // TODO: the view in this reader's language.
         if (await rooms.ForDeckAsync(deckId) is not { } room)
         {
             return null;
         }
+        var speaker = await speakerLanguage.ForDeckAsync(deckId, CancellationToken.None);
         if (!Guid.TryParse(room.Round, out var roundId))
         {
-            return new GuestQuestionsView(room, [], _noVotes);
+            return new GuestQuestionsView(room, [], _noVotes, speaker);
         }
         // The questions first, then their options: a question is committed with its option, so every question read has its
         // text, and the tally is sized by options read after the questions, so a question asked meanwhile can't fall outside it.
@@ -46,14 +48,20 @@ public class GuestQuestionViews(AppDbContext db, QaRows rows, IAudienceRoom room
                 q.Position + 1,
                 texts[q.Position],
                 q.Name,
-                QuestionAge.Label(q.AskedAt, now),
+                AgeMinutes(q.AskedAt, now),
                 QuestionStatuses.Of(q.State, q.HiddenAt is not null),
                 tally.Counts[q.Position],
                 q.OnScreen,
-                q.GuestId == guestId))
+                q.GuestId == guestId,
+                QuestionTranslationState.None,
+                null,
+                null))
             .ToList();
-        return new GuestQuestionsView(room, questions, MineOf(await AnswerAsync(roundId, guestId)));
+        return new GuestQuestionsView(room, questions, MineOf(await AnswerAsync(roundId, guestId)), speaker);
     }
+
+    // Whole minutes since the question was asked, never below zero (a time ahead of now is clock skew).
+    public static int AgeMinutes(DateTimeOffset askedAt, DateTimeOffset now) => (int)Math.Max(0, (now - askedAt).TotalMinutes);
 
     // The guest's stored answer in the round (its upvotes as positions), or null before its first vote.
     public Task<PollAnswer?> AnswerAsync(Guid roundId, string guestId)

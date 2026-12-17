@@ -348,17 +348,18 @@ public class QaRoutesTests : PollTestFixture
         new QaCounts(3, 1, 1, 1),
         2,
         [
-            new QaQuestion(1, "How do you split a big change?", "Priya", "12 min", QuestionState.Open, false, false, 14),
-            new QaQuestion(2, "What is the smallest slice you have shipped?", null, "9 min", QuestionState.Open, false, true, 9),
-            new QaQuestion(3, "Do feature flags count as shipping?", "Sam K", "8 min", QuestionState.Answered, false, false, 6),
-            new QaQuestion(4, "Who reviews the slices?", null, "2 min", QuestionState.Waiting, false, false, 1),
-            new QaQuestion(5, "Why is this talk so long?", null, "1 min", QuestionState.Open, true, false, 2),
-            new QaQuestion(6, "How do you handle database migrations?", null, "now", QuestionState.Open, false, false, 3),
+            new QaQuestion(1, "How do you split a big change?", "Priya", "12 min", QuestionState.Open, false, false, 14, null, QuestionTranslationState.None),
+            new QaQuestion(2, "What is the smallest slice you have shipped?", null, "9 min", QuestionState.Open, false, true, 9, null, QuestionTranslationState.None),
+            new QaQuestion(3, "Do feature flags count as shipping?", "Sam K", "8 min", QuestionState.Answered, false, false, 6, null, QuestionTranslationState.None),
+            new QaQuestion(4, "Who reviews the slices?", null, "2 min", QuestionState.Waiting, false, false, 1, null, QuestionTranslationState.None),
+            new QaQuestion(5, "Why is this talk so long?", null, "1 min", QuestionState.Open, true, false, 2, null, QuestionTranslationState.None),
+            new QaQuestion(6, "How do you handle database migrations?", null, "now", QuestionState.Open, false, false, 3, null, QuestionTranslationState.None),
         ],
-        new ReactionCounts(41, 12, 7, 3, 28));
+        new ReactionCounts(41, 12, 7, 3, 28),
+        "en");
 
     // The "notLive" sample of qa-control.json.
-    private static QaControlView NotLive() => new(198, false, null, QaSettings.Default, null, [], new QaCounts(0, 0, 0, 0), null, [], ReactionCounts.Zero);
+    private static QaControlView NotLive() => new(198, false, null, QaSettings.Default, null, [], new QaCounts(0, 0, 0, 0), null, [], ReactionCounts.Zero, "en");
 
     private static async Task<JsonElement> BodyAsync(HttpResponseMessage response)
     {

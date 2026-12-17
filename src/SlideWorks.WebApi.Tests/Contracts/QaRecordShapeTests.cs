@@ -52,24 +52,77 @@ public class QaRecordShapeTests
 
     [TestCase("view")]
     [TestCase("ownHidden")]
+    [TestCase("translated")]
+    [TestCase("pending")]
+    [TestCase("failed")]
+    [TestCase("ownSentAs")]
+    [TestCase("ownSentAsFailed")]
     public void GuestQuestionsView_ShouldRoundTripEachSample(string sample)
     {
         var example = Example("guest-questions.json").GetProperty(sample);
 
         var json = Serialise(Read<GuestQuestionsView>(example));
 
-        JsonShape.AssertMatches(json, Example("guest-questions.json").GetProperty("view"), $"guest-questions.json {sample}", ScreenShapes.GuestQuestions);
+        JsonShape.AssertMatches(json, example, $"guest-questions.json {sample}", ScreenShapes.GuestQuestions);
         SameJson(json, example).ShouldBeTrue(Differs(json, example));
     }
 
     [Test]
     public void GuestQuestion_WhenOwnHidden_ShouldWriteHiddenAsTheState()
     {
-        var question = new GuestQuestion(4, "Who reviews the slices?", null, "2 min", QuestionStatus.Hidden, 1, false, true);
+        var question = new GuestQuestion(4, "Who reviews the slices?", null, 2, QuestionStatus.Hidden, 1, false, true, QuestionTranslationState.None, null, null);
 
         var text = Serialise(question).GetRawText();
 
-        text.ShouldBe("""{"number":4,"text":"Who reviews the slices?","name":null,"age":"2 min","state":"hidden","votes":1,"onScreen":false,"yours":true}""");
+        text.ShouldBe("""{"number":4,"text":"Who reviews the slices?","name":null,"ageMinutes":2,"state":"hidden","votes":1,"onScreen":false,"yours":true,"translation":"none","original":null,"sentAs":null}""");
+    }
+
+    [Test]
+    public void GuestQuestion_WhenOwnSentAs_ShouldWriteCamelCaseStates()
+    {
+        var question = new GuestQuestion(
+            1,
+            "Why?",
+            "Noor",
+            1,
+            QuestionStatus.Open,
+            1,
+            false,
+            true,
+            QuestionTranslationState.Pending,
+            new QuestionOriginal("Why?", "en"),
+            new QuestionSentAs(null, "th", SentAsState.Translated));
+
+        var json = Serialise(question);
+
+        json.GetProperty("translation").GetString().ShouldBe("pending");
+        json.GetProperty("original").GetRawText().ShouldBe("""{"text":"Why?","language":"en"}""");
+        json.GetProperty("sentAs").GetRawText().ShouldBe("""{"text":null,"language":"th","state":"translated"}""");
+        Serialise(SentAsState.Pending).GetString().ShouldBe("pending");
+        Serialise(SentAsState.Failed).GetString().ShouldBe("failed");
+        Serialise(QuestionTranslationState.Translated).GetString().ShouldBe("translated");
+        Serialise(QuestionTranslationState.Failed).GetString().ShouldBe("failed");
+    }
+
+    [Test]
+    public void GuestQuestionsFile_WhenOwnSentAs_ShouldPutTheAskersOwnQuestionFirstWithItsSpeakerText()
+    {
+        var own = Read<GuestQuestionsView>(Example("guest-questions.json").GetProperty("ownSentAs")).Questions[0];
+        var failed = Read<GuestQuestionsView>(Example("guest-questions.json").GetProperty("ownSentAsFailed")).Questions[0];
+
+        own.Yours.ShouldBeTrue();
+        own.SentAs.ShouldBe(new QuestionSentAs("How do you split a big change?", "en", SentAsState.Translated));
+        failed.SentAs.ShouldBe(new QuestionSentAs(null, "en", SentAsState.Failed));
+    }
+
+    [Test]
+    public void QuestionWithdrawFile_WhenRead_ShouldHoldEachRefusalOfD7()
+    {
+        var example = Example("question-withdraw.json");
+
+        example.GetProperty("refusals").EnumerateArray().Select(e => e.GetProperty("error").GetString())
+            .ShouldBe([GuestQaErrors.NO_QUESTION, GuestQaErrors.ANSWERED, GuestQaErrors.ON_SCREEN]);
+        JsonShape.AssertMatches(example, "question-withdraw.json", ScreenShapes.QuestionWithdraw);
     }
 
     [Test]
@@ -198,13 +251,15 @@ public class QaRecordShapeTests
 
     [TestCase("live")]
     [TestCase("notLive")]
+    [TestCase("fromLanguage")]
+    [TestCase("notTranslated")]
     public void QaControlView_ShouldRoundTripEachSample(string sample)
     {
         var example = Example("qa-control.json").GetProperty(sample);
 
         var json = Serialise(Read<QaControlView>(example));
 
-        JsonShape.AssertMatches(json, Example("qa-control.json").GetProperty("live"), $"qa-control.json {sample}", ScreenShapes.QaControl);
+        JsonShape.AssertMatches(json, example, $"qa-control.json {sample}", ScreenShapes.QaControl);
         SameJson(json, example).ShouldBeTrue(Differs(json, example));
     }
 

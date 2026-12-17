@@ -208,7 +208,7 @@ public class QuestionPublisherTests : PollTestFixture
     private static string NewRound() => Guid.NewGuid().ToString();
 
     private static QaQuestion Question(int number, QuestionState state, int votes)
-        => new(number, $"Question {number}?", null, "now", state, false, false, votes);
+        => new(number, $"Question {number}?", null, "now", state, false, false, votes, null, QuestionTranslationState.None);
 
     private static QaControlView Live(string round, IReadOnlyList<QaQuestion> questions)
         => new(
@@ -221,8 +221,8 @@ public class QuestionPublisherTests : PollTestFixture
             new QaCounts(questions.Count(q => !q.Hidden && q.State == QuestionState.Open), questions.Count(q => !q.Hidden && q.State == QuestionState.Waiting), questions.Count(q => !q.Hidden && q.State == QuestionState.Answered), questions.Count(q => q.Hidden)),
             null,
             questions,
-            ReactionCounts.Zero);
+            ReactionCounts.Zero, "en");
 
     private static QaControlView NotLive()
-        => new(1, false, null, QaSettings.Default, null, [], new QaCounts(0, 0, 0, 0), null, [], ReactionCounts.Zero);
+        => new(1, false, null, QaSettings.Default, null, [], new QaCounts(0, 0, 0, 0), null, [], ReactionCounts.Zero, "en");
 }

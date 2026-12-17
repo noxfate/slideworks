@@ -17,6 +17,15 @@ public static class GuestQaErrors
     // 409: the room's reactions are off.
     public const string REACTIONS_OFF = "reactions_off";
 
+    // 404: the question isn't the caller's, or doesn't exist (the withdraw route).
+    public const string NO_QUESTION = "no_question";
+
+    // 409: the speaker has already answered the question (the withdraw route).
+    public const string ANSWERED = "answered";
+
+    // 409: the question is on the big screen (the withdraw route).
+    public const string ON_SCREEN = "on_screen";
+
     // 409: the round isn't the open one or the revision doesn't match (StaleVotes).
     public const string STALE = "stale";
 

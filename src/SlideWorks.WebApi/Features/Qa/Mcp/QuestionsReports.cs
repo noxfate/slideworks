@@ -19,7 +19,7 @@ namespace SlideWorks.WebApi.Features.Qa.Mcp;
 // stay in the database: no guest id is read, so none can be returned. Needs edit access (404 "Deck not found" otherwise).
 // Per request.
 [RegisterPerRequest]
-public class QuestionsReports(AppDbContext db, QaAgentAccess access, IPollTallies tallies)
+public class QuestionsReports(AppDbContext db, QaAgentAccess access, QaRows rows, IPollTallies tallies)
 {
     private static readonly Dictionary<string, QuestionStatus> STATES = new(StringComparer.Ordinal)
     {
@@ -33,6 +33,7 @@ public class QuestionsReports(AppDbContext db, QaAgentAccess access, IPollTallie
     {
         await access.RequireEditorAsync(deckId);
         var only = ParseState(state);
+        var language = await rows.PrimaryLanguageAsync(deckId);
 
         var rounds = await db.PollRounds.AsNoTracking()
             .Where(r => r.Kind == PollKind.Qa)
@@ -46,7 +47,7 @@ public class QuestionsReports(AppDbContext db, QaAgentAccess access, IPollTallie
             var all = new List<QuestionsReportQuestion>();
             foreach (var round in rounds.Where(r => r.SessionId == session.Id).OrderBy(r => r.Number))
             {
-                all.AddRange(await QuestionsOfAsync(round.Id));
+                all.AddRange(await QuestionsOfAsync(round.Id, language));
             }
             sessions.Add(new QuestionsReportSession(
                 session.StartedAt,
@@ -67,13 +68,15 @@ public class QuestionsReports(AppDbContext db, QaAgentAccess access, IPollTallie
         return STATES.TryGetValue(state, out var known) ? known : throw new BadRequestException("state: must be one of 'open', 'waiting', 'answered', 'hidden'");
     }
 
-    private async Task<IEnumerable<QuestionsReportQuestion>> QuestionsOfAsync(Guid roundId)
+    private async Task<IEnumerable<QuestionsReportQuestion>> QuestionsOfAsync(Guid roundId, string language)
     {
         var questions = await db.Questions.AsNoTracking().Where(q => q.RoundId == roundId).OrderBy(q => q.Position)
             .Select(q => new { q.Position, q.Name, q.State, Hidden = q.HiddenAt != null, q.AskedAt })
             .ToListAsync();
         var texts = await db.PollOptions.AsNoTracking().Where(o => o.RoundId == roundId).ToDictionaryAsync(o => o.Position, o => o.Text);
         var counts = (await tallies.ReadAsync(roundId.ToString(), texts.Count)).Counts;
-        return questions.Select(q => new QuestionsReportQuestion(texts[q.Position], q.Name, QuestionStatuses.Of(q.State, q.Hidden), counts[q.Position], q.AskedAt));
+        // TODO: the speaker's-language text, the question's own language and the withdrawn rows.
+        return questions.Select(q => new QuestionsReportQuestion(
+            texts[q.Position], q.Name, QuestionStatuses.Of(q.State, q.Hidden), counts[q.Position], q.AskedAt, texts[q.Position], language, false));
     }
 }

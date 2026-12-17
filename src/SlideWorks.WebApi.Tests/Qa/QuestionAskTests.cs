@@ -51,7 +51,7 @@ public class QuestionAskTests : QaTestFixture
         question.GetProperty("number").GetInt32().ShouldBe(2);
         question.GetProperty("text").GetString().ShouldBe("How do you split a big change?");
         question.GetProperty("name").GetString().ShouldBe("Priya");
-        question.GetProperty("age").GetString().ShouldBe("now");
+        question.GetProperty("ageMinutes").GetInt32().ShouldBe(0);
         question.GetProperty("state").GetString().ShouldBe("open");
         question.GetProperty("votes").GetInt32().ShouldBe(1);
         question.GetProperty("onScreen").GetBoolean().ShouldBeFalse();

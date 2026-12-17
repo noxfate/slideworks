@@ -61,7 +61,7 @@ public class AudienceDiscriminatorTests : ApiTestFixture
     [Test]
     public void QuestionControl_WhenDeclaredAsItsOwnType_ShouldCarryTheDiscriminator()
     {
-        var control = new QaControlView(1, false, null, QaSettings.Default, null, [], new QaCounts(0, 0, 0, 0), null, [], ReactionCounts.Zero);
+        var control = new QaControlView(1, false, null, QaSettings.Default, null, [], new QaCounts(0, 0, 0, 0), null, [], ReactionCounts.Zero, "en");
 
         JsonSerializer.Serialize(new QuestionControl("7Kq2xYp9LmQa", control), HubJson).ShouldContain("\"type\":\"questionControl\"");
     }

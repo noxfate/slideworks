@@ -24,25 +24,30 @@ public class GuestQa(
     IJoinLookupLimiter limiter,
     IGuestQuestions questions,
     IQuestionAsking asking,
+    IQuestionWithdrawal withdrawal,
     IReactions reactions)
 {
-    public async Task<GuestQuestionsView> ViewAsync(string code, string? guestId, IPAddress? caller)
+    public async Task<GuestQuestionsView> ViewAsync(string code, string? guestId, IPAddress? caller, string? language)
     {
         var guest = await SeatAsync(code, guestId, caller);
-        return await questions.ViewAsync(code, guest) ?? throw new NotFoundException(GuestViews.NO_SESSION);
+        return await questions.ViewAsync(code, guest, language) ?? throw new NotFoundException(GuestViews.NO_SESSION);
     }
 
-    public async Task<AskResult> AskAsync(string code, string? guestId, AskRequest request, IPAddress? caller)
-        => await asking.AskAsync(code, await SeatAsync(code, guestId, caller), request);
+    public async Task<AskResult> AskAsync(string code, string? guestId, AskRequest request, IPAddress? caller, string? language)
+        => await asking.AskAsync(code, await SeatAsync(code, guestId, caller), request, language);
 
-    public async Task<VoteResult> VoteAsync(string code, string? guestId, VotesBody body, IPAddress? caller)
+    public async Task<VoteResult> VoteAsync(string code, string? guestId, VotesBody body, IPAddress? caller, string? language)
     {
         var key = Allowed(caller);
         var guest = Require(guestId);
         var request = body.Check();
         await KnownAsync(code, key);
-        return await questions.VoteAsync(code, guest, request);
+        return await questions.VoteAsync(code, guest, request, language);
     }
+
+    // Withdraws the guest's own question, after the checks an ask has; the seam throws the refusals.
+    public async Task WithdrawAsync(string code, string? guestId, int number, IPAddress? caller)
+        => await withdrawal.WithdrawAsync(code, await SeatAsync(code, guestId, caller), number);
 
     public async Task<ReactionResult> TapAsync(string code, string? guestId, ReactionRequest request, IPAddress? caller)
         => await reactions.TapAsync(code, await SeatAsync(code, guestId, caller), request.Emoji);
