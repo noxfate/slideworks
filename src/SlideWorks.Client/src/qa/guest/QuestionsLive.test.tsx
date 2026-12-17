@@ -889,6 +889,23 @@ describe('QuestionsLive after review round 2', () => {
   });
 });
 
+// The view as the server answers after the guest's question is withdrawn: the row and its pick are gone.
+const without = (from: GuestQuestionsView, number: number): GuestQuestionsView => ({
+  ...from,
+  questions: from.questions.filter((q) => q.number !== number),
+  mine: { ...from.mine, picks: from.mine.picks.filter((n) => n !== number) },
+});
+// The view with every question's text in a language, so a view for the wrong language shows.
+const inLanguage = (from: GuestQuestionsView, language: string): GuestQuestionsView => ({
+  ...from,
+  questions: from.questions.map((q) => ({ ...q, text: `${language}: ${q.text}` })),
+});
+const deferred = <T,>() => {
+  let resolve!: (value: T) => void;
+  const promise = new Promise<T>((r) => (resolve = r));
+  return { promise, resolve };
+};
+
 describe('QuestionsLive languages', () => {
   const stale = (language: string): GuestQuestionsView => ({
     ...guestQuestions('view'),
@@ -958,6 +975,61 @@ describe('QuestionsLive languages', () => {
     expect(api.postQuestion.mock.calls[0][2]).toBe('en');
   });
 
+  it('post_WhenLanguageChangesMidAsk_ShouldNotAddOldLanguageQuestionAndReadAgain', async () => {
+    const answer = deferred<AskOutcome>();
+    api.postQuestion.mockReturnValueOnce(answer.promise);
+    await render(view.room, 'live', false, 'visible', 'en');
+    const th = inLanguage(view, 'th');
+    const seven = { ...th.questions[0], number: 7, text: 'th: Why?', yours: true };
+    api.getQuestions.mockResolvedValueOnce(th);
+    api.getQuestions.mockResolvedValueOnce({
+      ...th,
+      questions: [...th.questions, seven],
+      mine: { picks: [1, 4, 7], revision: 4 },
+    });
+
+    const asking = act(() => latest().ask('Why?', null));
+    await render(view.room, 'live', false, 'visible', 'th');
+    await act(async () =>
+      answer.resolve({
+        type: 'asked',
+        asked: {
+          question: { ...seven, text: 'en: Why?' },
+          mine: { picks: [1, 4, 7], revision: 4 },
+        },
+      }),
+    );
+    await asking;
+
+    expect(api.getQuestions.mock.calls.map((call) => call[1])).toEqual(['en', 'th', 'th']);
+    expect(latest().asking).toBe('idle');
+    expect(latest().questions.map((q) => q.text)).not.toContain('en: Why?');
+    expect(latest().questions.find((q) => q.number === 7)?.text).toBe('th: Why?');
+    expect(latest().mine.picks).toEqual([1, 4, 7]);
+  });
+
+  it('vote_WhenStaleAnswersAfterLanguageChange_ShouldKeepNewLanguageListAndReadAgain', async () => {
+    const put = deferred<VoteOutcome>();
+    api.putVotes.mockReturnValueOnce(put.promise);
+    await render(view.room, 'live', false, 'visible', 'en');
+    await act(async () => latest().toggleVote(2));
+    const th = inLanguage(view, 'th');
+    api.getQuestions.mockResolvedValue(th);
+
+    await render(view.room, 'live', false, 'visible', 'th');
+    api.getQuestions.mockClear();
+    await act(async () =>
+      put.resolve({
+        type: 'stale',
+        current: guestQuestions('view', { mine: { picks: [1, 4], revision: 5 } }),
+      }),
+    );
+
+    expect(latest().questions.every((q) => q.text.startsWith('th: '))).toBe(true);
+    expect(api.getQuestions).toHaveBeenCalledWith(CODE, 'th');
+    expect(latest().speakerLanguage).toBe(th.speakerLanguage);
+  });
+
   it('questions_WhenViewRead_ShouldExposeSpeakerLanguage', async () => {
     api.getQuestions.mockResolvedValue(stale('ja'));
     await render(view.room);
@@ -976,11 +1048,13 @@ describe('QuestionsLive withdraws', () => {
   it('withdraw_When204_ShouldRemoveQuestionAndPick', async () => {
     api.withdrawQuestion.mockResolvedValueOnce({ type: 'withdrawn' });
     await render(view.room);
+    api.getQuestions.mockResolvedValue(without(view, 4));
     expect(latest().mine.picks).toContain(4);
 
     await act(() => latest().withdraw(4));
 
     expect(api.withdrawQuestion).toHaveBeenCalledWith(CODE, 4);
+    expect(api.getQuestions).toHaveBeenCalledTimes(2);
     expect(latest().questions.map((q) => q.number)).toEqual([1, 2, 3, 6]);
     expect(latest().mine.picks).toEqual([1]);
     expect(latest().error).toBeNull();
@@ -1005,5 +1079,33 @@ describe('QuestionsLive withdraws', () => {
     expect(api.withdrawQuestion).not.toHaveBeenCalled();
     expect(latest().error).toBe(QA_NETWORK_ERROR);
     expect(latest().errorFrom).toBe('withdraw');
+  });
+
+  it('withdraw_WhenGetAndPutAreOut_ShouldNotLetEitherBringItBack', async () => {
+    const put = deferred<VoteOutcome>();
+    const older = deferred<GuestQuestionsView>();
+    api.putVotes.mockReturnValueOnce(put.promise);
+    api.withdrawQuestion.mockResolvedValueOnce({ type: 'withdrawn' });
+    await render(view.room);
+    // The PUT takes back the guest's own pick of 4; a reconnect-style re-read (a newer listRevision) is out as well.
+    await act(async () => latest().toggleVote(4));
+    api.getQuestions.mockReturnValueOnce(older.promise);
+    await hub.push({
+      type: 'questionTally',
+      round: ROUND,
+      listRevision: view.room.listRevision + 1,
+      votes: [],
+    });
+    api.getQuestions.mockResolvedValueOnce(without(view, 4));
+
+    await act(() => latest().withdraw(4));
+    await act(async () => older.resolve(view));
+    await act(async () =>
+      put.resolve({ type: 'accepted', mine: { picks: [1], revision: view.mine.revision + 1 } }),
+    );
+
+    expect(api.getQuestions).toHaveBeenCalledTimes(3);
+    expect(latest().questions.map((q) => q.number)).toEqual([1, 2, 3, 6]);
+    expect(latest().mine.picks).not.toContain(4);
   });
 });

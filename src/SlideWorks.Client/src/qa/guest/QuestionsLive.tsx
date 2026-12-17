@@ -450,7 +450,15 @@ class QuestionsSession {
       // A 201 for a round the phone no longer holds belongs to that round's list, not this one.
       if (outcome.type === 'asked' && this.held.room?.round !== round)
         this.set({ asking: 'idle', ...this.cleared('ask') });
-      else if (outcome.type === 'asked') this.asked(outcome.asked);
+      else if (outcome.type === 'asked' && this.language !== language) {
+        // The question was written for the old language's list: its text view is dropped and the list is read again in
+        // the current language (C9). The pick stays in `mine`, which doesn't depend on the language.
+        const { mine } = outcome.asked;
+        const held = this.held;
+        const stored = mine.revision < held.stored.revision ? held.stored : mine;
+        this.set({ stored, asking: 'idle', ...this.cleared('ask') });
+        this.read();
+      } else if (outcome.type === 'asked') this.asked(outcome.asked);
       else if (outcome.type === 'refused')
         this.set({ asking: 'failed', error: outcome.error, errorFrom: 'ask' });
       else this.limit(outcome.retryAfter);
@@ -481,12 +489,18 @@ class QuestionsSession {
   // The guest's own question is gone from every view: drop it, its upvote and any toggle of it.
   private withdrawn(number: number) {
     const { base, stored, toggles } = this.held;
+    // A PUT out may carry this question's pick, and a GET out may still list it: the PUT's answer is ignored, and the
+    // read below (which moves the counter on) drops the GET's, so neither brings the question or its pick back.
+    this.voteOut = null;
+    this.sent = null;
+    this.tallyTouched = false;
     this.set({
       base: base.filter((q) => q.number !== number),
       stored: { ...stored, picks: stored.picks.filter((n) => n !== number) },
       toggles: toggles.filter((n) => n !== number),
       ...this.cleared('withdraw'),
     });
+    this.read();
   }
 
   private limit(retryAfter: number) {
@@ -523,11 +537,16 @@ class QuestionsSession {
     this.voteOut = token;
     this.sent = picks;
     this.tallyTouched = false;
-    putVotes(this.code, { round, picks, revision: stored.revision }, this.language).then(
+    const language = this.language;
+    putVotes(this.code, { round, picks, revision: stored.revision }, language).then(
       (outcome) => {
         if (!this.active || this.voteOut !== token) return;
         this.voteOut = null;
         const touched = this.tallyTouched;
+        if (this.language !== language) {
+          this.otherLanguage(outcome);
+          return;
+        }
         if (outcome.type === 'accepted') this.accepted(outcome.mine);
         else if (outcome.type === 'stale') this.stale(outcome.current);
         else this.dropToggles('too_many_votes');
@@ -544,6 +563,22 @@ class QuestionsSession {
         if (touched) this.read();
       },
     );
+  }
+
+  // A PUT answered after the language changed: its questions are the old language's, so only what doesn't depend on the
+  // language is kept (the accepted picks) and the list is read again in the current one. Toggles still wanted go after.
+  private otherLanguage(outcome: Awaited<ReturnType<typeof putVotes>>) {
+    const held = this.held;
+    this.sent = null;
+    if (outcome.type === 'accepted') {
+      const stored = outcome.mine.revision < held.stored.revision ? held.stored : outcome.mine;
+      this.set({
+        stored,
+        toggles: this.stillToggled(this.mine(), stored.picks, held.base),
+        ...this.cleared('vote'),
+      });
+    } else if (outcome.type !== 'stale') this.dropToggles('too_many_votes');
+    this.read();
   }
 
   private dropToggles(error: string) {
