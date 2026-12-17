@@ -299,6 +299,7 @@ public class QaMcpTests : QaTestFixture
 
         var report = await SlideCalls.OkAsync(agent, "get_questions", new { deck = qa.DeckId });
 
+        JsonShape.AssertMatches(report, "questions-report.json", ScreenShapes.QuestionsReport);
         var questions = report.GetProperty("sessions")[0].GetProperty("questions").EnumerateArray().ToList();
         questions.Select(q => q.GetProperty("text").GetString()).ShouldBe(["ทำไมต้องแบ่งงาน", "คำถามที่ยังไม่แปล"]);
         questions.Select(q => q.GetProperty("language").GetString()).ShouldBe(["th", "th"]);

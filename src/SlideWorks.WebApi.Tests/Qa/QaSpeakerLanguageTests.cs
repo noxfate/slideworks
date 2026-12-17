@@ -79,6 +79,7 @@ public class QaSpeakerLanguageTests : QaTestFixture
 
         var view = await ViewAsync(qa.DeckId);
 
+        JsonShape.AssertMatches(view, Example("live"), "qa-control.json live", ScreenShapes.QaControl);
         view.GetProperty("questions").EnumerateArray().Select(q => q.GetProperty("number").GetInt32()).ShouldBe([1]);
         view.GetProperty("counts").GetProperty("open").GetInt32().ShouldBe(1);
     }
@@ -93,6 +94,7 @@ public class QaSpeakerLanguageTests : QaTestFixture
         Clock.Advance(QuestionHold.Window);
         var after = await ViewAsync(qa.DeckId);
 
+        JsonShape.AssertMatches(after, Example("notTranslated"), "qa-control.json notTranslated", ScreenShapes.QaControl);
         during.GetProperty("questions").GetArrayLength().ShouldBe(0);
         during.GetProperty("counts").GetProperty("waiting").GetInt32().ShouldBe(0);
         var shown = after.GetProperty("questions").EnumerateArray().ShouldHaveSingleItem();
@@ -113,6 +115,7 @@ public class QaSpeakerLanguageTests : QaTestFixture
         await QaRowSeed.TranslationAsync(qa.RoundId, question.Position, "en", "A little late");
         var landed = await ViewAsync(qa.DeckId);
 
+        JsonShape.AssertMatches(pending, Example("notTranslated"), "qa-control.json notTranslated", ScreenShapes.QaControl);
         pending.GetProperty("questions")[0].GetProperty("text").GetString().ShouldBe("ช้าไปหน่อย");
         pending.GetProperty("questions")[0].GetProperty("translation").GetString().ShouldBe("pending");
         landed.GetProperty("questions")[0].GetProperty("text").GetString().ShouldBe("A little late");
@@ -131,6 +134,7 @@ public class QaSpeakerLanguageTests : QaTestFixture
 
         var view = await ViewAsync(qa.DeckId);
 
+        JsonShape.AssertMatches(view, Example("fromLanguage"), "qa-control.json fromLanguage", ScreenShapes.QaControl);
         view.GetProperty("speakerLanguage").GetString().ShouldBe("ja");
         view.GetProperty("questions")[0].GetProperty("text").GetString().ShouldBe("どう分けますか？");
         view.GetProperty("questions")[0].GetProperty("fromLanguage").GetString().ShouldBe("th");
@@ -158,6 +162,7 @@ public class QaSpeakerLanguageTests : QaTestFixture
 
         var view = await ViewAsync(qa.DeckId);
 
+        JsonShape.AssertMatches(view, Example("fromLanguage"), "qa-control.json fromLanguage", ScreenShapes.QaControl);
         var shown = view.GetProperty("questions").EnumerateArray().ShouldHaveSingleItem();
         shown.GetProperty("fromLanguage").GetString().ShouldBe("yue");
         shown.GetProperty("text").GetString().ShouldBe("How do you split a change?");

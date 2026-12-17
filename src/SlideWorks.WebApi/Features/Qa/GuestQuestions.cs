@@ -7,10 +7,10 @@ using SlideWorks.WebApi.Features.Qa.Data;
 
 namespace SlideWorks.WebApi.Features.Qa;
 
-// A guest's view of the Q&A round and its upvotes (Q4). Every check of a vote runs before anything is written, in this order:
+// A guest's view of the Q&A round in the reader's language, and its upvotes (Q4). Every check of a vote runs before anything is written, in this order:
 // no live session for the code, or a guest not on its roster, is NoSession, so a guessed code or guest id learns nothing; no
 // round (questions off) is questions_off; then the guest's 30 vote changes a minute (VoteLimiter); then stale (not the
-// room's round, or not the guest's stored revision); then the picks' rules (VoteRules). A vote that passes stores the
+// room's round, or not the guest's stored revision); then a pick on a withdrawn question, which is stale so a phone that hadn't re-read recovers; then the picks' rules (VoteRules). A vote that passes stores the
 // guest's old picks on questions that can't take a vote now plus the asked picks on ones that can, through the batching
 // writer (IRoundAnswerWriter), which checks the round and the revision again inside its commit: a vote it refuses comes back
 // stale with the guest's current view. Upvotes count while questions are closed or off on the slide on screen. A vote can
@@ -46,6 +46,11 @@ public class GuestQuestions(
             return await StaleAsync(seat.DeckId, guestId, language);
         }
         var questions = await rows.QuestionsAsync(roundId);
+        var withdrawn = await rows.WithdrawnPositionsAsync(roundId);
+        if (request.Picks.Any(number => withdrawn.Contains(number - 1)))
+        {
+            return await StaleAsync(seat.DeckId, guestId, language);
+        }
         if (VoteRules.Check(request.Picks, questions) is { } broken)
         {
             return new VoteResult.Invalid(broken);
