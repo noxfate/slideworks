@@ -211,8 +211,7 @@ function addWord(
     const text = fitText(work, current);
     const full = measure(text) >= timings.fullAt * width;
     const reserve = tagged || isTagged(work, word) ? ` ${work.tag}` : '';
-    const over =
-      measure(rowText(current) + (word.space ? ' ' : '') + word.text + reserve) > width;
+    const over = measure(rowText(current) + (word.space ? ' ' : '') + word.text + reserve) > width;
     need = full || over;
   }
   if (need) current = startRow(work, now);
@@ -428,7 +427,8 @@ function placeSeq(
   if (isFinal) {
     settleWords(work, line);
     work.dirty = true;
-    if (work.tag !== undefined && !line.translated) fitTag(work, line, now, measure, width, timings);
+    if (work.tag !== undefined && !line.translated)
+      fitTag(work, line, now, measure, width, timings);
   } else if (wanted > count) work.dirty = true;
 }
 

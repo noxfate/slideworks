@@ -72,12 +72,7 @@ describe('layRows tag', () => {
   });
 
   it('layRows_WhenHigherRevisionChangesTheLastWordSoTheTagNoLongerFits_ShouldMoveIt', () => {
-    const first = lay(
-      EMPTY_ROWS,
-      feed([line(1, 'a b', 'final', { translated: false })]),
-      0,
-      TAG,
-    );
+    const first = lay(EMPTY_ROWS, feed([line(1, 'a b', 'final', { translated: false })]), 0, TAG);
     expect(texts(first)).toEqual(['a b']);
     const next = lay(
       first,
