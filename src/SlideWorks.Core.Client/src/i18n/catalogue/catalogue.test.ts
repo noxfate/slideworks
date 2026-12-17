@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { buildResources, theCatalogue } from './index';
-import { languageFiles } from './files';
+import { languageFiles, sourceFiles } from './files';
 import { createI18n } from '../i18n';
 
 describe('buildResources', () => {
@@ -45,6 +45,13 @@ describe('files', () => {
         'zh-Hant',
       ].sort(),
     );
-    for (const entries of Object.values(languageFiles)) expect(typeof entries).toBe('object');
+    const source = new Set(sourceFiles.flatMap((file) => Object.keys(file.keys)));
+    for (const [code, entries] of Object.entries(languageFiles)) {
+      expect(Array.isArray(entries), code).toBe(false);
+      for (const [key, value] of Object.entries(entries)) {
+        expect(source.has(key), `${code}: ${key}`).toBe(true);
+        expect(value, `${code}: ${key}`).toBeTypeOf('string');
+      }
+    }
   });
 });
