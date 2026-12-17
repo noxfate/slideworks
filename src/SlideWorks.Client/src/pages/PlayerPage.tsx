@@ -41,6 +41,17 @@ export function PlayerPage() {
   return <DeckPlayer segment={lang === undefined ? null : languageFromSegment(lang)} />;
 }
 
+// The query a redirect keeps: everything but a leftover language, which only the path carries (D28).
+function searchWithoutLanguage(search: URLSearchParams): string {
+  const kept = new URLSearchParams(search);
+  kept.delete('language');
+  const text = kept
+    .toString()
+    .replace(/^present=$/, 'present')
+    .replace(/(^|&)present=(&|$)/, '$1present$2');
+  return text ? `?${text}` : '';
+}
+
 function DeckPlayer({ segment }: { segment: string | null }) {
   const { id = '', slug } = useParams();
   const location = useLocation();
@@ -124,7 +135,7 @@ function DeckPlayer({ segment }: { segment: string | null }) {
       if (slug !== load.view.slug) {
         return (
           <Navigate
-            to={`${languageSegment(segment)}/d/${load.view.id}/${load.view.slug}${location.search}${window.location.hash}`}
+            to={`${languageSegment(segment)}/d/${load.view.id}/${load.view.slug}${searchWithoutLanguage(search)}${window.location.hash}`}
             replace
           />
         );

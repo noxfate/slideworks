@@ -60,3 +60,21 @@ test('PlayerPage_WhenStaleSlugUnderThai_ShouldReplaceItKeepingTheSegment', async
   await expect(page.getByTestId('player')).toBeVisible();
   await expect(page.getByTestId('location')).toHaveText(`/th${canonical}`);
 });
+
+test('PlayerPage_WhenStaleSlugWithQueryLanguage_ShouldDropItKeepingPresent', async ({
+  mount,
+  page,
+}) => {
+  await stubDeckHub(page);
+  await stubPlay(page);
+
+  await mount(
+    <LocationProbe>
+      <AppRoutes />
+    </LocationProbe>,
+    { hooksConfig: { route: `/th/d/${deckPlay.id}/old-slug?present&language=th` } },
+  );
+
+  await expect(page.getByTestId('player')).toBeVisible();
+  await expect(page.getByTestId('location')).toHaveText(`/th${canonical}?present`);
+});
