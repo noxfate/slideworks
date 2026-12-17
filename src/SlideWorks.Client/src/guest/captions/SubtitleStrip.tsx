@@ -71,10 +71,11 @@ export function SubtitleStrip({
   const listeningStrip =
     !hidden && (status === 'listening' || status === 'paused' || status === 'pausedHeadphones');
   // The rows run only while the strip shows them (C2, C5): live, not hidden and not listening. Anything else resets them.
+  const notTranslated = t('not translated');
   const rowsView = useCaptionRows(
     { lines, partial },
     state?.state === 'live' && !hidden && !listeningStrip,
-    { tag: 'not translated' },
+    { tag: notTranslated },
   );
   const resumable = status === 'resumable';
   if (!state || state.state === 'off') return null;
@@ -117,6 +118,7 @@ export function SubtitleStrip({
             <CaptionRows
               view={rowsView}
               ids={ROW_IDS}
+              notTranslatedLabel={notTranslated}
               className="[--caption-row:21px]"
               partialClassName="text-(--sw-night-muted)"
             />
@@ -132,7 +134,7 @@ export function SubtitleStrip({
                         data-testid={IDS.guestNotTranslated}
                         className="ml-2 rounded-full bg-white/10 px-1.5 py-px align-middle text-[10px] text-(--sw-night-muted)"
                       >
-                        {t('not translated')}
+                        {notTranslated}
                       </span>
                     )}
                   </p>

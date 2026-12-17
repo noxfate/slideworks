@@ -40,12 +40,14 @@ export function CaptionRows({
   className,
   partialClassName,
   readingSeq,
+  notTranslatedLabel,
 }: {
   view: CaptionRowsView;
   ids: CaptionRowsIds;
   className?: string; // on the window: the screen's font and its --caption-row height
   partialClassName?: string; // added to partial segments
   readingSeq?: number | null; // Listen: segments of this seq are tinted
+  notTranslatedLabel?: string; // the words of the tag after a line the translator failed (with ids.notTranslated)
 }): ReactNode {
   // The key of each seq's last word: the "not translated" tag follows it.
   const { rows, shown, windowRef } = view;
@@ -104,7 +106,7 @@ export function CaptionRows({
                     data-testid={ids.notTranslated}
                     className="ml-2 rounded-full bg-white/10 px-1.5 py-px align-middle text-[10px] text-(--sw-night-muted)"
                   >
-                    not translated
+                    {notTranslatedLabel}
                   </span>
                 )}
               </Fragment>

@@ -59,7 +59,7 @@ test('SubtitleStrip_WhenThaiGuestGetsTranslatedFinal_ShouldShowTranslatedFromEng
   hub.pushAudienceEvent(captionsState('pausedLeftApp', LIVE));
   hub.pushAudienceEvent(captionLine('finalTranslated'));
 
-  await expect(page.getByTestId(IDS.guestHeader)).toHaveText('Subtitles · translated from English');
+  await expect(page.getByTestId(IDS.guestHeader)).toHaveText('Subtitles · translated from อังกฤษ');
   await expect(page.getByTestId(IDS.guestLine)).toHaveText(captionLine('finalTranslated').text);
   await expect(page.getByTestId(IDS.guestNotTranslated)).toHaveCount(0);
 });
@@ -446,4 +446,25 @@ test('SubtitleStrip_WhenReaderIsYue_ShouldNameSourceInTraditionalChinese', async
     { hooksConfig: { lang: 'yue' } },
   );
   await expect(page.getByTestId(IDS.guestHeader)).toContainText('英文');
+});
+
+test('SubtitleStrip_WhenReaderIsPseudoAndLineNotTranslated_ShouldWordTheRowTag', async ({
+  mount,
+  page,
+}) => {
+  await page.setViewportSize(PORTRAIT);
+  const feed: CaptionFeed = {
+    state: captionsState('pausedLeftApp', LIVE),
+    lines: [captionLine('finalNotTranslated', { lang: 'en', text: SHORT })],
+    partial: null,
+  };
+  await mount(
+    <FakeListenProvider>
+      <SubtitleStrip feed={feed} hidden={false} onHide={() => {}} onShow={() => {}} />
+    </FakeListenProvider>,
+    { hooksConfig: { lang: 'x-pseudo' } },
+  );
+  const tag = page.getByTestId(IDS.guestNotTranslated);
+  await expect(tag).toBeVisible();
+  await expect(tag).not.toHaveText('not translated');
 });
