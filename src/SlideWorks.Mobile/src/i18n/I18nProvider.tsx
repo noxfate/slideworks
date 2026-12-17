@@ -1,9 +1,10 @@
-import type { I18n } from '@slideworks/core/i18n/i18n';
-import { createI18n, type UiLanguage } from '@slideworks/core/i18n/i18n';
-import { createContext, useMemo, type ReactNode } from 'react';
+import { createI18n, type I18n, type UiLanguage } from '@slideworks/core/i18n';
+import { useMemo, type ComponentProps, type ReactNode } from 'react';
+import { I18nextProvider } from 'react-i18next';
 
-// The i18n instance of the language the app shows, or null where no provider sits above (useT then answers in English).
-export const I18nContext = createContext<I18n | null>(null);
+// pnpm installs i18next twice (once per TypeScript peer), so core's i18n type and react-i18next's are two declarations of
+// the same package: the instance is handed over as the provider's own type.
+type ProviderI18n = ComponentProps<typeof I18nextProvider>['i18n'];
 
 // One instance per UI language, made once and kept: a re-render in the same language never rebuilds it.
 const instances = new Map<UiLanguage, I18n>();
@@ -25,5 +26,5 @@ export function I18nProvider({
   children: ReactNode;
 }) {
   const instance = useMemo(() => instanceFor(language), [language]);
-  return <I18nContext.Provider value={instance}>{children}</I18nContext.Provider>;
+  return <I18nextProvider i18n={instance as unknown as ProviderI18n}>{children}</I18nextProvider>;
 }

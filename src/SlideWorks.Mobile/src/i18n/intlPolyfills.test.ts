@@ -11,13 +11,13 @@ const original = Object.fromEntries(
 
 // The polyfill packages are plain node_modules files that Node caches, so they run once per process: both tests below share
 // one load, made with the four parts deleted, and the real Intl comes back after the last test.
-let loaded: Promise<typeof import('@slideworks/core/i18n/i18n')> | undefined;
+let loaded: Promise<typeof import('@slideworks/core/i18n')> | undefined;
 function loadWithoutIntl() {
   loaded ??= (async () => {
     for (const part of PARTS) delete (Intl as Record<string, unknown>)[part];
     vi.resetModules();
     await import('./intlPolyfills');
-    return import('@slideworks/core/i18n/i18n');
+    return import('@slideworks/core/i18n');
   })();
   return loaded;
 }

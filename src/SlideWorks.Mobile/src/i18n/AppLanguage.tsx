@@ -1,4 +1,4 @@
-import { pickPhoneLanguage, uiLanguageOf, type UiLanguage } from '@slideworks/core/i18n/i18n';
+import { pickPhoneLanguage, uiLanguageOf, type UiLanguage } from '@slideworks/core/i18n';
 import { useLocales } from 'expo-localization';
 import { createContext, useContext, useMemo, type ReactNode } from 'react';
 import { I18nProvider } from './I18nProvider';

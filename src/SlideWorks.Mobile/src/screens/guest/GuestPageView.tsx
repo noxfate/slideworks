@@ -1,4 +1,4 @@
-import { languageSegment } from '@slideworks/core/i18n/i18n';
+import { languageSegment } from '@slideworks/core/i18n';
 import type { AppToGuest } from '@slideworks/core/liveSpeech/guestBridge';
 import { useRef, type ComponentType, type Ref } from 'react';
 import { Linking, StyleSheet } from 'react-native';
