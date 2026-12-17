@@ -299,3 +299,30 @@ test('sent with results hidden screenshot at 360', async ({ mount, page }) => {
   );
   await expect(page.getByTestId(T.card)).toHaveScreenshot('poll-pick-one-sent-hidden-360.png');
 });
+
+const sentCard = (answered: number) => (
+  <PollAnswerFixture
+    picks={[1]}
+    mine={{ picks: [1], revision: 1 }}
+    tally={pollTally({ counts: [answered, 0, 0, 0], answered })}
+  >
+    <PollCard activity={one()} presenter="Sam" />
+  </PollAnswerFixture>
+);
+
+test('PollFoot_WhenCountIsOneOrTwo_ShouldUseSingularThenPlural', async ({ mount, page }) => {
+  const component = await mount(sentCard(1));
+  await expect(page.getByTestId(T.answered)).toHaveText('1 answer so far');
+
+  await component.update(sentCard(2));
+
+  await expect(page.getByTestId(T.answered)).toHaveText('2 answers so far');
+});
+
+test('PollFoot_WhenMountedInJapanese_ShouldShowNoIcuBracesOrKeys', async ({ mount, page }) => {
+  await mount(sentCard(2), { hooksConfig: { lang: 'ja' } });
+
+  const foot = await page.getByTestId(T.foot).innerText();
+  expect(foot).not.toMatch(/[{}]|plural|other \{/);
+  await expect(page.getByTestId(T.answered)).toContainText('2');
+});

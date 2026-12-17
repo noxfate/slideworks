@@ -104,6 +104,19 @@ test('WordCard_WhenTheSubmitIsProfane_ShouldShowTheSentence', async ({ mount, pa
   await expect(page.getByTestId(IDS.mine)).toHaveCount(0);
 });
 
+test('WordCard_WhenRefused_ShouldShowItsSentenceNotTheCode', async ({ mount, page }) => {
+  const stub = await stubOpenResponses(page, { slide: 3, view: wordsView([]) });
+  stub.reply(PROFANE);
+  await mount(<WordCard code="482913" slide={3} status="live" />);
+
+  await page.getByTestId(IDS.input).first().fill('rude');
+  await page.getByTestId(IDS.submit).click();
+
+  const error = page.getByTestId(IDS.error);
+  await expect(error).toHaveText('That word isn’t allowed here. Try a different one.');
+  await expect(error).not.toContainText('profane');
+});
+
 test('WordCard_WhenTheSubmitIsStale_ShouldReadTheViewAgain', async ({ mount, page }) => {
   const stub = await stubOpenResponses(page, { slide: 3, view: wordsView([]) });
   stub.reply({ status: 409, json: { error: 'stale', message: 'Stale.' } });
