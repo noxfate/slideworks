@@ -91,6 +91,9 @@ public sealed class PlayerPage(IPage page)
     // final lines in it.
     public ILocator ScreenBar => page.GetByTestId("captions-screen-bar");
 
+    // One row of the two-row box; a final can span rows. ScreenLines marks one final's words on one row (a segment).
+    public ILocator ScreenRows => page.GetByTestId("captions-screen-row");
+
     public ILocator ScreenLines => page.GetByTestId("captions-screen-line");
     public ILocator ScreenPartial => page.GetByTestId("captions-screen-partial");
 

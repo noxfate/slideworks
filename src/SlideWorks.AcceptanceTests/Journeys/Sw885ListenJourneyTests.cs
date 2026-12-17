@@ -86,7 +86,7 @@ public class Sw885ListenJourneyTests : AcceptanceTest
         await strip.KeepReading.ClickAsync();
         await Expect(strip.ListenSheet).ToHaveCountAsync(0);
         await phone.SendFinalAsync(1, "en", LINE);
-        await Expect(strip.Lines.Last).ToContainTextAsync(LINE, new() { Timeout = PUSH_TIMEOUT });
+        await Expect(strip.Root).ToContainTextAsync(LINE, new() { UseInnerText = true, Timeout = PUSH_TIMEOUT });
         await Expect(strip.ListeningStrip).ToHaveCountAsync(0);
     }
 
@@ -104,7 +104,7 @@ public class Sw885ListenJourneyTests : AcceptanceTest
         await phone.GoLiveAsync("en");
         await phone.SendFinalAsync(1, "en", LINE);
 
-        await Expect(strip.Lines.Last).ToHaveTextAsync(LINE, new() { Timeout = PUSH_TIMEOUT });
+        await Expect(strip.Root).ToContainTextAsync(LINE, new() { UseInnerText = true, Timeout = PUSH_TIMEOUT });
         await Expect(strip.Hide).ToBeVisibleAsync();
         await Expect(strip.Listen).ToHaveCountAsync(0);
     }

@@ -10,7 +10,10 @@ public sealed class SubtitleStrip(IPage page)
     // "Subtitles · translated from {language}", or "Subtitles"; absent while the strip is hidden.
     public ILocator Header => page.GetByTestId("captions-guest-header");
 
-    // One per final line shown; tests tell them apart by text.
+    // One per row of the two-row box; a final can span rows. Check a whole final on Root with UseInnerText.
+    public ILocator Rows => page.GetByTestId("captions-guest-row");
+
+    // One per segment: one final's words on one row; tests tell them apart by text.
     public ILocator Lines => page.GetByTestId("captions-guest-line");
 
     // The line still being spoken, in grey; absent when there is none.

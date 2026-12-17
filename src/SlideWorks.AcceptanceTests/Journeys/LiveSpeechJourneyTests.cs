@@ -42,7 +42,7 @@ public class LiveSpeechJourneyTests : AcceptanceTest
         await phone.SendFinalAsync(1, "en", LINE);
 
         await Expect(strip.Lines).ToHaveCountAsync(1, new() { Timeout = PUSH_TIMEOUT });
-        await Expect(strip.Lines.First).ToHaveTextAsync(LINE);
+        await Expect(strip.Root).ToContainTextAsync(LINE, new() { UseInnerText = true });
         await Expect(strip.Partial).ToHaveCountAsync(0);
         await Expect(strip.Header).ToHaveTextAsync("Subtitles");
         await Expect(strip.NotTranslated).ToHaveCountAsync(0);
@@ -76,7 +76,7 @@ public class LiveSpeechJourneyTests : AcceptanceTest
         await phone.SendFinalAsync(2, "en", NEXT_LINE);
 
         await Expect(strip.LeftApp).ToHaveCountAsync(0, new() { Timeout = PUSH_TIMEOUT });
-        await Expect(strip.Lines.Last).ToContainTextAsync(NEXT_LINE, new() { Timeout = PUSH_TIMEOUT });
+        await Expect(strip.Root).ToContainTextAsync(NEXT_LINE, new() { UseInnerText = true, Timeout = PUSH_TIMEOUT });
         await Expect(presenter.Captions.Root).ToHaveAttributeAsync("data-state", "live");
         await Expect(presenter.Captions.Root).ToHaveAttributeAsync("aria-label", $"Subtitles · EN · {SPEAKER}'s phone");
     }
@@ -106,7 +106,7 @@ public class LiveSpeechJourneyTests : AcceptanceTest
         await Expect(audience.ScreenPartial).ToHaveTextAsync("Welcome", new() { Timeout = PUSH_TIMEOUT });
         await phone.SendFinalAsync(1, "en", LINE);
 
-        await Expect(audience.ScreenLines.Last).ToHaveTextAsync(LINE, new() { Timeout = PUSH_TIMEOUT });
+        await Expect(audience.ScreenBar).ToContainTextAsync(LINE, new() { UseInnerText = true, Timeout = PUSH_TIMEOUT });
         await Expect(audience.ScreenPartial).ToHaveCountAsync(0);
 
         await presenter.Live.CaptionsToggle.ClickAsync();
@@ -114,7 +114,7 @@ public class LiveSpeechJourneyTests : AcceptanceTest
         await Expect(audience.ScreenBar).ToHaveCountAsync(0, new() { Timeout = PUSH_TIMEOUT });
         await phone.SendFinalAsync(2, "en", NEXT_LINE);
 
-        await Expect(strip.Lines.Last).ToHaveTextAsync(NEXT_LINE, new() { Timeout = PUSH_TIMEOUT });
+        await Expect(strip.Root).ToContainTextAsync(NEXT_LINE, new() { UseInnerText = true, Timeout = PUSH_TIMEOUT });
         await Expect(audience.ScreenBar).ToHaveCountAsync(0);
         await Expect(audience.ScreenLines).ToHaveCountAsync(0);
 

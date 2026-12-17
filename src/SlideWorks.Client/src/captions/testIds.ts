@@ -6,6 +6,9 @@ export const CAPTIONS_TEST_IDS = {
   guestStrip: 'captions-guest-strip',
   // The strip's header: "Subtitles · translated from {language}" or "Subtitles".
   guestHeader: 'captions-guest-header',
+  // One row of the two-row box (a final can span rows). guestLine and guestPartial mark one segment: one final's (or the
+  // partial's) words on one row.
+  guestRow: 'captions-guest-row',
   guestLine: 'captions-guest-line',
   guestPartial: 'captions-guest-partial',
   guestNotTranslated: 'captions-guest-not-translated',
@@ -22,8 +25,11 @@ export const CAPTIONS_TEST_IDS = {
   ccChip: 'captions-cc-chip',
   ccChipState: 'captions-cc-chip-state',
   screenBar: 'captions-screen-bar',
+  // One row of the two-row box (a final can span rows). screenLine and screenPartial mark one segment: one final's (or the
+  // partial's) words on one row.
+  screenRow: 'captions-screen-row',
   screenLine: 'captions-screen-line',
-  // SW-1260: the line still being spoken, under the last final.
+  // The partial's words on one row, dimmer until final.
   screenPartial: 'captions-screen-partial',
   // Caption debug: the big screen's side-by-side box, and the text each translated line came from.
   screenDebug: 'captions-screen-debug',

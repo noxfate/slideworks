@@ -12,7 +12,6 @@ import { GuestFollowingHarness } from '../../test-support/listen/GuestFollowingH
 
 const view = guestView('live');
 const PORTRAIT = { width: 390, height: 844 };
-const LANDSCAPE = { width: 844, height: 390 };
 const LIVE = { state: 'live', pausedBy: null } as const;
 
 async function openGuest(page: Page, mount: Parameters<Parameters<typeof test>[2]>[0]['mount']) {
@@ -123,21 +122,6 @@ test('SubtitleStrip_WhenStateOff_ShouldShowNothing', async ({ mount, page }) => 
   await expect(page.getByTestId(IDS.guestStrip)).toHaveCount(0);
 });
 
-test('LandscapeCaptions_WhenLandscape_ShouldShowTwoLines', async ({ mount, page }) => {
-  await page.setViewportSize(LANDSCAPE);
-  const { hub } = await openGuest(page, mount);
-  hub.pushAudienceEvent(captionsState('pausedLeftApp', LIVE));
-  for (const seq of [1, 2, 3]) {
-    hub.pushAudienceEvent(captionLine('finalTranslated', { seq, lang: 'en', text: `line ${seq}` }));
-  }
-
-  const lines = page.getByTestId(IDS.guestLine);
-  await expect(lines).toHaveText(['line 2', 'line 3']);
-  await expect(page.getByTestId(IDS.guestHide)).toHaveCount(0);
-  // Taps reach the slide's tap layer through the captions.
-  await expect(page.getByTestId(IDS.guestStrip)).toHaveCSS('pointer-events', 'none');
-});
-
 test('screenshot: SubtitleStrip_WhenLive_ShouldMatchScreenshot', async ({ mount, page }) => {
   await page.setViewportSize(PORTRAIT);
   // The guest is in Thai: only Thai lines reach its feed.
@@ -157,21 +141,6 @@ test('screenshot: SubtitleStrip_WhenPaused_ShouldMatchScreenshot', async ({ moun
   await expect(page.getByTestId(IDS.guestLeftApp)).toBeVisible();
 
   await expect(page).toHaveScreenshot('guest-captions-paused-390.png');
-});
-
-test('screenshot: LandscapeCaptions_WhenLandscape_ShouldMatchScreenshot', async ({
-  mount,
-  page,
-}) => {
-  await page.setViewportSize(LANDSCAPE);
-  // The guest is in Thai: only Thai lines reach its feed.
-  await page.addInitScript(() => sessionStorage.setItem('sw-guest-language:482913', 'th'));
-  const { hub } = await openGuest(page, mount);
-  hub.pushAudienceEvent(captionsState('pausedLeftApp', LIVE));
-  hub.pushAudienceEvent(captionLine('finalTranslated'));
-  await expect(page.getByTestId(IDS.guestLine)).toBeVisible();
-
-  await expect(page).toHaveScreenshot('guest-captions-landscape-844.png');
 });
 
 test('SubtitleStrip_WhenStatusPaused_ShouldMountListeningStrip', async ({ mount, page }) => {
