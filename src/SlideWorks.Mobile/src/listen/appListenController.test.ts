@@ -1,5 +1,6 @@
 import type { RelayedCaption } from '@slideworks/core/realtime/relayedEvent';
 import { beforeEach, describe, expect, it } from 'vitest';
+import { englishT } from '@slideworks/core/i18n';
 import type { AppToGuest } from '@slideworks/core/liveSpeech/guestBridge';
 import type { NativeVoice } from '../../modules/live-speech/src/LiveSpeech.types';
 import { createFakeLiveSpeech, type FakeLiveSpeech } from '../test-support/listen/FakeLiveSpeech';
@@ -50,6 +51,7 @@ async function make(language: string | null = 'th') {
     kv: kv(),
     post: (m) => posts.push(m),
     now: () => (clock += 1000),
+    t: englishT,
   });
   await settle();
   c.setLanguage(language);
@@ -439,5 +441,10 @@ describe('appListenController', () => {
     await c.start();
     expect(c.getState().error).toBe('couldntStart');
     expect(fake.__test.state.calls).not.toContain('startSession');
+  });
+
+  it('nowPlaying_WhenListening_ShouldBuildTheArtistLineFromOneSentence', async () => {
+    await listening();
+    expect(fake.__test.state.nowPlaying?.artist).toBe('Sam · ไทย · LIVE');
   });
 });

@@ -1,6 +1,6 @@
-import { languageName } from '../speech/languageName';
+import { languageName } from '@slideworks/core/i18n';
 
-// The language's name in the Listen sheets (C12). Hermes can't name zh-Hant, so it is spelled out here.
+// The language's name in the Listen sheets (C12), in its own language (ไทย, 繁體中文, 粵語): never translated.
 export function listenLanguageName(code: string): string {
-  return code === 'zh-Hant' ? '繁體中文' : languageName(code);
+  return languageName(code, code);
 }

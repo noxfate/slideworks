@@ -119,4 +119,30 @@ describe('MiniPlayer', () => {
       StyleSheet.flatten(screen.getByTestId(listenTestIds.miniPlayer).props.style).width,
     ).toBeUndefined();
   });
+
+  it('MiniPlayer_WhenPlayingOnLoudspeakerWithEnglishNativeName_ShouldWordItFromItsKind', async () => {
+    await show({
+      status: 'listening',
+      playsOn: { kind: 'loudspeaker' },
+      outputs: [{ id: 'spk', kind: 'loudspeaker', name: 'Haut-parleur' }],
+    });
+    expect(screen.getByTestId(ids.label)).toHaveTextContent('ไทย · Kanya · Loudspeaker');
+    expect(screen.queryByText(/Haut-parleur/)).not.toBeOnTheScreen();
+  });
+
+  it('MiniPlayer_WhenAutomaticWithOnlyANativelyNamedLoudspeaker_ShouldWordItFromItsKind', async () => {
+    await show({
+      status: 'listening',
+      outputs: [{ id: 'spk', kind: 'loudspeaker', name: 'Haut-parleur' }],
+    });
+    expect(screen.getByTestId(ids.label)).toHaveTextContent('ไทย · Kanya · Loudspeaker');
+  });
+
+  it('MiniPlayer_WhenHeadphones_ShouldShowTheDeviceName', async () => {
+    await show({
+      status: 'listening',
+      playsOn: { kind: 'headphones', id: 'h1', name: 'Écouteurs de Léa' },
+    });
+    expect(screen.getByTestId(ids.label)).toHaveTextContent('ไทย · Kanya · Écouteurs de Léa');
+  });
 });

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { pickVoice, voiceTargets } from '@slideworks/core/liveSpeech/voicePick';
+import { useT } from '../i18n/useT';
 import { useTheme } from '../theme';
 import { Button, Card, Chip, SectionLabel, Sheet } from '../ui';
 import type { NativeVoice } from '../../modules/live-speech/src/LiveSpeech.types';
@@ -13,10 +14,7 @@ import type { ZhHantChoice } from './types';
 import { useAppListen } from './useAppListen';
 
 const RATES = [0.8, 1, 1.25, 1.5] as const;
-const ZH_HANT_CHOICES: { variant: ZhHantChoice; label: string }[] = [
-  { variant: 'zh-HK', label: '粵語 Cantonese' },
-  { variant: 'zh-TW', label: '國語 Mandarin' },
-];
+const ZH_HANT_VARIANTS: ZhHantChoice[] = ['zh-HK', 'zh-TW'];
 
 const isEnhanced = (voice: NativeVoice) => voice.quality !== 'default';
 
@@ -31,6 +29,7 @@ function voicesFor(voices: NativeVoice[], language: string, zhHant: ZhHantChoice
 export function AppListenSheet() {
   const listen = useAppListen();
   const { colors, space, radius, type } = useTheme();
+  const t = useT();
   const [betterFor, setBetterFor] = useState<NativeVoice | null>(null);
   const language = listen.language ?? '';
   const isZhHant = language === 'zh-Hant';
@@ -55,10 +54,10 @@ export function AppListenSheet() {
         testID={listenTestIds.sheet}
         open={listen.sheetOpen}
         onClose={listen.closeSheet}
-        title={`Listen in ${name}`}
+        title={t('Listen in {language}', { language: name })}
       >
         <Text style={[type.small, { color: colors.muted }]}>
-          Keeps playing with the screen locked.
+          {t('Keeps playing with the screen locked.')}
         </Text>
 
         {noVoice ? (
@@ -68,11 +67,15 @@ export function AppListenSheet() {
             {isZhHant && (
               <>
                 <Text style={[type.small, { color: colors.muted }]}>
-                  Traditional Chinese can be read in two spoken languages.
+                  {t('Traditional Chinese can be read in two spoken languages.')}
                 </Text>
-                <SectionLabel>Spoken as</SectionLabel>
+                <SectionLabel>{t('Spoken as')}</SectionLabel>
                 <View style={[styles.row, { gap: space.xs }]}>
-                  {ZH_HANT_CHOICES.map(({ variant, label }) => {
+                  {ZH_HANT_VARIANTS.map((variant) => {
+                    const label =
+                      variant === 'zh-HK'
+                        ? t('{native} Cantonese', { native: '粵語' })
+                        : t('{native} Mandarin', { native: '國語' });
                     const voice = pickVoice(
                       listen.voices.map((v) => ({ ...v, lang: v.locale })),
                       voiceTargets(language, variant),
@@ -89,12 +92,12 @@ export function AppListenSheet() {
                   })}
                 </View>
                 <Text style={[type.small, { color: colors.muted }]}>
-                  Remembered on this phone for next time.
+                  {t('Remembered on this phone for next time.')}
                 </Text>
               </>
             )}
 
-            <SectionLabel>Voice</SectionLabel>
+            <SectionLabel>{t('Voice')}</SectionLabel>
             <Card>
               {candidates.map((voice) => {
                 const enhanced = isEnhanced(voice);
@@ -109,21 +112,23 @@ export function AppListenSheet() {
                       style={styles.voiceText}
                     >
                       <Text style={[type.body, { color: colors.text }]}>
-                        {`${selected ? '✓ ' : ''}${voice.name}${enhanced ? ' (Enhanced)' : ''}`}
+                        {`${selected ? '✓ ' : ''}${
+                          enhanced ? t('{voice} (Enhanced)', { voice: voice.name }) : voice.name
+                        }`}
                       </Text>
                       <Text style={[type.small, { color: colors.muted }]}>
                         {!enhanced
-                          ? 'Compact · on this phone'
+                          ? t('Compact · on this phone')
                           : voice.needsDownload
-                            ? 'Sounds more natural · a free download'
-                            : 'Sounds more natural · on this phone'}
+                            ? t('Sounds more natural · a free download')
+                            : t('Sounds more natural · on this phone')}
                       </Text>
                     </Pressable>
                     {voice.needsDownload ? (
                       <Pressable
                         testID={listenSheetTestIds.get(voice.id)}
                         accessibilityRole="button"
-                        accessibilityLabel={`Get ${voice.name} Enhanced voice`}
+                        accessibilityLabel={t('Get {voice} Enhanced voice', { voice: voice.name })}
                         onPress={() => setBetterFor(voice)}
                         style={{
                           paddingHorizontal: space.sm,
@@ -133,13 +138,13 @@ export function AppListenSheet() {
                           borderColor: colors.border,
                         }}
                       >
-                        <Text style={[type.small, { color: colors.text }]}>Get</Text>
+                        <Text style={[type.small, { color: colors.text }]}>{t('Get')}</Text>
                       </Pressable>
                     ) : (
                       <Pressable
                         testID={listenSheetTestIds.try(voice.id)}
                         accessibilityRole="button"
-                        accessibilityLabel={`Try ${voice.name}`}
+                        accessibilityLabel={t('Try {voice}', { voice: voice.name })}
                         onPress={() => listen.previewVoice(voice.id)}
                         style={{
                           paddingHorizontal: space.sm,
@@ -149,7 +154,7 @@ export function AppListenSheet() {
                           borderColor: colors.border,
                         }}
                       >
-                        <Text style={[type.small, { color: colors.text }]}>Try</Text>
+                        <Text style={[type.small, { color: colors.text }]}>{t('Try')}</Text>
                       </Pressable>
                     )}
                   </View>
@@ -157,7 +162,7 @@ export function AppListenSheet() {
               })}
             </Card>
 
-            <SectionLabel>Speed</SectionLabel>
+            <SectionLabel>{t('Speed')}</SectionLabel>
             <View style={[styles.row, { gap: space.xs }]}>
               {RATES.map((rate) => (
                 <Chip
@@ -176,7 +181,7 @@ export function AppListenSheet() {
 
         <Button
           testID={listenSheetTestIds.start}
-          label="Start listening"
+          label={t('Start listening')}
           disabled={startOff}
           onPress={() => void start()}
         />
@@ -185,13 +190,13 @@ export function AppListenSheet() {
             testID={listenSheetTestIds.couldntStart}
             style={[type.small, { color: colors.text }]}
           >
-            Couldn&apos;t start listening. Try again.
+            {t("Couldn't start listening. Try again.")}
           </Text>
         )}
         {noVoice && (
           <Button
             testID={listenSheetTestIds.keepSubtitles}
-            label="Keep reading subtitles"
+            label={t('Keep reading subtitles')}
             variant="outline"
             onPress={listen.closeSheet}
           />
@@ -207,23 +212,29 @@ export function AppListenSheet() {
 function NoVoice({ name }: { name: string }) {
   const listen = useAppListen();
   const { colors, type } = useTheme();
+  const t = useT();
   const ios = Platform.OS === 'ios';
   return (
     <View testID={listenSheetTestIds.noVoice} style={{ gap: 8 }}>
-      <Text
-        style={[type.heading, { color: colors.text }]}
-      >{`This phone has no ${name} voice.`}</Text>
-      <Text
-        style={[type.body, { color: colors.text }]}
-      >{`Listen needs one to read the ${name} lines aloud.`}</Text>
+      <Text style={[type.heading, { color: colors.text }]}>
+        {t('This phone has no {language} voice.', { language: name })}
+      </Text>
+      <Text style={[type.body, { color: colors.text }]}>
+        {t('Listen needs one to read the {language} lines aloud.', { language: name })}
+      </Text>
       <Text style={[type.body, { color: colors.text }]}>
         {ios
-          ? `Add one: Settings › Accessibility › Spoken Content › Voices › ${name}, then come back.`
-          : "Add one with the phone's voice installer, then come back."}
+          ? t(
+              'Add one: Settings › Accessibility › Spoken Content › Voices › {language}, then come back.',
+              {
+                language: name,
+              },
+            )
+          : t("Add one with the phone's voice installer, then come back.")}
       </Text>
       <Button
         testID={listenSheetTestIds.noVoiceAction}
-        label={ios ? 'Open Settings' : 'Install a voice'}
+        label={ios ? t('Open Settings') : t('Install a voice')}
         variant="outline"
         onPress={() => void listen.openVoiceInstaller()}
       />

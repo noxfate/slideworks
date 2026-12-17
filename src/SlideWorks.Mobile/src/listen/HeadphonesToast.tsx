@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { PlaysOn } from '@slideworks/core/liveSpeech/listenChoices';
 import { useLayoutSize } from '../layout/useLayoutSize';
 import { useGuestPageLayout } from '../screens/guest/GuestLayoutContext';
+import { useT } from '../i18n/useT';
 import { useTheme } from '../theme';
 import { Chip } from '../ui';
 import { paneEdges } from './MiniPlayer';
@@ -23,6 +24,7 @@ const MINI_PLAYER_ROOM = 64;
 export function HeadphonesToast() {
   const listen = useAppListen();
   const { colors, space, radius, type } = useTheme();
+  const t = useT();
   const insets = useSafeAreaInsets();
   // The tapped output, once choose() has settled: decided on the render that follows, which sees what it left.
   const [settled, setSettled] = useState<PlaysOn | null>(null);
@@ -65,13 +67,13 @@ export function HeadphonesToast() {
       ]}
     >
       <Text testID={headphonesToastTestIds.message} style={[type.small, { color: colors.text }]}>
-        {`Paused: ${listen.lastOutput ?? ''} disconnected.`}
+        {t('Paused: {output} disconnected.', { output: listen.lastOutput ?? '' })}
       </Text>
       <View style={[styles.chips, { gap: space.xs }]}>
         {left.has('loudspeaker') && (
           <Chip
             testID={headphonesToastTestIds.loudspeaker}
-            label="Loudspeaker"
+            label={t('Loudspeaker')}
             on={false}
             onPress={() => void choose({ kind: 'loudspeaker' })}
           />
@@ -79,7 +81,7 @@ export function HeadphonesToast() {
         {left.has('earpiece') && (
           <Chip
             testID={headphonesToastTestIds.earpiece}
-            label="Earpiece"
+            label={t('Earpiece')}
             on={false}
             onPress={() => void choose({ kind: 'earpiece' })}
           />

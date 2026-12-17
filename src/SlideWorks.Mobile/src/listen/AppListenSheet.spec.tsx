@@ -177,4 +177,33 @@ describe('AppListenSheet', () => {
     await open({ status: 'noVoice', voices: [], voice: null });
     expect(screen.getByTestId(ids.start)).toBeDisabled();
   });
+
+  it('AppListenSheet_WhenZhHant_ShouldKeepTheNativeVariantNames', async () => {
+    const hk: NativeVoice = { ...compact, id: 'hk', name: 'Sinji', locale: 'zh-HK' };
+    await open({ language: 'zh-Hant', voices: [hk], voice: null, zhHant: null });
+    expect(screen.getByText(/^粵語 Cantonese/)).toBeOnTheScreen();
+    expect(screen.getByText(/^國語 Mandarin/)).toBeOnTheScreen();
+  });
+
+  it('AppListenSheet_WhenYue_ShouldNameTheLanguageInCantonese', async () => {
+    await open({ language: 'yue', voices: [], voice: null });
+    expect(screen.getByText('Listen in 粵語')).toBeOnTheScreen();
+  });
+
+  it('AppListenSheet_WhenPhoneIsThaiBeforeTranslations_ShouldShowEnglishNotKeys', async () => {
+    const listen = fakeAppListen({
+      sheetOpen: true,
+      voices: [compact],
+      voice: compact,
+      language: 'th',
+    });
+    await renderScreen(
+      <FakeAppListenProvider value={listen}>
+        <AppListenSheet />
+      </FakeAppListenProvider>,
+      { lang: 'th' },
+    );
+    expect(screen.getByText('Listen in ไทย')).toBeOnTheScreen();
+    expect(screen.getByText('Start listening')).toBeOnTheScreen();
+  });
 });

@@ -29,7 +29,8 @@ import type {
   NativeVoice,
   SetPlaysOnResult,
 } from '../../modules/live-speech/src/LiveSpeech.types';
-import { languageName } from '../speech/languageName';
+import type { TFunction } from '@slideworks/core/i18n';
+import { listenLanguageName } from './listenLanguageName';
 import type { AppListen, ZhHantChoice } from './types';
 
 export type AppListenState = Omit<
@@ -79,6 +80,8 @@ export type AppListenDeps = {
   post(message: AppToGuest): void;
   // The clock for skippedAt (D45).
   now(): number;
+  // The app's words in the phone's language.
+  t: TFunction;
 };
 
 type Playing = { id: string; line: QueuedLine; chunk: number };
@@ -86,7 +89,7 @@ type Playing = { id: string; line: QueuedLine; chunk: number };
 const IDLE_STATUSES = ['off', 'noVoice'];
 
 export function createAppListenController(deps: AppListenDeps): AppListenController {
-  const { connection, liveSpeech, kv } = deps;
+  const { connection, liveSpeech, kv, t } = deps;
   const queue = createListenQueue();
   let waitingSeqs: number[] = [];
   let spoken: string[] = [];
@@ -221,7 +224,10 @@ export function createAppListenController(deps: AppListenDeps): AppListenControl
     if (!view || state.language === null) return null;
     return {
       title: view.deckTitle,
-      artist: `${view.presenterName} · ${languageName(state.language)} · LIVE`,
+      artist: t('{presenter} · {language} · LIVE', {
+        presenter: view.presenterName,
+        language: listenLanguageName(state.language),
+      }),
       artworkUri: null,
     };
   }
@@ -572,7 +578,7 @@ export function createAppListenController(deps: AppListenDeps): AppListenControl
         .previewVoice(
           voice.id,
           voice.locale,
-          state.language ? languageName(state.language) : voice.name,
+          state.language ? listenLanguageName(state.language) : voice.name,
         )
         .catch(() => undefined);
     },

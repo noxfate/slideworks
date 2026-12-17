@@ -1,8 +1,10 @@
 import type { AppToGuest } from '@slideworks/core/liveSpeech/guestBridge';
 import type { KeyValueStore } from '@slideworks/core/platform';
+import type { TFunction } from '@slideworks/core/i18n';
 import { useEffect, useMemo, useRef, useSyncExternalStore, type ReactNode } from 'react';
 import type { GuestConnection } from '../guest/guestConnection.types';
 import type { LiveSpeechNative } from '../../modules/live-speech/src/LiveSpeech.types';
+import { useT } from '../i18n/useT';
 import { createAppListenController } from './appListenController';
 import type { PageInbox } from './pageInbox';
 import type { AppListen } from './types';
@@ -35,6 +37,10 @@ export function AppListenProvider({
   // The sink may be a new function every render; the controller keeps the latest.
   const sink = useRef(postToPage);
   sink.current = postToPage;
+  // The phone's language can change while it plays: the controller words the lock-screen line with the latest `t`.
+  const t = useT();
+  const latestT = useRef(t);
+  latestT.current = t;
   const controller = useMemo(
     () =>
       createAppListenController({
@@ -43,6 +49,7 @@ export function AppListenProvider({
         kv,
         post: (message) => sink.current(message),
         now: () => performance.now(),
+        t: ((...args: Parameters<TFunction>) => latestT.current(...args)) as TFunction,
       }),
     [connection, liveSpeech, kv],
   );
