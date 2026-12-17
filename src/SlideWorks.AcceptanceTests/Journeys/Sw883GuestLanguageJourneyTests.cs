@@ -48,7 +48,7 @@ public partial class Sw883GuestLanguageJourneyTests : AcceptanceTest
 
         await guest.LanguageChip.ClickAsync();
         await Expect(guest.LanguageSheet).ToBeVisibleAsync();
-        await Expect(guest.LanguageOptions).ToHaveCountAsync(2);
+        await Expect(guest.LanguageOptions).ToHaveCountAsync(16);
         await Expect(guest.LanguageOption("ไทย")).ToHaveAttributeAsync("aria-pressed", "true");
         await guest.LanguageOption("English").ClickAsync();
 

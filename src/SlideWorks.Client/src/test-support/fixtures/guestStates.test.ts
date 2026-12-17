@@ -92,13 +92,14 @@ describe('guest.json', () => {
     expect(translations.primary).toBe('en');
     expect(translations.languages.map((l) => l.code)).toEqual(['en', 'es', 'th', 'ja']);
     for (const language of translations.languages)
-      expect(keys(language)).toEqual(['code', 'complete', 'englishName', 'name', 'short']);
+      expect(keys(language)).toEqual(['code', 'complete', 'englishName', 'name', 'short', 'slides']);
     expect(translations.languages[2]).toEqual({
       code: 'th',
       name: 'ไทย',
       englishName: 'Thai',
       short: 'ไทย',
       complete: 83,
+      slides: 'some',
     });
     expect(guestTranslations()).toEqual(translations);
     expect(guestView('lobby').translations).toBeNull();

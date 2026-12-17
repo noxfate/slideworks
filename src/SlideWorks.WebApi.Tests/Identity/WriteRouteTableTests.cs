@@ -72,6 +72,7 @@ public class WriteRouteTableTests : ApiTestFixture
             "/api/decks/{id}/polls/{slide:int:min(1)}/reveal",
             "/api/decks/{id}/polls/{slide:int:min(1)}/round",
             "/api/join/{code}/poll/answer",
+            "/{lang:uiLanguage}/api/join/{code}/poll/answer",
         ]);
     }
 

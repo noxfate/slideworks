@@ -11,6 +11,7 @@ namespace SlideWorks.WebApi.Features.Polls;
 // is read from the request by AnswerBody, at most AnswerBody.MAX_BYTES of it (else 413), and its other bodies come from
 // AnswerResults.
 [Route("api/join/{code}/poll")]
+[Route("{lang:uiLanguage}/api/join/{code}/poll")]
 [AllowAnonymous]
 public class JoinPollController(GuestPolls polls) : ApiControllerBase
 {
@@ -19,8 +20,8 @@ public class JoinPollController(GuestPolls polls) : ApiControllerBase
     [ProducesResponseType<ErrorResponse>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ErrorResponse>(StatusCodes.Status404NotFound)]
     [ProducesResponseType<ErrorResponse>(StatusCodes.Status429TooManyRequests)]
-    public Task<GuestPollView> Get(string code, [FromQuery] string? language)
-        => polls.ViewAsync(code, language, GuestCookie.From(Request), HttpContext.Connection.RemoteIpAddress);
+    public Task<GuestPollView> Get(string code, string? lang, [FromQuery] string? language)
+        => polls.ViewAsync(code, lang is null ? language : UiLanguageRouteConstraint.CodeOf(lang), GuestCookie.From(Request), HttpContext.Connection.RemoteIpAddress);
 
     [HttpPut("answer")]
     [ProducesResponseType<MyAnswer>(StatusCodes.Status200OK)]
@@ -29,6 +30,6 @@ public class JoinPollController(GuestPolls polls) : ApiControllerBase
     [ProducesResponseType<StaleAnswer>(StatusCodes.Status409Conflict)]
     [ProducesResponseType<ErrorResponse>(StatusCodes.Status413PayloadTooLarge)]
     [ProducesResponseType<ErrorResponse>(StatusCodes.Status429TooManyRequests)]
-    public async Task<IActionResult> Answer(string code, [FromQuery] string? language)
-        => AnswerResults.ToActionResult(await polls.SubmitAsync(code, language, GuestCookie.From(Request), Request.Body, HttpContext.Connection.RemoteIpAddress));
+    public async Task<IActionResult> Answer(string code, string? lang, [FromQuery] string? language)
+        => AnswerResults.ToActionResult(await polls.SubmitAsync(code, lang is null ? language : UiLanguageRouteConstraint.CodeOf(lang), GuestCookie.From(Request), Request.Body, HttpContext.Connection.RemoteIpAddress));
 }

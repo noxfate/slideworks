@@ -10,6 +10,7 @@ namespace SlideWorks.WebApi.Features.OpenResponses;
 // Open to anonymous callers, as the join code is the only credential. A submit with no sw_guest cookie is 404
 // no_session, the same as a code with no session.
 [Route("api/join/{code}/slides/{slide:int}")]
+[Route("{lang:uiLanguage}/api/join/{code}/slides/{slide:int}")]
 [AllowAnonymous]
 public class JoinOpenTextController(OpenAnswers answers) : ApiControllerBase
 {

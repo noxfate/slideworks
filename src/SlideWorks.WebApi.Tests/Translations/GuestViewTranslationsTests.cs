@@ -1,5 +1,6 @@
 using System.Net.Http.Json;
 using System.Text.Json;
+using SlideWorks.Core.Translations;
 using SlideWorks.WebApi.Tests.Support;
 
 namespace SlideWorks.WebApi.Tests.Translations;
@@ -28,26 +29,81 @@ public class GuestViewTranslationsTests : PollTestFixture
         var translations = body.GetProperty("translations");
         translations.GetProperty("primary").GetString().ShouldBe("en");
         var languages = translations.GetProperty("languages").EnumerateArray().ToList();
-        languages.Select(l => l.GetProperty("code").GetString()).ShouldBe(["en", "es", "th"]);
+        languages.Count.ShouldBe(16);
         languages[0].GetProperty("name").GetString().ShouldBe("English");
         languages[0].GetProperty("complete").GetInt32().ShouldBe(100);
-        languages[1].GetProperty("englishName").GetString().ShouldBe("Spanish");
-        languages[1].GetProperty("complete").GetInt32().ShouldBe(0);
-        languages[2].GetProperty("name").GetString().ShouldBe("ไทย");
+        var es = languages.Single(l => l.GetProperty("code").GetString() == "es");
+        es.GetProperty("englishName").GetString().ShouldBe("Spanish");
+        es.GetProperty("complete").GetInt32().ShouldBe(0);
+        var th = languages.Single(l => l.GetProperty("code").GetString() == "th");
+        th.GetProperty("name").GetString().ShouldBe("ไทย");
         // One translated line (the question) of the six translatable lines in the seeded deck: 1 * 100 / 6.
-        languages[2].GetProperty("complete").GetInt32().ShouldBe(16);
+        th.GetProperty("complete").GetInt32().ShouldBe(16);
 
         using var sample = JsonDocument.Parse(await File.ReadAllTextAsync(Path.Combine(JsonShape.ScreensDirectory(), "guest.json")));
         JsonShape.AssertMatches(translations, sample.RootElement.GetProperty("live").GetProperty("translations"), "guest.json live translations");
     }
 
     [Test]
-    public async Task GuestView_WhenOff_ShouldHaveNullTranslations()
+    public async Task GuestView_WhenOn_ShouldList16InCatalogueOrderWithSlides()
+    {
+        var poll = await SeedPollAsync();
+        var seed = new TranslationRowSeed(Factory.Services);
+        await seed.SettingsAsync(poll.DeckId, true, "en", "es", "th");
+        await seed.LinesAsync(poll.DeckId, poll.Slide, ThaiQuestion());
+
+        var languages = await LanguagesAsync(poll.Code);
+
+        var catalogue = LanguageCatalogue.All.Select(l => l.Code).ToList();
+        languages.Select(l => l.GetProperty("code").GetString()).ShouldBe(catalogue);
+        languages.Select(l => l.GetProperty("slides").GetString()).ShouldBe(catalogue.Select(code => code switch
+        {
+            "en" => "all",
+            "th" => "some",
+            _ => "none",
+        }));
+    }
+
+    // D21: a deck with translations off still offers every language; only the primary has its slides.
+    [Test]
+    public async Task GuestView_WhenOff_ShouldListAll16WithOnlyThePrimaryAll()
     {
         var poll = await SeedPollAsync();
 
-        var body = await Client.GetFromJsonAsync<JsonElement>($"/api/join/{poll.Code}");
+        var languages = await LanguagesAsync(poll.Code);
 
-        body.GetProperty("translations").ValueKind.ShouldBe(JsonValueKind.Null);
+        languages.Count.ShouldBe(16);
+        languages[0].GetProperty("code").GetString().ShouldBe("en");
+        languages[0].GetProperty("slides").GetString().ShouldBe("all");
+        languages[0].GetProperty("complete").GetInt32().ShouldBe(100);
+        languages.Skip(1).Select(l => l.GetProperty("slides").GetString()).ShouldAllBe(slides => slides == "none");
+        languages.Skip(1).Select(l => l.GetProperty("complete").GetInt32()).ShouldAllBe(complete => complete == 0);
+    }
+
+    [Test]
+    public async Task GuestView_WhenPartlyTranslated_ShouldSaySome()
+    {
+        var poll = await SeedPollAsync();
+        var seed = new TranslationRowSeed(Factory.Services);
+        await seed.SettingsAsync(poll.DeckId, true, "en", "th");
+        await seed.LinesAsync(poll.DeckId, poll.Slide, ThaiQuestion());
+
+        var languages = await LanguagesAsync(poll.Code);
+
+        var th = languages.Single(l => l.GetProperty("code").GetString() == "th");
+        th.GetProperty("slides").GetString().ShouldBe("some");
+        th.GetProperty("complete").GetInt32().ShouldBe(16);
+        languages.Single(l => l.GetProperty("code").GetString() == "ja").GetProperty("slides").GetString().ShouldBe("none");
+    }
+
+    private static Dictionary<string, IReadOnlyDictionary<string, (string Text, string From)>> ThaiQuestion() => new()
+    {
+        ["th"] = new Dictionary<string, (string Text, string From)> { ["/question"] = ("คำถาม", PollSeed.QUESTION) },
+    };
+
+    private async Task<List<JsonElement>> LanguagesAsync(string code)
+    {
+        var body = await Client.GetFromJsonAsync<JsonElement>($"/api/join/{code}");
+        return [.. body.GetProperty("translations").GetProperty("languages").EnumerateArray()];
     }
 }

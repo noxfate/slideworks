@@ -98,6 +98,11 @@ public sealed class GuestClient : IAsyncDisposable
 
     public Task<HttpResponseMessage> AskAsync(string code, object body, string language) => _http.PostAsJsonAsync($"/{language}/api/join/{code}/questions", body);
 
+    // Any path with this guest's cookie, for a test of a route as the client sends it (C10): "/th/api/join/123456/poll".
+    public Task<HttpResponseMessage> GetPathAsync(string path) => _http.GetAsync(path);
+
+    public Task<HttpResponseMessage> PutPathAsync(string path, object body) => _http.PutAsJsonAsync(path, body);
+
     // PUT /api/join/{code}/questions/votes with this body, usually a VoteRequest; any other object goes as it serialises (Q4).
     public Task<HttpResponseMessage> VoteAsync(string code, object body) => _http.PutAsJsonAsync($"/api/join/{code}/questions/votes", body);
 

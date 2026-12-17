@@ -172,28 +172,32 @@
           "name": "English",
           "englishName": "English",
           "short": "EN",
-          "complete": 100
+          "complete": 100,
+          "slides": "all"
         },
         {
           "code": "es",
           "name": "Español",
           "englishName": "Spanish",
           "short": "ES",
-          "complete": 100
+          "complete": 100,
+          "slides": "all"
         },
         {
           "code": "th",
           "name": "ไทย",
           "englishName": "Thai",
           "short": "ไทย",
-          "complete": 83
+          "complete": 83,
+          "slides": "some"
         },
         {
           "code": "ja",
           "name": "日本語",
           "englishName": "Japanese",
           "short": "日本語",
-          "complete": 40
+          "complete": 40,
+          "slides": "some"
         }
       ]
     }
