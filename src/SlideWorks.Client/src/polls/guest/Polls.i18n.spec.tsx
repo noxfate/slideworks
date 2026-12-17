@@ -71,7 +71,7 @@ const states = (lang: Lang) => ({
   ),
   VerdictMissed: card(
     { picks: [1], mine: { picks: [1], revision: 1 }, tally: TALLY },
-    pollActivity('closed', { correct: 0 }),
+    pollActivity('closed', { correct: 1 }),
   ),
   Queued: card({ state: 'queued', picks: [1] }, one()),
   Conflict: card({ state: 'conflict', picks: [2] }, one({ number: 2 })),
