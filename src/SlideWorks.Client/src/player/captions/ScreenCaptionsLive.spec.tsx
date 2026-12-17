@@ -94,3 +94,44 @@ test('ScreenCaptionsLive_WhenTheHubReconnects_ShouldWatchAgainAndClearOnTheCatch
   );
   await expect(page.getByTestId(IDS.screenBar)).toHaveCount(0);
 });
+
+test('ScreenCaptionsLive_WhenTheHubReconnectsMidSentence_ShouldNotDuplicateWords', async ({
+  mount,
+  page,
+}) => {
+  const hub = await stubLive(page);
+  await mount(screen(true));
+  const watchers = 2;
+  await expect.poll(() => hub.watches).toEqual(Array(watchers).fill(deckId));
+  const liveState = captionsState('pausedLeftApp', {
+    state: 'live',
+    pausedBy: null,
+    speakerName: 'Sam',
+  });
+  const hello = captionLine('finalTranslated', {
+    seq: 1,
+    lang: 'en',
+    from: 'en',
+    text: 'Hello room.',
+  });
+  hub.pushAudienceEvent(liveState);
+  hub.pushAudienceEvent(hello);
+  hub.pushAudienceEvent(
+    captionLine('partial', { seq: 2, lang: 'en', from: 'en', text: 'And then' }),
+  );
+  await expect(page.getByTestId(IDS.screenPartial)).toHaveText('And then');
+
+  hub.drop();
+  await expect.poll(() => hub.watches).toEqual(Array(watchers * 2).fill(deckId));
+  // The catch-up is sent again: the state, the final already shown, and the line still being spoken.
+  hub.pushAudienceEvent(liveState);
+  hub.pushAudienceEvent(hello);
+  hub.pushAudienceEvent(
+    captionLine('partial', { seq: 2, lang: 'en', from: 'en', text: 'And then' }),
+  );
+
+  await expect(page.getByTestId(IDS.screenLine)).toHaveText(['Hello room.']);
+  await expect(page.getByTestId(IDS.screenPartial)).toHaveText('And then');
+  await expect(page.getByTestId(IDS.screenBar)).toHaveText('Hello room. And then');
+  await expect(page.getByTestId(IDS.screenRow)).toHaveCount(1);
+});

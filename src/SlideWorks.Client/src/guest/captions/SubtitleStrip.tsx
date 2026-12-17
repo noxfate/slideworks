@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react';
 import type { CaptionFeed } from '../../captions/captionFeed';
+import { CaptionRows, type CaptionRowsIds } from '../../captions/rows/CaptionRows';
+import { useCaptionRows } from '../../captions/rows/useCaptionRows';
 import { CAPTIONS_TEST_IDS as IDS } from '../../captions/testIds';
 import type { CaptionLine } from '../../captions/types';
 import { languageOf } from '../../translations/languages';
@@ -7,6 +9,13 @@ import { CaptionStatus } from './CaptionStatus';
 import { ListenButton } from '../listen/ListenButton';
 import { ListeningStrip, StripAppNote, StripResumeButton } from '../listen/ListeningStrip';
 import { useListen } from '../listen/useListen';
+
+const ROW_IDS: CaptionRowsIds = {
+  row: IDS.guestRow,
+  line: IDS.guestLine,
+  partial: IDS.guestPartial,
+  notTranslated: IDS.guestNotTranslated,
+};
 
 // The English name of a language code, from the catalogue the guest language chip uses. A code the catalogue lacks is a
 // contract violation, so it throws rather than showing a raw code.
@@ -36,8 +45,8 @@ function WithSource({ line, children }: { line: CaptionLine; children: ReactNode
   );
 }
 
-// The subtitle strip under the slide: the last two finals in the guest's language, the line still being spoken in grey
-// (as heard, or translated about every 1.5 s for other languages, SW-1354), a "not translated" marker on a line the translator failed, and
+// The subtitle strip under the slide: the words in the guest's language on two fixed rows that roll up (C5), the line
+// still being spoken in grey (as heard, or translated about every 1.5 s for other languages, SW-1354), a "not translated" marker on a line the translator failed, and
 // Hide / Show subtitles. Hidden leaves only the Show button. Shown only while the speaker has subtitles on. While an admin
 // has caption debug on, a translated line shows the text it came from on its left.
 export function SubtitleStrip({
@@ -56,9 +65,17 @@ export function SubtitleStrip({
   // Listening replaces the header row (Listen and Hide give way to Stop) and the lines; a hidden strip keeps its Show button.
   const listeningStrip =
     !hidden && (status === 'listening' || status === 'paused' || status === 'pausedHeadphones');
+  // The rows run only while the strip shows them (C2, C5): live, not hidden and not listening. Anything else resets them.
+  const rowsView = useCaptionRows(
+    { lines, partial },
+    state?.state === 'live' && !hidden && !listeningStrip,
+    { tag: 'not translated' },
+  );
   const resumable = status === 'resumable';
   if (!state || state.state === 'off') return null;
   const running = state.state === 'live';
+  // Caption debug (D13): a line or the partial carries its source, so today's per-final lines show beside it.
+  const debug = lines.some((line) => line.source !== undefined) || partial?.source !== undefined;
   return (
     <section
       data-testid={IDS.guestStrip}
@@ -80,41 +97,55 @@ export function SubtitleStrip({
         </div>
       )}
       {listeningStrip && <ListeningStrip feed={feed} />}
-      {!hidden && !listeningStrip && !running && (
-        <div className="text-sm text-(--sw-night-2)">
-          <CaptionStatus state={state} />
-        </div>
-      )}
-      {!hidden && !listeningStrip && running && (lines.length > 0 || partial) && (
-        <div className="flex flex-col gap-1 text-sm leading-snug">
-          <div role="log" aria-live="polite" className="flex flex-col gap-1">
-            {lines.map((line) => (
-              <WithSource key={line.seq} line={line}>
-                <p data-testid={IDS.guestLine} lang={line.lang}>
-                  {line.text}
-                  {!line.translated && (
-                    <span
-                      data-testid={IDS.guestNotTranslated}
-                      className="ml-2 rounded-full bg-white/10 px-1.5 py-px align-middle text-[10px] text-(--sw-night-muted)"
-                    >
-                      not translated
-                    </span>
-                  )}
-                </p>
-              </WithSource>
-            ))}
-          </div>
-          {partial && (
-            <WithSource line={partial}>
-              <p
-                data-testid={IDS.guestPartial}
-                aria-hidden
-                lang={partial.lang}
-                className="text-(--sw-night-muted)"
-              >
-                {partial.text}
-              </p>
-            </WithSource>
+      {!hidden && !listeningStrip && (
+        <div
+          role="log"
+          aria-live="polite"
+          className={`text-[14.5px] font-medium leading-[21px] ${debug ? 'flex flex-col gap-1' : 'h-[42px] overflow-hidden'}`}
+        >
+          {!running && (
+            <div className="text-(--sw-night-2)">
+              <CaptionStatus state={state} />
+            </div>
+          )}
+          {running && !debug && (
+            <CaptionRows
+              view={rowsView}
+              ids={ROW_IDS}
+              className="[--caption-row:21px]"
+              partialClassName="text-(--sw-night-muted)"
+            />
+          )}
+          {running && debug && (
+            <>
+              {lines.map((line) => (
+                <WithSource key={line.seq} line={line}>
+                  <p data-testid={IDS.guestLine} lang={line.lang}>
+                    {line.text}
+                    {!line.translated && (
+                      <span
+                        data-testid={IDS.guestNotTranslated}
+                        className="ml-2 rounded-full bg-white/10 px-1.5 py-px align-middle text-[10px] text-(--sw-night-muted)"
+                      >
+                        not translated
+                      </span>
+                    )}
+                  </p>
+                </WithSource>
+              ))}
+              {partial && (
+                <WithSource line={partial}>
+                  <p
+                    data-testid={IDS.guestPartial}
+                    aria-hidden
+                    lang={partial.lang}
+                    className="text-(--sw-night-muted)"
+                  >
+                    {partial.text}
+                  </p>
+                </WithSource>
+              )}
+            </>
           )}
         </div>
       )}

@@ -58,17 +58,23 @@ test('CaptionsMenu_WhenCcTapped_ShouldOpenTheMenu', async ({ mount, page }) => {
   await expect(page.getByTestId(IDS.ccPlace)).toHaveText(['Over the slide', 'Below it']);
 });
 
-test('CaptionsMenu_WhenSizeLargePicked_ShouldShowOnlyTheLineBeingRead', async ({ mount, page }) => {
+test('CaptionsMenu_WhenSizeLargePicked_ShouldShowTwoRowsInTheLargeFont', async ({
+  mount,
+  page,
+}) => {
   await page.setViewportSize(LANDSCAPE);
   await mount(<CaptionsHarness feed={feed()} listen={LISTENING} />);
-  const lines = page.getByTestId(CAPTION_IDS.guestLine);
-  await expect(lines).toHaveText(['line 1', 'line 2']);
-  await expect(lines.first()).toHaveAttribute('data-reading', 'true');
+  const strip = page.getByTestId(CAPTION_IDS.guestStrip);
+  await expect(strip).toContainText('line 2');
+  await expect(strip).toHaveCSS('font-size', '17px');
 
   await page.getByTestId(IDS.ccButton).click();
   await page.getByTestId(IDS.ccSize).nth(2).click();
 
-  await expect(lines).toHaveText(['line 1']);
+  await expect(strip).toHaveCSS('font-size', '22px');
+  await expect(strip).toContainText('line 1');
+  await expect(strip).toContainText('line 2');
+  expect((await strip.boundingBox())!.height).toBe(2 * 30 + 14);
   expect(await page.evaluate(() => localStorage.getItem('sw.captions.size'))).toBe('l');
 });
 
@@ -128,39 +134,6 @@ test('CaptionsMenu_WhenHeadphonesPaused_ShouldNotMarkReadingOrPromiseListening',
 
   await expect(page.getByTestId(IDS.ccMenu)).toContainText('Remembered on this phone.');
   await expect(page.getByTestId(IDS.ccMenu)).not.toContainText('Listening carries on');
-});
-
-test('LandscapeCaptions_WhenListening_ShouldMarkTheLineBeingRead', async ({ mount, page }) => {
-  await page.setViewportSize(LANDSCAPE);
-  await mount(<CaptionsHarness feed={feed()} listen={LISTENING} />);
-
-  const lines = page.getByTestId(CAPTION_IDS.guestLine);
-  await expect(lines.nth(0)).toHaveAttribute('data-reading', 'true');
-  await expect(lines.nth(0)).toHaveClass(/border-violet-400/);
-  await expect(lines.nth(1)).toHaveAttribute('data-reading', 'false');
-  await expect(lines.nth(1)).toHaveClass(/opacity-60/);
-});
-
-test('LandscapeCaptions_WhenListenerLagsTwoLines_ShouldKeepMarkingTheLineBeingRead', async ({
-  mount,
-  page,
-}) => {
-  await page.setViewportSize(LANDSCAPE);
-  const withLines = (...seqs: number[]): CaptionFeed => ({
-    state: captionsState('pausedLeftApp', LIVE),
-    lines: seqs.map((seq) => captionLine('finalTranslated', { seq, text: `line ${seq}` })),
-    partial: null,
-  });
-  const component = await mount(<CaptionsHarness feed={withLines(1)} listen={LISTENING} />);
-  await component.update(<CaptionsHarness feed={withLines(1, 2)} listen={LISTENING} />);
-  await component.update(<CaptionsHarness feed={withLines(2, 3)} listen={LISTENING} />);
-
-  const lines = page.getByTestId(CAPTION_IDS.guestLine);
-  await expect(lines).toHaveCount(2);
-  await expect(lines.nth(0)).toHaveText('line 1');
-  await expect(lines.nth(0)).toHaveAttribute('data-reading', 'true');
-  await expect(lines.nth(1)).toHaveText('line 2');
-  await expect(lines.nth(1)).toHaveAttribute('data-reading', 'false');
 });
 
 test('LandscapeCaptions_WhenLineArrives_ShouldNotMoveTheSlide', async ({ mount, page }) => {

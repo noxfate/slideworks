@@ -1,0 +1,49 @@
+/* The rows' window: two rows high, rows clip at its edge. The screen sets --caption-row and the font through className. */
+.window {
+  position: relative;
+  height: calc(var(--caption-row) * 2);
+  overflow: hidden;
+  text-align: left;
+}
+
+/* A row sits at the window's top and moves to its slot with a transform, so a roll up is a 280 ms slide (ROW_TIMINGS.rollMs). */
+.row {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: var(--caption-row);
+  line-height: var(--caption-row);
+  white-space: nowrap;
+  transition:
+    transform 280ms ease-out,
+    opacity 700ms ease; /* 700 ms = ROW_TIMINGS.fadeMs */
+}
+
+.fading {
+  opacity: 0;
+}
+
+.leaving {
+  opacity: 0;
+  transition:
+    transform 280ms ease-out,
+    opacity 280ms ease-in;
+}
+
+/* Words as heard: a little quieter until the phrase is final. */
+.segment {
+  transition: opacity 250ms ease;
+}
+
+.heard {
+  opacity: 0.6;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .row,
+  .leaving,
+  .segment {
+    transition: none;
+  }
+}

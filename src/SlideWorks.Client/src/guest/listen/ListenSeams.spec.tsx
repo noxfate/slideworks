@@ -44,6 +44,7 @@ const calls = (page: Page): Promise<boolean[]> =>
     () => (window as unknown as { __listenTest: ListenTestHandle }).__listenTest.setListeningCalls,
   );
 const line = captionLine('finalTranslated', { seq: 7, lang: 'th', from: 'en' });
+const LATER = 'Second thing said while the phone was listening.';
 
 test('ListenSeams_WhenWebListeningRuns_ShouldMountTheListeningStripForEachStatusAndCallSetListening', async ({
   mount,
@@ -69,14 +70,28 @@ test('ListenSeams_WhenWebListeningRuns_ShouldMountTheListeningStripForEachStatus
 
   // resumable: the browser refused to speak; the reading strip comes back with Resume in Listen's place (design
   // panel 7, D12) and the hub is told false.
-  await page.evaluate((l) => {
-    const t = (window as unknown as { __listenTest: ListenTestHandle }).__listenTest;
-    t.emit({ ...l, seq: 8 });
-    t.engine.spoken.at(-1)!.on.fail('notAllowed');
-  }, line);
+  await page.evaluate(
+    ([l, later]) => {
+      const t = (window as unknown as { __listenTest: ListenTestHandle }).__listenTest;
+      t.emit({ ...l, seq: 8, text: later });
+      t.engine.spoken.at(-1)!.on.fail('notAllowed');
+    },
+    [line, LATER] as const,
+  );
   await expect(status).toHaveText('resumable');
   await expect(page.getByTestId(LISTEN_TEST_IDS.resume)).toBeVisible();
   await expect(page.getByTestId(CAPTIONS.guestLine).first()).toBeVisible();
+  // The rows start again from the feed's finals once listening stops (C2, C5), not from stale rows.
+  await expect(page.getByTestId(CAPTIONS.guestRow).first()).toBeVisible();
+  // The strip shows the current finals (seq 7 and 8, each with its own text), not a row left over from before listening.
+  const seqs = () =>
+    page
+      .getByTestId(CAPTIONS.guestLine)
+      .evaluateAll((els) => [...new Set(els.map((e) => e.getAttribute('data-seq')))]);
+  await expect.poll(seqs).toEqual(['7', '8']);
+  const strip = page.getByTestId(CAPTIONS.guestStrip);
+  await expect(strip).toContainText(line.text, { useInnerText: true });
+  await expect(strip).toContainText(LATER, { useInnerText: true });
   expect(await calls(page)).toEqual([true, false]);
 
   // noVoice: a fresh start whose first line has no voice falls back to the reading strip.
