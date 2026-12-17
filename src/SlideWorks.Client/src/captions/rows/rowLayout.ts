@@ -224,6 +224,41 @@ function writableRow(work: Work, now: number, timings: RowTimings): Row | null {
   );
 }
 
+// Puts `list` on `target`. From position `at` (the first changed or inserted word; -1 for none) the words that no
+// longer fit go to new rows by the new-row rules, which can roll up. The row's first word never moves alone onto an
+// empty row: when `at` is 0, the words after it move from the first one that no longer fits. Moving words are not
+// speech: the silence clock stays.
+function setRow(
+  work: Work,
+  target: Row,
+  list: RowWord[],
+  at: number,
+  now: number,
+  measure: Measure,
+  width: number,
+  timings: RowTimings,
+): void {
+  const widthOf = (words: RowWord[]) => measure(rowText({ ...target, words }));
+  let keep = list.length;
+  if (at >= 0 && widthOf(list) > width) {
+    if (at > 0) keep = at;
+    else
+      for (let end = 2; end <= list.length; end += 1)
+        if (widthOf(list.slice(0, end)) > width) {
+          keep = end - 1;
+          break;
+        }
+  }
+  const stay = list.slice(0, keep);
+  if (stay.length === 0) work.rows = work.rows.filter((row) => row !== target);
+  else work.rows = work.rows.map((row) => (row === target ? { ...target, words: stay } : row));
+  const { lastWordAt, faded } = work;
+  for (const word of list.slice(keep)) addWord(work, word, now, measure, width, timings);
+  work.lastWordAt = lastWordAt;
+  work.faded = faded;
+  work.dirty = true;
+}
+
 // Revises a seq's placed words to the line's new words (D7): only on the row being written. Returns the new count of
 // placed words.
 function reviseSeq(
@@ -238,45 +273,64 @@ function reviseSeq(
   const target = writableRow(work, now, timings);
   if (!target) return count;
   const words = splitWords(line.text, line.lang);
-  const mine = (row: Row) => row.words.filter((word) => word.seq === line.seq);
-  const onTarget = new Map(mine(target).map((word) => [word.index, word]));
+  const onTarget = new Set(
+    target.words.filter((word) => word.seq === line.seq).map((word) => word.index),
+  );
   let kept = count;
   // Extra words go only from the row being written, newest first.
   for (let index = count - 1; index >= words.length && onTarget.has(index); index -= 1)
     kept = index;
-  const removed = new Set<number>();
-  for (let index = kept; index < count; index += 1) removed.add(index);
   let firstChanged = -1;
   const revised = target.words
-    .filter((word) => word.seq !== line.seq || !removed.has(word.index))
-    .map((word) => {
+    .filter((word) => word.seq !== line.seq || word.index < kept)
+    .map((word, at) => {
       if (word.seq !== line.seq || word.index >= words.length) return word;
       const next = words[word.index];
       if (next.text === word.text) return word;
-      if (firstChanged < 0) firstChanged = word.index;
-      return { ...word, text: next.text, space: word.index === 0 || next.space };
+      if (firstChanged < 0) firstChanged = at;
+      return {
+        ...word,
+        text: next.text,
+        space: word.index === 0 || next.space,
+        lang: line.lang,
+        translated: line.kind === 'final' ? line.translated : true,
+      };
     });
-  const changed = firstChanged >= 0 || revised.length !== target.words.length;
-  if (!changed) return kept;
-  work.dirty = true;
-  let words2 = revised;
-  let overflow: RowWord[] = [];
-  const text = (list: RowWord[]) => rowText({ ...target, words: list });
-  if (firstChanged >= 0 && measure(text(revised)) > width) {
-    const at = revised.findIndex((word) => word.seq === line.seq && word.index === firstChanged);
-    if (at > 0) {
-      words2 = revised.slice(0, at);
-      overflow = revised.slice(at);
-    }
-  }
-  if (words2.length === 0) work.rows = work.rows.filter((row) => row !== target);
-  else work.rows = work.rows.map((row) => (row === target ? { ...target, words: words2 } : row));
-  // The moved words go through the new-row rules; a changed word does not move the silence clock.
-  const { lastWordAt, faded } = work;
-  for (const word of overflow) addWord(work, word, now, measure, width, timings);
-  work.lastWordAt = lastWordAt;
-  work.faded = faded;
+  if (firstChanged < 0 && revised.length === target.words.length) return kept;
+  setRow(work, target, revised, firstChanged, now, measure, width, timings);
   return kept;
+}
+
+// An older seq grows while a newer seq is already placed: its new words go right after its last placed word when that
+// is on the row being written, else they are dropped (rows that rolled up are frozen). Returns the new count.
+function insertWords(
+  work: Work,
+  line: CaptionLine,
+  count: number,
+  now: number,
+  measure: Measure,
+  width: number,
+  timings: RowTimings,
+): number {
+  const target = writableRow(work, now, timings);
+  const words = splitWords(line.text, line.lang);
+  const last = target?.words.findIndex((word) => word.seq === line.seq && word.index === count - 1);
+  if (!target || last === undefined || last < 0) return count;
+  const added: RowWord[] = words.slice(count).map((word, i) => ({
+    key: `${line.seq}:${count + i}`,
+    seq: line.seq,
+    index: count + i,
+    text: word.text,
+    space: word.space,
+    final: false,
+    lang: line.lang,
+    translated: true,
+  }));
+  const list = [...target.words.slice(0, last + 1), ...added, ...target.words.slice(last + 1)];
+  setRow(work, target, list, last + 1, now, measure, width, timings);
+  work.lastWordAt = now;
+  work.faded = 0;
+  return words.length;
 }
 
 // Takes one line's words: places the new ones and revises the placed ones whose text changed.
@@ -295,8 +349,14 @@ function placeSeq(
   // A final already seen is only replaced by a higher revision.
   if (held?.final && (!isFinal || line.revision <= held.revision)) return;
   const words = splitWords(line.text, line.lang);
-  const count = held ? reviseSeq(work, line, held.count, now, measure, width, timings) : 0;
-  for (let index = count; index < words.length; index += 1) {
+  let count = held ? reviseSeq(work, line, held.count, now, measure, width, timings) : 0;
+  // Words stay in seq order: an older seq's new words never go after a newer seq's.
+  let wanted = words.length;
+  if (held && line.seq < work.newest && wanted > count) {
+    count = insertWords(work, line, count, now, measure, width, timings);
+    wanted = count;
+  }
+  for (let index = count; index < wanted; index += 1) {
     // The first word of a line is spaced from the words before it on the row (the view ignores it on a row's first word).
     const { text } = words[index];
     const space = index === 0 || words[index].space;
@@ -318,7 +378,7 @@ function placeSeq(
       timings,
     );
   }
-  const total = Math.max(count, words.length);
+  const total = Math.max(count, wanted);
   if (total === 0) return;
   work.placed.set(line.seq, {
     count: total,
@@ -331,7 +391,7 @@ function placeSeq(
   if (isFinal) {
     settleWords(work, line);
     work.dirty = true;
-  } else if (words.length > count) work.dirty = true;
+  } else if (wanted > count) work.dirty = true;
 }
 
 // A final for a seq whose words are already final, at a revision no higher than the one seen, but with other text or

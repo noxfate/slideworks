@@ -136,4 +136,56 @@ describe('layRows revisions', () => {
     const next = partial(first, 1, 'hello there', 4000);
     expect(next.rows.flatMap((r) => r.words.map((w) => w.text))).toEqual(['helo', 'there']);
   });
+
+  it('layRows_WhenTheFirstWordOfTheRowChangesAndTheRowOverflows_ShouldKeepItAndMoveTheRest', () => {
+    const first = partial(EMPTY_ROWS, 1, 'aaaaaaaaa bbbbbbbb cc dd ee ff', 0);
+    expect(texts(first)).toEqual(['aaaaaaaaa bbbbbbbb', 'cc dd ee ff']);
+    const next = partial(first, 1, 'aaaaaaaaa bbbbbbbb cccccccccccccccc dd ee ff', 10);
+    expect(texts(next)).toEqual(['cccccccccccccccc dd', 'ee ff']);
+    // a first word wider than the box stays alone on its row; the rest start a new one
+    const wide = partial(first, 1, `aaaaaaaaa bbbbbbbb ${'c'.repeat(25)} dd ee ff`, 10);
+    expect(texts(wide)).toEqual(['c'.repeat(25), 'dd ee ff']);
+  });
+
+  it('layRows_WhenAnOlderFinalGrowsBesideANewerSeqOnTheRowBeingWritten_ShouldInsertAfterItsWords', () => {
+    const both = lay(EMPTY_ROWS, feed([line(1, 'one two', 'final'), line(2, 'three', 'final')]), 0);
+    const grown = lay(both, feed([line(1, 'one two extra', 'final', { revision: 1 })]), 10);
+    expect(texts(grown)).toEqual(['one two extra three']);
+    expect(grown.rows[0].words.map((w) => w.key)).toEqual(['1:0', '1:1', '1:2', '2:0']);
+    expect(grown.lastWordAt).toBe(10);
+    // what no longer fits moves to a new row, which can roll up
+    const wide = lay(
+      lay(EMPTY_ROWS, feed([line(1, 'one two', 'final'), line(2, 'three four', 'final')]), 0),
+      feed([line(1, 'one two extraextraextra', 'final', { revision: 1 })]),
+      10,
+    );
+    expect(texts(wide)).toEqual(['extraextraextra', 'three four']);
+  });
+
+  it('layRows_WhenAnOlderFinalGrowsBesideANewerSeqOnAFrozenRow_ShouldDropTheExtraWords', () => {
+    const both = lay(
+      EMPTY_ROWS,
+      feed([line(1, 'aaaaaaaaa bbbbbbbb', 'final'), line(2, 'cc', 'final')]),
+      0,
+    );
+    const grown = lay(
+      both,
+      feed([line(1, 'aaaaaaaaa bbbbbbbb extra', 'final', { revision: 1 })]),
+      10,
+    );
+    expect(texts(grown)).toEqual(['aaaaaaaaa bbbbbbbb', 'cc']);
+  });
+
+  it('layRows_WhenAPartialChangesLanguageAtItsFirstFinal_ShouldReplaceTheWordsWithTheFinalsLanguage', () => {
+    const first = partial(EMPTY_ROWS, 1, 'helo', 0);
+    const settled = lay(
+      first,
+      feed([line(1, 'bonjour', 'final', { lang: 'fr', translated: false })]),
+      10,
+    );
+    expect(settled.rows).toHaveLength(1);
+    expect(settled.rows[0].id).toBe(first.rows[0].id);
+    const [word] = settled.rows[0].words;
+    expect(word).toMatchObject({ text: 'bonjour', lang: 'fr', translated: false, final: true });
+  });
 });
