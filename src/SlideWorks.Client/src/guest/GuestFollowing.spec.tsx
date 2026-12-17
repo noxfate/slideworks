@@ -456,6 +456,6 @@ test('GuestFollowing_WhenReaderIsJapanese_ShouldShowSlideCounterThroughT', async
     { hooksConfig: { lang: 'ja' } },
   );
   await expect(page.getByTestId(GUEST_TEST_IDS.progress)).toHaveText('3 / 12');
-  await expect(page.getByText('Slide 3 of 12')).toHaveText('Slide 3 of 12');
+  await expect(page.getByText('スライド 3 / 12')).toHaveText('スライド 3 / 12');
   await expect(page.getByText(/\{(index|count)\}/)).toHaveCount(0);
 });
