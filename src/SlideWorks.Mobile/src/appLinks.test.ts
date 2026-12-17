@@ -30,6 +30,14 @@ describe('app links', () => {
     expect(bare).toEqual(lower.map((code) => `/${code}/[0-9]{6}`));
   });
 
+  it('appJson_WhenRead_ShouldStillClaimTheUnprefixedJoinPaths', () => {
+    const has = (host: string, key: keyof Data, value: string) =>
+      data.some((entry) => entry.host === host && entry[key] === value);
+    expect(has('prod.slideworks.app', 'pathPrefix', '/j/')).toBe(true);
+    expect(has('slideworks.live', 'pathPrefix', '/j/')).toBe(true);
+    expect(has('slideworks.live', 'pathAdvancedPattern', '/[0-9]{6}')).toBe(true);
+  });
+
   it('appJson_WhenRead_ShouldNotUseAWildcardLanguageSegment', () => {
     for (const entry of data) {
       expect(`${entry.pathPrefix ?? ''}${entry.pathAdvancedPattern ?? ''}`).not.toMatch(/\/[*(.]/);

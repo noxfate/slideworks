@@ -17,7 +17,7 @@ describe('native intent', () => {
     expect(route('https://slideworks.live/decks')).toBe('https://slideworks.live/decks');
   });
 
-  it('maps a language-prefixed join link to /join on the hosted server', () => {
+  it('redirectSystemPath_WhenLanguagePrefixedJoinLink_ShouldMapToHostedJoin', () => {
     expect(route('https://slideworks.live/th/j/123456')).toBe(hostedJoin);
     expect(route('https://prod.slideworks.app/zh-hant/j/123456')).toBe(hostedJoin);
     expect(route('https://slideworks.live/th/123456', true)).toBe(hostedJoin);
