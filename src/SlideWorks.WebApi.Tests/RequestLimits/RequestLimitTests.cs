@@ -211,13 +211,13 @@ public class RequestLimitTests : ApiTestFixture
         response.StatusCode.ShouldBe(HttpStatusCode.RequestEntityTooLarge);
     }
 
-    // Every prefixed write is limited alike, whichever controller owns it (open text, words, poll, questions).
-    [TestCase("/th/api/join/ABC123/open-text")]
-    [TestCase("/th/api/join/ABC123/words")]
-    [TestCase("/th/api/join/ABC123/poll/answer")]
-    public async Task PrefixedGuestWrite_WhenContentLengthIsOverTheLimit_ShouldAnswer413(string path)
+    // The real open-text and words writes, prefixed (D28): limited alike before routing, whichever controller owns them.
+    [TestCase("/th/api/join/ABC123/slides/2/answer")]
+    [TestCase("/th/api/join/ABC123/slides/2/words")]
+    [TestCase("/ZH-HANT/api/join/ABC123/slides/2/words")]
+    public async Task PrefixedGuestPut_WhenContentLengthIsOverTheLimit_ShouldAnswer413(string path)
     {
-        using var request = new HttpRequestMessage(HttpMethod.Post, path) { Content = ContentOf(new string('a', MCP_LIMIT + 1), chunked: false) };
+        using var request = new HttpRequestMessage(HttpMethod.Put, path) { Content = ContentOf(new string('a', MCP_LIMIT + 1), chunked: false) };
 
         using var response = await Client.SendAsync(request);
 

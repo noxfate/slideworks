@@ -12,7 +12,7 @@ public static class GuestPageHandoff
 
     public static void Apply(HttpRequest request, HttpResponse response)
     {
-        var path = JoinHostRouting.WithoutLanguage(request.Path);
+        var path = ApiPaths.WithoutLanguage(request.Path);
         if (HttpMethods.IsGet(request.Method)
             && request.Headers[GuestCookie.CLIENT_HEADER].ToString() == GuestCookie.APP_CLIENT
             && (path.Equals(JOIN, StringComparison.OrdinalIgnoreCase) || path.StartsWithSegments(GUEST, StringComparison.OrdinalIgnoreCase)

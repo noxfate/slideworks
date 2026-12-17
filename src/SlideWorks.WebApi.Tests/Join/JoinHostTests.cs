@@ -57,6 +57,9 @@ public class JoinHostTests : ApiTestFixture
     [TestCase("/zh-hant/j/482913")]
     [TestCase("/th/join")]
     [TestCase("/th/api/join/999999")]
+    [TestCase("/th/api/join/999999/questions")]
+    [TestCase("/ZH-HANT/api/join/999999/questions")]
+    [TestCase("/th/api/images/abc")]
     [TestCase("/assets/app.js")]
     [TestCase("/favicon.svg")]
     public async Task JoinHost_WhenJoinPath_ShouldBeServed(string path)
@@ -73,6 +76,7 @@ public class JoinHostTests : ApiTestFixture
     [TestCase("/48291a")]
     [TestCase("/joiner")]
     [TestCase("/xx/482913")]
+    [TestCase("/xx/api/join/999999")]
     public async Task JoinHost_WhenNotSixDigitsOrJoin_ShouldRedirectToPublicUrl(string path)
     {
         using var client = ClientFor(TestUser.Anonymous);

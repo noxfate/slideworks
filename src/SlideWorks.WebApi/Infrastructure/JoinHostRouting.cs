@@ -62,29 +62,10 @@ public class JoinHostRouting
 
     private static bool IsServed(PathString full)
     {
-        var path = WithoutLanguage(full);
+        var path = ApiPaths.WithoutLanguage(full);
         return SERVED_EXACT.Any(exact => path.Equals(exact, StringComparison.OrdinalIgnoreCase))
             || SERVED_PREFIXES.Any(prefix => path.StartsWithSegments(prefix, StringComparison.OrdinalIgnoreCase))
             || IsSixDigits(path.Value!);
-    }
-
-    // The path without one leading catalogue language segment (/th/482913 is /482913), compared case-insensitively. A first
-    // segment that is not a catalogue code leaves the path as it is, so /xx/482913 stays unserved (C10).
-    public static PathString WithoutLanguage(PathString path)
-    {
-        var value = path.Value;
-        if (string.IsNullOrEmpty(value) || value[0] != '/')
-        {
-            return path;
-        }
-        var end = value.IndexOf('/', 1);
-        var segment = end < 0 ? value[1..] : value[1..end];
-        var isLanguage = LanguageCatalogue.All.Any(language => string.Equals(language.Code, segment, StringComparison.OrdinalIgnoreCase));
-        if (!isLanguage)
-        {
-            return path;
-        }
-        return new PathString(end < 0 ? "/" : value[end..]);
     }
 
     // A bare join code: "/" and six digits (C11).

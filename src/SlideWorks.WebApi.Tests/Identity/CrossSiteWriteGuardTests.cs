@@ -154,6 +154,27 @@ public class CrossSiteWriteGuardTests : ApiTestFixture
         response.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
     }
 
+    // D31: the same holds under a language prefix. Nothing routes it yet, so a passing write reaches the /api fallback's 404.
+    [TestCase("/th/api/render/dk_NOPE0001/session")]
+    [TestCase("/ZH-HANT/api/render/dk_NOPE0001/session")]
+    public async Task Post_WhenForeignOriginOnPrefixedRenderPathWithRenderToken_ShouldPassTheGuard(string path)
+    {
+        var request = Write(HttpMethod.Post, origin: FOREIGN_ORIGIN, path: path);
+        request.Headers.Add(RenderSessions.HEADER, "not-a-token");
+
+        var response = await Client.SendAsync(request);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.NotFound);
+    }
+
+    [Test]
+    public async Task Post_WhenForeignOriginOnPrefixedRenderPathWithoutRenderToken_ShouldReturn403()
+    {
+        var response = await Client.SendAsync(Write(HttpMethod.Post, origin: FOREIGN_ORIGIN, path: "/th/api/render/dk_NOPE0001/session"));
+
+        response.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+    }
+
     // The header buys nothing outside /api/render.
     [Test]
     public async Task Post_WhenForeignOriginWithRenderTokenOutsideRenderPath_ShouldReturn403()

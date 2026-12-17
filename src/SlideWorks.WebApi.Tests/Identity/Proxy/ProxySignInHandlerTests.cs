@@ -145,6 +145,28 @@ public class ProxySignInHandlerTests : ApiTestFixture
         (await CountUsersAsync(email)).ShouldBe(0);
     }
 
+    // C10: a guest page under a language prefix keeps the exclusions of its unprefixed twin; an unknown prefix is no language, so
+    // the path is an ordinary page and the proxy identity is read.
+    [TestCase("/j/482913", false)]
+    [TestCase("/th/j/482913", false)]
+    [TestCase("/zh-Hant/j/482913", false)]
+    [TestCase("/ZH-HANT/d/abc/slug", false)]
+    [TestCase("/xx/j/482913", true)]
+    public async Task Paths_WhenGuestPageHasLanguagePrefix_ShouldSkipProxyIdentityOnlyForCatalogueLanguages(string path, bool read)
+    {
+        var email = NewEmail();
+        using var client = ProxyClient(email);
+
+        using var response = await client.GetAsync(path);
+
+        Factory.Services.GetRequiredService<IProxyIdentityReader>().ShouldBeOfType<RecordingProxyIdentityReader>().WasRead.ShouldBe(read);
+        if (!read)
+        {
+            response.Headers.Contains("Set-Cookie").ShouldBeFalse();
+            (await CountUsersAsync(email)).ShouldBe(0);
+        }
+    }
+
     private HttpClient ProxyClient(string email, string? name = null)
     {
         var client = Factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });

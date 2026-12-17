@@ -25,7 +25,7 @@ namespace SlideWorks.WebApi.Infrastructure.Identity;
 // secret in a header or a hub query, not a cookie, so another site can't forge it. One that carries the session cookie as
 // well is checked like any other, because a write such as POST /api/signout acts on the cookie.
 //
-// One write passes whatever its Origin: a write under /api/render that carries the X-Render-Token header. The server's
+// One write passes whatever its Origin: a write under /api/render (or /{lang}/api/render, D31) that carries the X-Render-Token header. The server's
 // headless renderer (check_deck) opens the render page at its own address (SLIDEWORKS_RENDER_URL, or Kestrel's loopback),
 // which is not the public URL, so the page's POST /api/render/{id}/session carries an Origin the guard would call foreign.
 // That request rides on no cookie: the header is its only credential, another site's page can't add a custom header
@@ -67,7 +67,7 @@ public class CrossSiteWriteGuard(RequestDelegate next)
         => HttpMethods.IsGet(method) || HttpMethods.IsHead(method) || HttpMethods.IsOptions(method) || HttpMethods.IsTrace(method);
 
     private static bool IsRenderTokenWrite(HttpRequest request)
-        => request.Path.StartsWithSegments(RENDER_PREFIX) && request.Headers[RenderSessions.HEADER].ToString().Length > 0;
+        => ApiPaths.WithoutLanguage(request.Path).StartsWithSegments(RENDER_PREFIX) && request.Headers[RenderSessions.HEADER].ToString().Length > 0;
 
     private static bool IsSameSite(HttpRequest request, bool signedIn)
     {
