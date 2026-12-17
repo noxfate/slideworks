@@ -20,4 +20,27 @@ describe('lint', () => {
     expect(await restrictedImportLines('src/screen.spec.tsx')).toEqual([]);
     expect(await restrictedImportLines('src/test-support/renderScreen.ts')).toEqual([]);
   });
+
+  // Every area is lint: false today, so this turns no-bare-text on for the snippet itself. t-literal is on already.
+  it('i18nRules_WhenNativeEnglishShown_ShouldReport', async () => {
+    const eslint = new ESLint({
+      cwd: appDir,
+      overrideConfig: [{ files: ['src/**/*.tsx'], rules: { 'slideworks/no-bare-text': 'error' } }],
+    });
+    const snippet = [
+      'export const A = (key: string) => t(key);',
+      'export const B = () => <Pressable accessibilityLabel="Delete" />;',
+      "export const C = (ios: boolean) => <Text>{ios ? 'A' : 'B'}</Text>;",
+      '',
+    ].join('\n');
+
+    const [result] = await eslint.lintText(snippet, { filePath: `${appDir}src/Snippet.tsx` });
+
+    expect(result.messages.map((m) => [m.ruleId, m.line])).toEqual([
+      ['slideworks/t-literal', 1],
+      ['slideworks/no-bare-text', 2],
+      ['slideworks/no-bare-text', 3],
+      ['slideworks/no-bare-text', 3],
+    ]);
+  });
 });

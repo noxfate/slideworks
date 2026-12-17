@@ -1,5 +1,7 @@
 const eslint = require('@eslint/js');
 const tseslint = require('typescript-eslint');
+// The one copy of the i18n rules, shared with the web client (an ES module: Node's require() loads it).
+const { i18nConfigs } = require('../SlideWorks.Client/eslint/i18n-rules.js');
 
 // The test harness (src/test-support/) is for tests only: production code never imports it.
 const testFiles = ['jest.setup.ts', '**/*.test.ts', '**/*.spec.tsx', 'src/test-support/**'];
@@ -10,6 +12,7 @@ module.exports = tseslint.config(
   { ignores: ['android', 'ios', 'dist', '.expo', 'expo-env.d.ts', 'fixtures'] },
   eslint.configs.recommended,
   tseslint.configs.recommended,
+  ...i18nConfigs(__dirname),
   {
     // The CommonJS config files Metro, Babel, Jest and ESLint load.
     files: ['*.js'],
