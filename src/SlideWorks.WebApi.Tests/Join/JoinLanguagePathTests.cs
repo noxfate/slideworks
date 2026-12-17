@@ -83,14 +83,14 @@ public class JoinLanguagePathTests : PollTestFixture
     }
 
     [Test]
-    public async Task GetJoin_WhenQueryGiven_ShouldStillAnswerInThatLanguage()
+    public async Task GetJoin_WhenQueryGiven_ShouldIgnoreItAndAnswerInThePrimary()
     {
         var poll = await ThaiPollAsync();
         await using var guest = await GuestClient.ConnectAsync(Factory);
 
         var view = await ReadAsync(guest.GetPathAsync($"/api/join/{poll.Code}?language=th"));
 
-        view.GetProperty("state").GetProperty("language").GetProperty("code").GetString().ShouldBe("th");
+        view.GetProperty("state").GetProperty("language").GetProperty("code").GetString().ShouldBe("en");
     }
 
     [Test]

@@ -12,6 +12,7 @@ const chinese: GuestTranslations = {
     englishName: code,
     short: code,
     complete: 100,
+    slides: 'all' as const,
   })),
 };
 const offered = chinese.languages.map((language) => language.code);
@@ -43,7 +44,7 @@ describe('matchLanguage', () => {
   });
 
   it('startLanguage_WhenNotOffered_ShouldMatchNothing', () => {
-    expect(matchLanguage(offered, 'fr-FR')).toBeNull();
+    expect(matchLanguage(offered, 'pl-PL')).toBeNull();
     expect(matchLanguage(['en'], 'zh-TW')).toBeNull();
   });
 });
@@ -54,7 +55,7 @@ describe('startLanguage', () => {
   });
 
   it('startLanguage_WhenFirstPhoneLanguageNotOffered_ShouldTryTheNext', () => {
-    expect(startLanguage(deck, ['fr-FR', 'ja'], null)).toEqual({ code: 'ja', fromPhone: true });
+    expect(startLanguage(deck, ['pl-PL', 'ja'], null)).toEqual({ code: 'ja', fromPhone: true });
   });
 
   it('startLanguage_WhenPhoneLanguageIsThePrimary_ShouldStayWithoutBanner', () => {
@@ -62,7 +63,7 @@ describe('startLanguage', () => {
   });
 
   it('startLanguage_WhenNothingMatches_ShouldPickThePrimary', () => {
-    expect(startLanguage(deck, ['fr-FR'], null)).toEqual({ code: 'en', fromPhone: false });
+    expect(startLanguage(deck, ['pl-PL'], null)).toEqual({ code: 'en', fromPhone: false });
     expect(startLanguage(deck, [], null)).toEqual({ code: 'en', fromPhone: false });
   });
 
@@ -71,6 +72,6 @@ describe('startLanguage', () => {
   });
 
   it('startLanguage_WhenStoredPickNoLongerOffered_ShouldIgnoreIt', () => {
-    expect(startLanguage(deck, ['th'], 'fr')).toEqual({ code: 'th', fromPhone: true });
+    expect(startLanguage(deck, ['th'], 'pl')).toEqual({ code: 'th', fromPhone: true });
   });
 });

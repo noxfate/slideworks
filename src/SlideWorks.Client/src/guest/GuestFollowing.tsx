@@ -1,5 +1,6 @@
 import { useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { useParams } from 'react-router-dom';
+import { languageName } from '@slideworks/core/i18n';
 import type { JoinView } from '../api/types';
 import { CANVAS_HEIGHT, CANVAS_WIDTH, useCanvasScale } from '../player/useCanvasScale';
 import { OpenAnswerCard } from '../openResponses/guest/OpenAnswerCard';
@@ -7,6 +8,8 @@ import { WordCard } from '../openResponses/guest/WordCard';
 import { JoinProvider } from '../slides/JoinContext';
 import { QA_SCREEN_OFF, QA_SCREEN_PENDING, QaScreenProvider } from '../qa/screen/QaScreenContext';
 import { GuestQa } from '../qa/guest/GuestQa';
+import { useAppLanguage } from '../i18n/AppLanguage';
+import { useT } from '../i18n/useT';
 import { SlideRenderer } from '../slides/SlideRenderer';
 import type { SlideDeck } from '../slides/slots';
 import { ActivitySlot } from './ActivitySlot';
@@ -160,6 +163,8 @@ export function GuestFollowing({
   screenLock?: ScreenLock;
 }) {
   const { code = '' } = useParams();
+  const t = useT();
+  const { ui } = useAppLanguage();
   const current = state.current;
   const reconnecting = status === 'reconnecting';
   const [sheetOpen, setSheetOpen] = useState(false);
@@ -175,7 +180,7 @@ export function GuestFollowing({
     language && picked ? (
       <LanguageChip
         short={picked.short}
-        label={`Read the slides in ${picked.englishName}`}
+        label={t('Read the slides in {language}', { language: languageName(picked.code, ui) })}
         onOpen={() => setSheetOpen(true)}
       />
     ) : null;
@@ -317,7 +322,10 @@ export function GuestFollowing({
           </div>
           <div className={two ? `${styles.note} empty:hidden mb-3` : 'contents'}>
             {language && primary && (
-              <FallbackNote lines={language.fallbackLines} primary={primary.englishName} />
+              <FallbackNote
+                lines={language.fallbackLines}
+                primary={languageName(primary.code, ui)}
+              />
             )}
           </div>
           {captions && (

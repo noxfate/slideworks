@@ -17,9 +17,9 @@ public class JoinWordsController(WordSubmissions words, OpenAnswers answers) : A
     [SetsGuestCookie]
     [ProducesResponseType<GuestResponseView>(StatusCodes.Status200OK)]
     [ProducesResponseType<ErrorResponse>(StatusCodes.Status404NotFound)]
-    public async Task<GuestResponseView> Get(string code, int slide, string? lang, [FromQuery] string? language, CancellationToken cancellationToken)
+    public async Task<GuestResponseView> Get(string code, int slide, string? lang, CancellationToken cancellationToken)
     {
-        var chosen = lang is null ? language : UiLanguageRouteConstraint.CodeOf(lang); // TODO: remove the query form once the client sends the path
+        var chosen = lang is null ? null : UiLanguageRouteConstraint.CodeOf(lang);
         var guestId = GuestCookie.From(Request);
         if (await answers.IsOpenTextAsync(code, slide, cancellationToken))
         {

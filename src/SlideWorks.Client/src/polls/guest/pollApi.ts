@@ -1,13 +1,14 @@
 import { ApiError, api } from '../../api/client';
-import { languageQuery } from '../../guest/language/GuestLanguageContext';
+import { languagePath } from '../../guest/language/GuestLanguageContext';
 import type { AnswerRequest, GuestPollView, MyAnswer, StaleAnswer } from '../types';
 
-const pollPath = (code: string) => `/api/join/${encodeURIComponent(code)}/poll`;
+const pollPath = (code: string, language?: string | null) =>
+  `${languagePath(language)}/api/join/${encodeURIComponent(code)}/poll`;
 
-// GET /api/join/{code}/poll (V5), in the language when it has one (?language=, SW-883 K5): the activity, this guest's answer and the tally it may see. Throws ApiError: 400
+// GET /api/join/{code}/poll (V5), in the language when it has one (the path prefix, SW-883 K5): the activity, this guest's answer and the tally it may see. Throws ApiError: 400
 // no_guest, 404 no_session.
 export function getGuestPoll(code: string, language?: string | null): Promise<GuestPollView> {
-  return api.get<GuestPollView>(`${pollPath(code)}${languageQuery(language)}`);
+  return api.get<GuestPollView>(pollPath(code, language));
 }
 
 // What a PUT came back with when the server answered with an answer: 200 accepted it, 409 refused it as stale and says
@@ -24,7 +25,7 @@ export async function putPollAnswer(
   body: AnswerRequest,
   language?: string | null,
 ): Promise<AnswerOutcome> {
-  const response = await fetch(`${pollPath(code)}/answer${languageQuery(language)}`, {
+  const response = await fetch(`${pollPath(code, language)}/answer`, {
     method: 'PUT',
     credentials: 'same-origin',
     headers: { 'Content-Type': 'application/json' },

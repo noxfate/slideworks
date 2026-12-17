@@ -26,7 +26,7 @@ public class GuestViewTranslationsTests : PollTestFixture
             ["th"] = new Dictionary<string, (string Text, string From)> { ["/question"] = ("คำถาม", PollSeed.QUESTION) },
         });
 
-        var body = await Client.GetFromJsonAsync<JsonElement>($"/api/join/{poll.Code}?language=th");
+        var body = await Client.GetFromJsonAsync<JsonElement>($"/th/api/join/{poll.Code}");
 
         var translations = body.GetProperty("translations");
         translations.GetProperty("primary").GetString().ShouldBe("en");

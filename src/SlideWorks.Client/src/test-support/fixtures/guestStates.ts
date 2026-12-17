@@ -28,8 +28,8 @@ const EVENTS = audienceEventsJson satisfies {
 };
 
 // GET /api/join/{code} in each phase: live (on slide 3 of the sample deck), lobby and ended. The live sample's state
-// carries room (questions open) and is in Thai with 2 fallback lines, and the live view offers en, es, th and ja
-// (SW-883 K5); lobby and ended have translations off. Pass { room: null } for a live page with no Q&A, and
+// carries room (questions open) and is in Thai with 2 fallback lines, and the live view offers all 16 languages (D21):
+// en and es have every slide, th and ja some, the rest none; lobby and ended have translations null. Pass { room: null } for a live page with no Q&A, and
 // { language: null } with translationsOff() for a live page with translations off.
 export function guestView(
   phase: GuestPhaseName = 'live',
@@ -39,13 +39,25 @@ export function guestView(
   return { ...view, state: { ...view.state, ...overrides } };
 }
 
-// The live view with translations off (SW-883 K5): no translations and a state with no language, as the server sends
-// for a deck that never turned them on.
+// The live view with the deck's translations off (D21): all 16 languages still listed, only the primary with slides
+// (`all`, 100), the others `none` at 0, and a state with no language.
 export function translationsOff(view: GuestView = guestView('live')): GuestView {
-  return { ...view, translations: null, state: { ...view.state, language: null } };
+  const live = view.translations!;
+  return {
+    ...view,
+    translations: {
+      primary: live.primary,
+      languages: live.languages.map((language) =>
+        language.code === live.primary
+          ? { ...language, complete: 100, slides: 'all' }
+          : { ...language, complete: 0, slides: 'none' },
+      ),
+    },
+    state: { ...view.state, language: null },
+  };
 }
 
-// The live sample's translations: en (the primary, 100), es (100), th (83) and ja (40).
+// The live sample's translations: 16 languages, en (the primary, 100), es (100), th (83) and ja (40), the rest 0.
 export function guestTranslations(): GuestTranslations {
   return structuredClone(GUESTS.live.translations) as GuestTranslations;
 }

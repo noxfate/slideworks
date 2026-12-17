@@ -16,6 +16,6 @@ public class JoinController(GuestViews views) : ApiControllerBase
     [ProducesResponseType<GuestView>(StatusCodes.Status200OK)]
     [ProducesResponseType<ErrorResponse>(StatusCodes.Status404NotFound)]
     [ProducesResponseType<ErrorResponse>(StatusCodes.Status429TooManyRequests)]
-    public Task<GuestView> Get(string code, string? lang, [FromQuery] string? language)
-        => views.GetAsync(code, lang is null ? language : UiLanguageRouteConstraint.CodeOf(lang), HttpContext.Connection.RemoteIpAddress); // TODO: remove the query form once the client sends the path
+    public Task<GuestView> Get(string code, string? lang)
+        => views.GetAsync(code, lang is null ? null : UiLanguageRouteConstraint.CodeOf(lang), HttpContext.Connection.RemoteIpAddress);
 }

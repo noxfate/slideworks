@@ -8,7 +8,7 @@ using SlideWorks.WebApi.Tests.Support;
 
 namespace SlideWorks.WebApi.Tests.Translations;
 
-// SW-883 B3: the text of a poll, word-cloud or open-text slide reaches the phone in the guest's ?language=, on the poll GET,
+// SW-883 B3: the text of a poll, word-cloud or open-text slide reaches the phone in the guest's language path segment, on the poll GET,
 // the answer's 409 and the response GET, while answers keep counting by option. Seeded with TranslationRowSeed and PollSeed.
 [TestFixture]
 [CancelAfter(60000)]
@@ -39,7 +39,6 @@ public class GuestQuestionLanguageTests : PollTestFixture
     }
 
     [TestCase("fr")]
-    [TestCase("not-a-language")]
     public async Task Poll_WhenLanguageIsNotOffered_ShouldShowPrimary(string language)
     {
         var poll = await ThaiPollAsync();
@@ -49,6 +48,18 @@ public class GuestQuestionLanguageTests : PollTestFixture
         var view = await ReadAsync(guest.GetPollAsync(poll.Code, language));
 
         Activity(view).GetProperty("question").GetString().ShouldBe(PollSeed.QUESTION);
+    }
+
+    [Test]
+    public async Task Poll_WhenSegmentUnknown_ShouldBe404()
+    {
+        var poll = await ThaiPollAsync();
+        await Rows.RoundAsync(poll.SlideId, poll.SessionId);
+        await using var guest = await JoinAsync(poll.Code);
+
+        using var response = await guest.GetPollAsync(poll.Code, "not-a-language");
+
+        response.StatusCode.ShouldBe(HttpStatusCode.NotFound);
     }
 
     [Test]
@@ -142,18 +153,29 @@ public class GuestQuestionLanguageTests : PollTestFixture
     }
 
     [Test]
-    public async Task OpenText_WhenLanguageUnknown_ShouldShowPrimary()
+    public async Task OpenText_WhenLanguageIsNotOffered_ShouldShowPrimary()
     {
         var room = await OpenResponseRoomAsync("open-text", "What would help?");
         await Translations.SettingsAsync(room.DeckId, true, "en", "th");
         await Translations.LinesAsync(room.DeckId, room.Slide, Lines("th", ("/question", "อะไรจะช่วยได้", "What would help?")));
         await using var guest = await JoinAsync(room.Code);
 
-        var unknown = await ReadAsync(guest.GetResponseAsync(room.Code, room.Slide, "xx"));
+        var unknown = await ReadAsync(guest.GetResponseAsync(room.Code, room.Slide, "ja"));
         var thai = await ReadAsync(guest.GetResponseAsync(room.Code, room.Slide, "th"));
 
         unknown.GetProperty("question").GetString().ShouldBe("What would help?");
         thai.GetProperty("question").GetString().ShouldBe("อะไรจะช่วยได้");
+    }
+
+    [Test]
+    public async Task Response_WhenSegmentUnknown_ShouldBe404()
+    {
+        var room = await OpenResponseRoomAsync("open-text", "What would help?");
+        await using var guest = await JoinAsync(room.Code);
+
+        using var response = await guest.GetResponseAsync(room.Code, room.Slide, "xx");
+
+        response.StatusCode.ShouldBe(HttpStatusCode.NotFound);
     }
 
     // A poll deck with translations on for Thai and the question and every option translated from the current English.

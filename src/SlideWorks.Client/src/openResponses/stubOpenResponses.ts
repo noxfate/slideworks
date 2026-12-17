@@ -45,9 +45,9 @@ export async function stubOpenResponses(
     return route.fulfill({ status: 200, json: store(body as never) });
   };
 
-  // The phone adds ?language= to this read once the deck has translations (SW-883 K5).
+  // The phone prefixes this read with its language once it has one (SW-883 K5): /th/api/join/…
   await page.route(
-    new RegExp(`/api/join/${encodeURIComponent(code)}/slides/${slide}/response(\\?.*)?$`),
+    new RegExp(`/api/join/${encodeURIComponent(code)}/slides/${slide}/response$`),
     async (route) => {
       gets += 1;
       await route.fulfill({ status: 200, json: current });

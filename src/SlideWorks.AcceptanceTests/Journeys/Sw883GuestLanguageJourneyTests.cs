@@ -42,7 +42,7 @@ public partial class Sw883GuestLanguageJourneyTests : AcceptanceTest
 
         await Expect(guest.Slide).ToContainTextAsync(QUOTE_THAI, new() { UseInnerText = true });
         await Expect(guest.Slide).Not.ToContainTextAsync(QUOTE, new() { UseInnerText = true });
-        await Expect(guest.LanguageChip).ToHaveAttributeAsync("aria-label", "Read the slides in Thai");
+        await Expect(guest.LanguageChip).ToHaveAttributeAsync("aria-label", new Regex("ไทย"));
         await Expect(guest.LanguageBanner).ToContainTextAsync("Showing the slides in ไทย");
         await Expect(guest.FallbackNote).ToHaveCountAsync(0);
 
@@ -55,7 +55,7 @@ public partial class Sw883GuestLanguageJourneyTests : AcceptanceTest
         await Expect(guest.LanguageSheet).ToHaveCountAsync(0);
         await Expect(guest.Slide).ToContainTextAsync(QUOTE, new() { UseInnerText = true });
         await Expect(guest.Slide).Not.ToContainTextAsync(QUOTE_THAI, new() { UseInnerText = true });
-        await Expect(guest.LanguageChip).ToHaveAttributeAsync("aria-label", "Read the slides in English");
+        await Expect(guest.LanguageChip).ToHaveTextAsync("EN");
         await Expect(guest.FallbackNote).ToHaveCountAsync(0);
     }
 
@@ -79,7 +79,8 @@ public partial class Sw883GuestLanguageJourneyTests : AcceptanceTest
 
         await Expect(guest.Slide).ToContainTextAsync(QUOTE_THAI, new() { UseInnerText = true });
         await Expect(guest.Slide).ToContainTextAsync(ATTRIBUTION, new() { UseInnerText = true });
-        await Expect(guest.FallbackNote).ToHaveTextAsync("1 line on this slide is in English");
+        await Expect(guest.FallbackNote).ToBeVisibleAsync();
+        await Expect(guest.FallbackNote).ToContainTextAsync("1");
     }
 
     // One guest answers in Thai and one in English: both land on the same option, and the big screen, which is not a

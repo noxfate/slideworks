@@ -74,7 +74,7 @@ public class JoinGetTests : JoinFixture
         body.GetProperty("look").GetProperty("joinBar").GetBoolean().ShouldBeFalse();
     }
 
-    // SW-883 K5: ?language= is bound and handed to the relay; the stand-in answers the primary state, translations off.
+    // SW-883 K5: the language segment is bound and handed to the relay; the stand-in answers the primary state, translations off.
     [Test]
     public async Task JoinGet_WhenLanguageGiven_ShouldMatchGuestShape()
     {
@@ -83,7 +83,7 @@ public class JoinGetTests : JoinFixture
         Open(CODE, deck);
         using var anonymous = ClientFor(TestUser.Anonymous);
 
-        using var response = await anonymous.GetAsync($"/api/join/{CODE}?language=th");
+        using var response = await anonymous.GetAsync($"/th/api/join/{CODE}");
 
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
         var body = JsonDocument.Parse(await response.Content.ReadAsStringAsync()).RootElement;

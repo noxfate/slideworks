@@ -90,7 +90,8 @@ describe('guest.json', () => {
     const translations = guestView('live').translations!;
     expect(keys(translations)).toEqual(['languages', 'primary']);
     expect(translations.primary).toBe('en');
-    expect(translations.languages.map((l) => l.code)).toEqual(['en', 'es', 'th', 'ja']);
+    expect(translations.languages).toHaveLength(16);
+    expect(translations.languages.map((l) => l.code).slice(0, 3)).toEqual(['en', 'es', 'fr']);
     for (const language of translations.languages)
       expect(keys(language)).toEqual([
         'code',
@@ -100,7 +101,7 @@ describe('guest.json', () => {
         'short',
         'slides',
       ]);
-    expect(translations.languages[2]).toEqual({
+    expect(translations.languages.find((l) => l.code === 'th')).toEqual({
       code: 'th',
       name: 'ไทย',
       englishName: 'Thai',
@@ -123,9 +124,22 @@ describe('guest.json', () => {
       fallbackLines: 0,
     });
     const off = translationsOff();
-    expect(off.translations).toBeNull();
+    expect(off.translations).not.toBeNull();
     expect(off.state.language).toBeNull();
     expect(off.state.current).toEqual(guestView('live').state.current);
+  });
+
+  it('translationsOff_WhenCalled_ShouldListAll16WithOnlyThePrimaryAll', () => {
+    const off = translationsOff().translations!;
+    expect(off.languages).toHaveLength(16);
+    expect(off.languages.filter((l) => l.slides === 'all').map((l) => l.code)).toEqual([
+      off.primary,
+    ]);
+    expect(
+      off.languages
+        .filter((l) => l.code !== off.primary)
+        .every((l) => l.complete === 0 && l.slides === 'none'),
+    ).toBe(true);
   });
 
   it('sends no notes, viewers or timer anywhere', () => {

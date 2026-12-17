@@ -49,8 +49,8 @@ type Reply = { status: number; json: unknown };
 type Page = Parameters<typeof stubOpenResponses>[0];
 
 // Holds the nth call to /api/join/482913/{path} until release, then answers it with reply or lets it through to the stub.
-// A guest read with or without the ?language= the phone adds once the deck has translations (SW-883 K5).
-const joinRoute = (path: string) => new RegExp(`/api/join/482913/${path}(\\?.*)?$`);
+// A guest read with or without the language path prefix the phone adds (SW-883 K5).
+const joinRoute = (path: string) => new RegExp(`/api/join/482913/${path}$`);
 
 async function hold(page: Page, path: string, nth: number) {
   let reach = () => {};

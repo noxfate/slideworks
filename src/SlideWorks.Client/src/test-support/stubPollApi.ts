@@ -102,9 +102,9 @@ export async function stubPollApi(
     else await answer();
   };
 
-  // The phone adds ?language= to its reads and sends once the deck has translations (SW-883 K5).
-  const path = new RegExp(`/api/join/${encodeURIComponent(code)}/poll(\\?.*)?$`);
-  const answerPath = new RegExp(`/api/join/${encodeURIComponent(code)}/poll/answer(\\?.*)?$`);
+  // The phone prefixes its reads and sends with its language once it has one (SW-883 K5): /th/api/join/…
+  const path = new RegExp(`/api/join/${encodeURIComponent(code)}/poll$`);
+  const answerPath = new RegExp(`/api/join/${encodeURIComponent(code)}/poll/answer$`);
   await page.route(path, async (route) => {
     gets += 1;
     await fulfil(route, getQueue.shift(), answerGet);

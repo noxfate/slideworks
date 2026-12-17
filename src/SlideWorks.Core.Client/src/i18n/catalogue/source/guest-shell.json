@@ -5,5 +5,7 @@
     "src/SlideWorks.Client/src/guest/layout/*.{ts,tsx}",
     "src/SlideWorks.Client/src/guest/landscape/*.{ts,tsx}"
   ],
-  "keys": {}
+  "keys": {
+    "Read the slides in {language}": "Accessible name of the language chip in the guest header (not visible text); {language} is the language name in the reader's own words. No room limit."
+  }
 }

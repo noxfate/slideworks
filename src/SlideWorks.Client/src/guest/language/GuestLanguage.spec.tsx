@@ -38,7 +38,7 @@ test.describe('phone in Thai', () => {
   }) => {
     const hub = await mountGuest(mount, page);
     await expect(chip(page)).toHaveText('ไทย');
-    await expect(chip(page)).toHaveAccessibleName('Read the slides in Thai');
+    await expect(chip(page)).toHaveAccessibleName('Read the slides in ไทย');
     await expect(page.getByTestId(GUEST_TEST_IDS.languageBanner)).toHaveText(
       /Showing the slides in ไทย\./,
     );
@@ -55,8 +55,8 @@ test.describe('phone in Thai', () => {
   });
 });
 
-test.describe('phone in French', () => {
-  test.use({ locale: 'fr-FR' });
+test.describe('phone in Polish', () => {
+  test.use({ locale: 'pl-PL' });
 
   test('GuestLanguage_WhenPhoneLanguageNotOffered_ShouldStartInPrimaryWithoutBanner', async ({
     mount,
@@ -75,13 +75,14 @@ test('GuestLanguage_WhenOptionPicked_ShouldCallSetLanguageAndRemember', async ({
   const sheet = page.getByTestId(GUEST_TEST_IDS.languageSheet);
   await expect(sheet.getByRole('heading', { name: 'Read the slides in' })).toBeVisible();
   const options = sheet.getByTestId(GUEST_TEST_IDS.languageOption);
-  await expect(options).toHaveCount(4);
-  await expect(options.nth(2)).toContainText('ไทย');
-  await expect(options.nth(2)).toContainText('Thai');
-  await expect(options.nth(2)).toContainText('83% translated');
-  await expect(options.nth(0)).toContainText('Complete');
+  await expect(options).toHaveCount(16);
+  const thai = sheet.locator('[data-language="th"]');
+  await expect(thai).toContainText('ไทย');
+  await expect(thai).toContainText('Thai');
+  await expect(thai).toContainText('83% translated');
+  await expect(sheet.locator('[data-language="es"]')).toContainText('Complete');
 
-  await options.nth(2).click();
+  await thai.click();
 
   await expect(sheet).toHaveCount(0);
   await expect(chip(page)).toHaveText('ไทย');
@@ -89,9 +90,10 @@ test('GuestLanguage_WhenOptionPicked_ShouldCallSetLanguageAndRemember', async ({
   expect(await page.evaluate(() => sessionStorage.getItem('sw-guest-language:482913'))).toBe('th');
 });
 
-test('GuestLanguage_WhenTranslationsOff_ShouldShowNoChip', async ({ mount, page }) => {
+test('GuestLanguage_WhenTranslationsOff_ShouldShowThePrimaryChip', async ({ mount, page }) => {
   await mountGuest(mount, page, translationsOff(view));
-  await expect(chip(page)).toHaveCount(0);
+  await expect(chip(page)).toHaveText('EN');
+  await expect(page.getByTestId(GUEST_TEST_IDS.languageBanner)).toHaveCount(0);
   await expect(page.getByTestId(GUEST_TEST_IDS.fallbackNote)).toHaveCount(0);
 });
 
@@ -119,7 +121,7 @@ test('GuestLanguage_WhenSetLanguageFails_ShouldShowMessageAndStay', async ({ mou
   const hub = await mountGuest(mount, page);
   hub.fail('SetLanguage', 'not_joined');
   await chip(page).click();
-  await page.getByTestId(GUEST_TEST_IDS.languageOption).nth(2).click();
+  await page.locator('[data-language="th"]').click();
 
   await expect(page.getByTestId(GUEST_TEST_IDS.languageError)).toHaveText(
     "Couldn't switch language. Try again.",
@@ -180,7 +182,7 @@ test('GuestLanguage_WhenSwitchFailsAndEscapePressedMeanwhile_ShouldKeepTheSheetA
       onClose={() => closes++}
     />,
   );
-  await page.getByTestId(GUEST_TEST_IDS.languageOption).nth(2).click();
+  await page.locator('[data-language="th"]').click();
   await page.keyboard.press('Escape');
   await page.getByTestId(GUEST_TEST_IDS.languageSheet).waitFor();
 

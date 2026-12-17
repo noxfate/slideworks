@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { ApiError, api } from '../api/client';
-import { languageQuery, useGuestLanguageCode } from '../guest/language/GuestLanguageContext';
+import { languagePath, useGuestLanguageCode } from '../guest/language/GuestLanguageContext';
 import type { AudienceOpenResponses, AudienceStatus } from '../guest/useAudience';
 import { OPEN_RESPONSE_REREAD, openResponseErrorSentence } from './errors';
 import type {
@@ -79,7 +79,7 @@ export function useOpenResponse(code: string, slide: number, status: AudienceSta
   const key = `${code}:${slide}`;
   // The language the phone reads in (SW-883): the view is read again in it when it changes.
   const language = useGuestLanguageCode();
-  const base = `/api/join/${encodeURIComponent(code)}/slides/${slide}`;
+  const base = `${languagePath(language)}/api/join/${encodeURIComponent(code)}/slides/${slide}`;
   const [view, setView] = useState<Held<GuestResponseView> | null>(null);
   const [room, setRoom] = useState<Held<RoomEvent> | null>(null);
   const [error, setError] = useState<Held<string | null> | null>(null);
@@ -117,7 +117,7 @@ export function useOpenResponse(code: string, slide: number, status: AudienceSta
     };
     const stopWords = audience?.onWordCloud(take);
     const stopText = audience?.onOpenText(take);
-    api.get<GuestResponseView>(`${base}/response${languageQuery(language)}`).then(
+    api.get<GuestResponseView>(`${base}/response`).then(
       (value) => {
         if (gone) return;
         accept(pending ? advance(value, pending) : value);
@@ -165,9 +165,7 @@ export function useOpenResponse(code: string, slide: number, status: AudienceSta
         setError({ key, value: sentenceOf(failure) });
         if (failure instanceof ApiError && OPEN_RESPONSE_REREAD.includes(failure.code ?? '')) {
           try {
-            const reread = await api.get<GuestResponseView>(
-              `${base}/response${languageQuery(language)}`,
-            );
+            const reread = await api.get<GuestResponseView>(`${base}/response`);
             if (ours()) accept(reread);
           } catch (reread) {
             if (ours()) setError({ key, value: sentenceOf(reread) });
