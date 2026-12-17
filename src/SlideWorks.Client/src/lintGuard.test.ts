@@ -141,6 +141,7 @@ describe('i18n lint', { timeout: TIMEOUT_MS }, () => {
     ['an identifier', ['export const A = (key: string) => t(key);']],
     ['a conditional', ["export const A = (a: boolean) => t(a ? 'x' : 'y');"]],
     ['a template with an expression', ['export const A = (n: number) => t(`Hi ${n}`);']],
+    ['a spread argument', ['export const A = (args: [string]) => t(...args);']],
     ['a text that is not a literal', ['export const A = (x: string) => <T text={x} />;']],
     [
       'a context that is not a literal',
@@ -166,6 +167,13 @@ describe('i18n lint', { timeout: TIMEOUT_MS }, () => {
     ['a template label', ['export const A = (v: string) => <b label={`Get ${v} voice`} />;']],
     ['a conditional child', ["export const A = (ios: boolean) => <p>{ios ? 'A' : 'B'}</p>;"]],
     ['a logical child', ["export const A = (ok: boolean) => <p>{ok && 'Saved'}</p>;"]],
+    ['a concatenated child', ["export const A = (n: string) => <p>{'Hello ' + n}</p>;"]],
+    ['a concatenated label', ["export const A = (n: string) => <b aria-label={'Delete ' + n} />;"]],
+    [
+      'aria-hidden with an unknown value',
+      ['export const A = (h: boolean) => <i aria-hidden={h}>S</i>;'],
+    ],
+    ['aria-hidden={0}', ['export const A = () => <i aria-hidden={0}>S</i>;']],
     ['a template child', ['export const A = () => <p>{`Hi`}</p>;']],
   ])('noBareText_WhenEnglishShown_ShouldReport: %s', async (_form, lines) => {
     expect(await ruleIds(lines)).toContain('slideworks/no-bare-text');
@@ -188,6 +196,7 @@ describe('i18n lint', { timeout: TIMEOUT_MS }, () => {
         'export const A = () => <span aria-hidden="true">S</span>;',
         'export const B = () => <span aria-hidden>S</span>;',
         'export const C = () => <b>SlideWorks</b>;',
+        'export const D = () => <i aria-hidden={true}>S</i>;',
       ]),
     ).toEqual([]);
     expect(await ruleIds(['export const D = () => <b>SlideWorks app</b>;'])).toContain(

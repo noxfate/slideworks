@@ -75,8 +75,9 @@ const tLiteral = {
           context.report({ node, messageId: 'noArgument' });
           return;
         }
-        if (first.type === 'SpreadElement') return;
-        checkText(first, 'notLiteral');
+        if (first.type === 'SpreadElement')
+          context.report({ node: first, messageId: 'notLiteral' });
+        else checkText(first, 'notLiteral');
         if (second !== undefined && second.type === 'ObjectExpression') {
           for (const property of second.properties) {
             if (propertyName(property) !== 'context') continue;
@@ -128,6 +129,7 @@ function shownTexts(node, out = []) {
       shownTexts(node.consequent, out);
       shownTexts(node.alternate, out);
       break;
+    case 'BinaryExpression':
     case 'LogicalExpression':
       shownTexts(node.left, out);
       shownTexts(node.right, out);
@@ -141,6 +143,8 @@ function shownTexts(node, out = []) {
   return out;
 }
 
+// Only a statically truthy aria-hidden hides text from the reader: bare, "true" or {true}. An unknown expression or a
+// falsy value leaves the text visible, so it still has to go through t.
 function isHiddenFromReaders(attributes) {
   const attribute = attributes.find(
     (a) =>
@@ -149,12 +153,12 @@ function isHiddenFromReaders(attributes) {
   if (attribute === undefined) return false;
   const value = attribute.value;
   if (value === null) return true;
-  if (isStringLiteral(value)) return value.value !== 'false';
+  if (isStringLiteral(value)) return value.value === 'true';
   if (value.type === 'JSXExpressionContainer') {
     const inner = value.expression;
-    return !(inner.type === 'Literal' && (inner.value === false || inner.value === null));
+    return inner.type === 'Literal' && inner.value === true;
   }
-  return true;
+  return false;
 }
 
 const noBareText = {

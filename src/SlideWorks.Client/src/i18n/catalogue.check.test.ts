@@ -165,7 +165,7 @@ export function checkIcu(catalogue: Catalogue): string[] {
         options = optionsOf(translation);
       } catch (error) {
         failures.push(
-          `${where} is not a valid ICU message (${(error as Error).message}). Fix the translation.`,
+          `${where} is not a valid ICU message (${(error as Error).message}). Fix the translation, then run: ${FIX}`,
         );
         continue;
       }
@@ -176,7 +176,7 @@ export function checkIcu(catalogue: Catalogue): string[] {
           .join(', ');
       if (describe(wanted) !== describe(got)) {
         failures.push(
-          `${where} takes {${describe(got)}} but its English takes {${describe(wanted)}}. Keep the argument names and kinds.`,
+          `${where} takes {${describe(got)}} but its English takes {${describe(wanted)}}. Keep the argument names and kinds, then run: ${FIX}`,
         );
         continue;
       }
@@ -189,7 +189,7 @@ export function checkIcu(catalogue: Catalogue): string[] {
         const categories = allowed[option.plural!];
         if (!option.name.startsWith('=') && !categories.has(option.name))
           failures.push(
-            `${where} uses the plural category "${option.name}", which ${language} does not have (${[...categories].join(', ')}).`,
+            `${where} uses the plural category "${option.name}", which ${language} does not have (${[...categories].join(', ')}). Use its categories, then run: ${FIX}`,
           );
       }
       for (const [name, translated] of options.selectNames) {
@@ -197,7 +197,7 @@ export function checkIcu(catalogue: Catalogue): string[] {
         for (const option of translated)
           if (option !== 'other' && !original.includes(option))
             failures.push(
-              `${where} has the select case "${option}" for {${name}}, which its English does not.`,
+              `${where} has the select case "${option}" for {${name}}, which its English does not. Use the English's cases, then run: ${FIX}`,
             );
       }
     }
@@ -329,6 +329,24 @@ describe('catalogue check', () => {
     expect(failures).toEqual([
       expect.stringContaining('plural category "one", which ja does not have'),
     ]);
+  });
+
+  test('check_WhenIcuFailsInAnyWay_ShouldNameTheFixCommand', () => {
+    const english = '{count, plural, one {# question} other {# questions}}';
+    const failures = [
+      ...checkIcu(catalogueOf({}, { de: { 'Hello {name}': 'Hallo {vorname}' } })),
+      ...checkIcu(catalogueOf({}, { de: { [english]: '{count, plural, one {# Frage}}' } })),
+      ...checkIcu(catalogueOf({}, { ja: { [english]: '{count, plural, one {#件} other {#件}}' } })),
+      ...checkIcu(
+        catalogueOf(
+          {},
+          { de: { '{kind, select, a {A} other {B}}': '{kind, select, z {A} other {B}}' } },
+        ),
+      ),
+    ];
+
+    expect(failures).toHaveLength(4);
+    for (const failure of failures) expect(failure).toContain(FIX);
   });
 
   test('check_WhenTwoAreasShareAGlob_ShouldFail', () => {
