@@ -412,7 +412,7 @@ test('GuestFollowing_WhenNotLive_ShouldNotAnnounceTheGuestToTheApp', async ({ mo
   expect(posts.filter((post) => post.type !== 'guestLayout')).toEqual([]);
 });
 
-test('MirroredSlide_WhenReaderIsThai_ShouldKeepTheDeckPrimary', async ({ mount, page }) => {
+test('MirroredSlide_WhenReaderIsPseudo_ShouldKeepTheDeckPrimary', async ({ mount, page }) => {
   const slideText = () => page.getByTestId(GUEST_TEST_IDS.slide).innerText();
   await mount(
     <GuestFollowing view={view} state={view.state} status="live" setListening={noListening} />,
@@ -430,6 +430,21 @@ test('MirroredSlide_WhenReaderIsThai_ShouldKeepTheDeckPrimary', async ({ mount, 
     'Nothing to answer yet',
   );
   expect(await slideText()).toBe(inEnglish);
+});
+
+test('MirroredSlide_WhenReaderIsThai_ShouldKeepTheDeckPrimary', async ({ mount, page }) => {
+  // The th catalogue is still empty, so this asserts the language attributes, not the words: the shell is Thai while the
+  // mirrored slide stays in the deck's primary, English.
+  // The slide is in English (the deck's primary): the canvas carries that as its lang.
+  const state = { ...view.state, language: { code: 'en', fallbackLines: 0 } };
+  await mount(
+    <GuestFollowing view={view} state={state} status="live" setListening={noListening} />,
+    { hooksConfig: { lang: 'th' } },
+  );
+  await expect(page.locator('html')).toHaveAttribute('lang', 'th');
+  const slide = page.getByTestId(GUEST_TEST_IDS.slide).getByTestId('slide-3');
+  await expect(slide).toHaveCount(1);
+  expect(await slide.evaluate((el) => el.closest('[lang]')?.getAttribute('lang'))).toBe('en');
 });
 
 test('GuestFollowing_WhenReaderIsJapanese_ShouldShowSlideCounterThroughT', async ({

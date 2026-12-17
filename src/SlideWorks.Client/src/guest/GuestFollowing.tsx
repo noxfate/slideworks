@@ -39,6 +39,14 @@ import { useGuestLayout } from './layout/useGuestLayout';
 import { GUEST_TEST_IDS } from './testIds';
 import type { AudienceStatus } from './useAudience';
 
+// The deck's primary language on a live view. C6: a live guest view always carries translations, so a null is a broken
+// contract and is thrown (the GuestErrorBoundary catches it), never turned into the reader's language (D23).
+export function livePrimary(view: GuestView): string {
+  if (view.translations === null)
+    throw new Error('C6: a live guest view always carries translations');
+  return view.translations.primary;
+}
+
 // The slide on screen, drawn at the 1920×1080 canvas size and scaled to the width it is given, in the deck's look. A
 // black screen is a plain black box. It is a picture: inert and hidden from assistive tech, named by the caption around it.
 function MirroredSlide({
@@ -122,7 +130,7 @@ function MirroredSlide({
               state={room !== null && room.round === null ? QA_SCREEN_OFF : QA_SCREEN_PENDING}
             >
               {/* The slide's own chrome reads in the deck's primary language, not the guest's (D23). */}
-              <ScreenLanguage language={view.translations?.primary ?? null}>
+              <ScreenLanguage language={livePrimary(view)}>
                 <SlideRenderer
                   slide={{ ...slide, number: current.index, part: null, deepDive: false }}
                   deck={deck}
