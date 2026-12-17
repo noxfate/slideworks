@@ -1,6 +1,10 @@
 import { test, expect } from '@playwright/experimental-ct-react';
 import type { Page } from 'playwright/test';
 import { AppRoutes } from '../../AppRoutes';
+import { createI18n } from '@slideworks/core/i18n';
+import { QA_ASK_SHEET_TEST_IDS, QA_LIST_TEST_IDS, QA_TABS_TEST_IDS } from '../../qa/testIds';
+import { LocationProbe } from '../../test-support/LocationProbe';
+import { stubQuestionsApi } from '../../test-support/stubQuestionsApi';
 import { audienceState, guestView, translationsOff } from '../../test-support/fixtures/guestStates';
 import { stubApi } from '../../test-support/stubApi';
 import { stubDeckHub } from '../../test-support/stubDeckHub';
@@ -38,9 +42,11 @@ test.describe('phone in Thai', () => {
   }) => {
     const hub = await mountGuest(mount, page);
     await expect(chip(page)).toHaveText('ไทย');
-    await expect(chip(page)).toHaveAccessibleName('Read the slides in Thai');
-    await expect(page.getByTestId(GUEST_TEST_IDS.languageBanner)).toHaveText(
-      /Showing the slides in ไทย\./,
+    await expect(chip(page)).toHaveAccessibleName(
+      createI18n('th').t('Read the slides in {language}', { language: 'ไทย' }),
+    );
+    await expect(page.getByTestId(GUEST_TEST_IDS.languageBanner)).toContainText(
+      createI18n('th').t('Showing the slides in {language}.', { language: 'ไทย' }),
     );
     expect(hub.languageSets).toEqual([{ code: '482913', language: 'th' }]);
   });
@@ -55,8 +61,8 @@ test.describe('phone in Thai', () => {
   });
 });
 
-test.describe('phone in French', () => {
-  test.use({ locale: 'fr-FR' });
+test.describe('phone in Polish', () => {
+  test.use({ locale: 'pl-PL' });
 
   test('GuestLanguage_WhenPhoneLanguageNotOffered_ShouldStartInPrimaryWithoutBanner', async ({
     mount,
@@ -75,13 +81,14 @@ test('GuestLanguage_WhenOptionPicked_ShouldCallSetLanguageAndRemember', async ({
   const sheet = page.getByTestId(GUEST_TEST_IDS.languageSheet);
   await expect(sheet.getByRole('heading', { name: 'Read the slides in' })).toBeVisible();
   const options = sheet.getByTestId(GUEST_TEST_IDS.languageOption);
-  await expect(options).toHaveCount(4);
-  await expect(options.nth(2)).toContainText('ไทย');
-  await expect(options.nth(2)).toContainText('Thai');
-  await expect(options.nth(2)).toContainText('83% translated');
-  await expect(options.nth(0)).toContainText('Complete');
+  await expect(options).toHaveCount(16);
+  const thai = sheet.locator('[data-language="th"]');
+  await expect(thai).toContainText('ไทย');
+  await expect(thai).toContainText('Thai');
+  await expect(thai).toContainText('83% translated');
+  await expect(sheet.locator('[data-language="es"]')).toContainText('Complete');
 
-  await options.nth(2).click();
+  await thai.click();
 
   await expect(sheet).toHaveCount(0);
   await expect(chip(page)).toHaveText('ไทย');
@@ -89,9 +96,10 @@ test('GuestLanguage_WhenOptionPicked_ShouldCallSetLanguageAndRemember', async ({
   expect(await page.evaluate(() => sessionStorage.getItem('sw-guest-language:482913'))).toBe('th');
 });
 
-test('GuestLanguage_WhenTranslationsOff_ShouldShowNoChip', async ({ mount, page }) => {
+test('GuestLanguage_WhenTranslationsOff_ShouldShowThePrimaryChip', async ({ mount, page }) => {
   await mountGuest(mount, page, translationsOff(view));
-  await expect(chip(page)).toHaveCount(0);
+  await expect(chip(page)).toHaveText('EN');
+  await expect(page.getByTestId(GUEST_TEST_IDS.languageBanner)).toHaveCount(0);
   await expect(page.getByTestId(GUEST_TEST_IDS.fallbackNote)).toHaveCount(0);
 });
 
@@ -119,7 +127,7 @@ test('GuestLanguage_WhenSetLanguageFails_ShouldShowMessageAndStay', async ({ mou
   const hub = await mountGuest(mount, page);
   hub.fail('SetLanguage', 'not_joined');
   await chip(page).click();
-  await page.getByTestId(GUEST_TEST_IDS.languageOption).nth(2).click();
+  await page.locator('[data-language="th"]').click();
 
   await expect(page.getByTestId(GUEST_TEST_IDS.languageError)).toHaveText(
     "Couldn't switch language. Try again.",
@@ -180,7 +188,7 @@ test('GuestLanguage_WhenSwitchFailsAndEscapePressedMeanwhile_ShouldKeepTheSheetA
       onClose={() => closes++}
     />,
   );
-  await page.getByTestId(GUEST_TEST_IDS.languageOption).nth(2).click();
+  await page.locator('[data-language="th"]').click();
   await page.keyboard.press('Escape');
   await page.getByTestId(GUEST_TEST_IDS.languageSheet).waitFor();
 
@@ -214,6 +222,109 @@ test.describe('phone in Thai, held and banner once', () => {
     expect(
       await page.evaluate(() => sessionStorage.getItem('sw-guest-language-banner:482913')),
     ).toBe('1');
+  });
+});
+
+test.describe('language sheet and app language', () => {
+  const htmlLang = (page: Page) => page.evaluate(() => document.documentElement.lang);
+  const where = (page: Page) => page.getByTestId('location');
+
+  async function mountOnPath(
+    mount: Parameters<Parameters<typeof test>[2]>[0]['mount'],
+    page: Page,
+    route: string,
+    guest = view,
+  ) {
+    await page.setViewportSize({ width: 390, height: 844 });
+    const hub = await stubDeckHub(page, { audience: { state: guest.state } });
+    hub.setLanguageReply(thai);
+    await stubApi(page, { '/api/join/482913': { json: guest } });
+    await stubQuestionsApi(page, {});
+    await mount(
+      <LocationProbe>
+        <AppRoutes />
+      </LocationProbe>,
+      { hooksConfig: { route } },
+    );
+    await expect(page.getByTestId(GUEST_TEST_IDS.following)).toBeVisible();
+    return hub;
+  }
+
+  test('GuestLanguage_WhenOptionPicked_ShouldChangeHtmlLangAndPath', async ({ mount, page }) => {
+    await mountOnPath(mount, page, '/j/482913');
+    await chip(page).click();
+    await page.locator('[data-language="th"]').click();
+
+    await expect(chip(page)).toHaveText('ไทย');
+    expect(await htmlLang(page)).toBe('th');
+    await expect(where(page)).toHaveText('/th/j/482913');
+  });
+
+  test('GuestLanguage_WhenSetLanguageFails_ShouldKeepHtmlLangAndPath', async ({ mount, page }) => {
+    const hub = await mountOnPath(mount, page, '/j/482913');
+    hub.fail('SetLanguage', 'not_joined');
+    await chip(page).click();
+    await page.locator('[data-language="th"]').click();
+
+    await expect(page.getByTestId(GUEST_TEST_IDS.languageError)).toBeVisible();
+    expect(await htmlLang(page)).toBe('en');
+    await expect(where(page)).toHaveText('/j/482913');
+  });
+
+  test('GuestLanguage_WhenSheetOpened_ShouldListSixteenWithCoverage', async ({ mount, page }) => {
+    await mountOnPath(mount, page, '/j/482913');
+    await chip(page).click();
+    const sheet = page.getByTestId(GUEST_TEST_IDS.languageSheet);
+
+    await expect(sheet.getByTestId(GUEST_TEST_IDS.languageOption)).toHaveCount(16);
+    await expect(sheet.locator('[data-language="en"]')).toContainText('Complete');
+    await expect(sheet.locator('[data-language="th"]')).toContainText('83% translated');
+    await expect(sheet.locator('[data-language="de"]')).toContainText('Slides in English');
+  });
+
+  test('GuestLanguage_WhenOpenedOnThaiPath_ShouldStartInThaiWithBanner', async ({
+    mount,
+    page,
+  }) => {
+    const hub = await mountOnPath(mount, page, '/th/j/482913');
+
+    await expect(chip(page)).toHaveText('ไทย');
+    await expect(page.getByTestId(GUEST_TEST_IDS.languageBanner)).toBeVisible();
+    expect(hub.languageSets).toEqual([{ code: '482913', language: 'th' }]);
+    expect(await htmlLang(page)).toBe('th');
+  });
+
+  test('GuestLanguage_WhenReconnectedAfterPick_ShouldSetHubLanguageAgainAndKeepApp', async ({
+    mount,
+    page,
+  }) => {
+    const hub = await mountOnPath(mount, page, '/j/482913');
+    await chip(page).click();
+    await page.locator('[data-language="th"]').click();
+    await expect.poll(() => hub.languageSets.length).toBe(1);
+
+    hub.drop();
+
+    await expect.poll(() => hub.languageSets.length, { timeout: 15_000 }).toBe(2);
+    expect(hub.languageSets[1]).toEqual({ code: '482913', language: 'th' });
+    expect(await htmlLang(page)).toBe('th');
+    await expect(where(page)).toHaveText('/th/j/482913');
+  });
+
+  test('GuestLanguage_WhenPickedWithAnAskDraft_ShouldKeepTheDraft', async ({ mount, page }) => {
+    await mountOnPath(mount, page, '/j/482913');
+    await page.getByTestId(QA_TABS_TEST_IDS.questionsTab).click();
+    await page.getByTestId(QA_LIST_TEST_IDS.ask).click();
+    await page.getByTestId(QA_ASK_SHEET_TEST_IDS.text).fill('Half a question');
+    await page.getByTestId(QA_ASK_SHEET_TEST_IDS.close).click();
+
+    await chip(page).click();
+    await page.locator('[data-language="th"]').click();
+    await expect(chip(page)).toHaveText('ไทย');
+    await page.getByTestId(QA_TABS_TEST_IDS.questionsTab).click();
+    await page.getByTestId(QA_LIST_TEST_IDS.ask).click();
+
+    await expect(page.getByTestId(QA_ASK_SHEET_TEST_IDS.text)).toHaveValue('Half a question');
   });
 });
 

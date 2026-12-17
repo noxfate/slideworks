@@ -90,4 +90,12 @@ describe('PlaysOnChips', () => {
       "Automatic: headphones when they're in, and a pause when they come out.",
     );
   });
+
+  it('PlaysOnChips_WhenOutputsListLoudspeaker_ShouldNotAddADuplicateChip', async () => {
+    await mount('android', {
+      outputs: [{ id: 'spk', kind: 'loudspeaker', name: 'Haut-parleur' }],
+    });
+    expect(screen.getAllByText('Loudspeaker')).toHaveLength(1);
+    expect(screen.queryByText('Haut-parleur')).not.toBeOnTheScreen();
+  });
 });

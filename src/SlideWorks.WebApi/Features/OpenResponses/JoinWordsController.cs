@@ -9,6 +9,7 @@ namespace SlideWorks.WebApi.Features.OpenResponses;
 // A guest's phone on a word-cloud slide (D13): GET its view and PUT its words. Open to anonymous callers, as the join
 // code is the only credential. A submit with no sw_guest cookie is 404 no_session, the same as a code with no session.
 [Route("api/join/{code}/slides/{slide:int}")]
+[Route("{lang:uiLanguage}/api/join/{code}/slides/{slide:int}")]
 [AllowAnonymous]
 public class JoinWordsController(WordSubmissions words, OpenAnswers answers) : ApiControllerBase
 {
@@ -16,14 +17,15 @@ public class JoinWordsController(WordSubmissions words, OpenAnswers answers) : A
     [SetsGuestCookie]
     [ProducesResponseType<GuestResponseView>(StatusCodes.Status200OK)]
     [ProducesResponseType<ErrorResponse>(StatusCodes.Status404NotFound)]
-    public async Task<GuestResponseView> Get(string code, int slide, [FromQuery] string? language, CancellationToken cancellationToken)
+    public async Task<GuestResponseView> Get(string code, int slide, string? lang, CancellationToken cancellationToken)
     {
+        var chosen = lang is null ? null : UiLanguageRouteConstraint.CodeOf(lang);
         var guestId = GuestCookie.From(Request);
         if (await answers.IsOpenTextAsync(code, slide, cancellationToken))
         {
-            return await answers.ViewAsync(code, slide, guestId, language, cancellationToken);
+            return await answers.ViewAsync(code, slide, guestId, chosen, cancellationToken);
         }
-        return await words.ViewAsync(code, slide, guestId, language, cancellationToken);
+        return await words.ViewAsync(code, slide, guestId, chosen, cancellationToken);
     }
 
     [HttpPut("words")]

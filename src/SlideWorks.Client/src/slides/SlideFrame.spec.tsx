@@ -3,8 +3,11 @@ import type { Page } from 'playwright/test';
 import type { LookView, TemplateChrome } from '../api/types';
 import { lookStyle } from '../look/lookStyle';
 import { FOOTER_DATE_LABEL, lookViewOf } from '../test-support/fixtures/lookViewOf';
+import { ScreenLanguage } from '../i18n/ScreenLanguage';
+import { ScreenLanguageProbe } from '../qa/screen/ScreenLanguageProbe';
 import { Stamp } from './blocks/Stamp';
 import { SlideFrame, type SlideFrameProps } from './SlideFrame';
+import { createI18n } from '@slideworks/core/i18n';
 
 test.use({ viewport: { width: 1920, height: 1080 } });
 
@@ -425,6 +428,18 @@ test('the logo renders at the end of the footer, after the draft chip', async ({
   });
 });
 
+test('Thai marks in the footer are not clipped above or below the text box', async ({
+  mount,
+  page,
+}) => {
+  await mount(slide({ deckTitle: 'ภาษาไทย ผู้ที่ ปู่ ญี่ปุ่น', author: 'ฟ้า' }));
+
+  const text = page.getByTestId('slide-footer-text');
+  // Clipped sideways only, so a mark or descender past the line box stays visible and the box keeps its place.
+  expect(await text.evaluate((e) => getComputedStyle(e).overflowY)).toBe('visible');
+  expect(await text.evaluate((e) => getComputedStyle(e).overflowX)).toBe('clip');
+});
+
 test('a footer line too long for its row ends in an ellipsis on one line', async ({
   mount,
   page,
@@ -493,4 +508,51 @@ test('screenshot: content and title chrome', async ({ mount, page }) => {
   const frames = page.getByTestId('slide-frame');
   await expect(frames.nth(0)).toHaveScreenshot('slide-frame-content.png');
   await expect(frames.nth(1)).toHaveScreenshot('slide-frame-title.png');
+});
+
+test('SlideFrame_WhenDeepDiveOnAPseudoScreen_ShouldUseTheScreensT', async ({ mount, page }) => {
+  await mount(slide({ deepDive: true }), { hooksConfig: { lang: 'x-pseudo' } });
+
+  const pill = page.getByTestId('deep-dive-pill');
+  await expect(pill).toBeVisible();
+  await expect(pill).not.toHaveText('Deep dive');
+});
+
+test('SlideFooter_WhenDraftOnAPseudoScreen_ShouldUseTheScreensT', async ({ mount, page }) => {
+  await mount(slide({ look: talkWith({}, { draft: true }) }), {
+    hooksConfig: { lang: 'x-pseudo' },
+  });
+
+  const chip = page.getByTestId('draft-chip');
+  await expect(chip).toBeVisible();
+  await expect(chip).not.toHaveText('Draft');
+});
+
+// The screen's own language wins over the app's (C4/D23). The words must be Thai, not the outer pseudo
+// words, and the probe says which language the chrome sits in.
+function onAThaiScreen(chrome: ReturnType<typeof slide>) {
+  return (
+    <ScreenLanguage language="th">
+      {chrome}
+      <ScreenLanguageProbe />
+    </ScreenLanguage>
+  );
+}
+
+test('SlideFrame_WhenDeepDiveOnAThaiScreen_ShouldUseTheScreensT', async ({ mount, page }) => {
+  await mount(onAThaiScreen(slide({ deepDive: true })), { hooksConfig: { lang: 'x-pseudo' } });
+
+  await expect(page.getByTestId('probe-screen-language')).toHaveText('th');
+  await expect(page.getByTestId('deep-dive-pill')).toHaveText(createI18n('th').t('Deep dive'));
+});
+
+test('SlideFooter_WhenDraftOnAThaiScreen_ShouldUseTheScreensT', async ({ mount, page }) => {
+  await mount(onAThaiScreen(slide({ look: talkWith({}, { draft: true }) })), {
+    hooksConfig: { lang: 'x-pseudo' },
+  });
+
+  await expect(page.getByTestId('probe-screen-language')).toHaveText('th');
+  await expect(page.getByTestId('draft-chip')).toHaveText(
+    createI18n('th').t('Draft', { context: 'stamp' }),
+  );
 });

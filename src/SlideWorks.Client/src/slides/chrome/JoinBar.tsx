@@ -1,3 +1,4 @@
+import { useT } from '../../i18n/useT';
 import { QrCode } from '../../qr/QrCode';
 import { useJoin } from '../JoinContext';
 
@@ -5,13 +6,17 @@ import { useJoin } from '../JoinContext';
 // deck is live and its join bar is on. The frame decides when to draw it.
 export function JoinBar() {
   const joined = useJoin();
+  const t = useT();
   if (joined === null || !joined.live) return null;
   return (
     <div className="sw-join-bar" data-testid="join-bar">
       <div className="sw-join-bar-qr" data-testid="join-bar-qr">
         <QrCode
           text={joined.join.joinUrl}
-          label={`QR code to join at ${joined.join.hostLabel} with code ${joined.join.codeLabel}`}
+          label={t('QR code to join at {host} with code {code}', {
+            host: joined.join.hostLabel,
+            code: joined.join.codeLabel,
+          })}
         />
       </div>
       <div className="sw-join-bar-text">

@@ -1,0 +1,6 @@
+{
+  "ios": {
+    "NSCameraUsageDescription": "SlideWorks memindai kode: kode di laptop Anda untuk masuk, atau kode di layar besar untuk bergabung ke presentasi.",
+    "NSMicrophoneUsageDescription": "SlideWorks menggunakan mikrofon untuk mengubah ucapan Anda menjadi subtitle saat Anda presentasi, di ponsel ini; audio tidak pernah diunggah atau disimpan. Saat Anda mendengarkan presentasi, iOS juga memintanya untuk memutar suara lewat speaker telepon atau pengeras suara; tidak ada yang direkam saat itu."
+  }
+}

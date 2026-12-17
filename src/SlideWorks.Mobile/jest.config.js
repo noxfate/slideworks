@@ -5,8 +5,9 @@ module.exports = {
   setupFilesAfterEnv: ['<rootDir>/jest.setup.ts'],
   // Busy CI runners blow Jest's 5 s default.
   // The preset transforms @sentry/react-native only; its @sentry/browser and @sentry/core dependencies ship ESM.
+  // @formatjs, intl-messageformat and i18next ship ESM that the app's i18n (core's createI18n) loads.
   transformIgnorePatterns: [
-    '/node_modules/(?!(.pnpm|react-native|@react-native|@react-native-community|expo|@expo|@expo-google-fonts|react-navigation|@react-navigation|@sentry|native-base|standard-navigation))',
+    '/node_modules/(?!(.pnpm|react-native|@react-native|@react-native-community|expo|@expo|@expo-google-fonts|react-navigation|@react-navigation|@sentry|@formatjs|intl-messageformat|i18next|i18next-icu|react-i18next|native-base|standard-navigation))',
     '/node_modules/react-native-reanimated/plugin/',
     '/node_modules/@react-native/babel-preset/',
   ],

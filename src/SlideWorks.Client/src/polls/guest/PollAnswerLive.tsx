@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { ApiError } from '../../api/client';
+import { useT } from '../../i18n/useT';
 import { useGuestLanguageCode } from '../../guest/language/GuestLanguageContext';
 import type { AudiencePolls, AudienceStatus } from '../../guest/useAudience';
 import type { GuestPollView, MyAnswer, PollActivity, PollTally } from '../types';
 import { getGuestPoll, putPollAnswer } from './pollApi';
+import { pollErrorText, type PollFailure } from './pollErrorText';
 import { PollAnswerContext, type PollAnswer } from './usePollAnswer';
 
 export type PollAnswerLiveProps = {
@@ -20,42 +22,20 @@ export type PollAnswerLiveProps = {
   children: ReactNode;
 };
 
-// What the card says under "Your answer wasn't sent.", one plain sentence per refusal (SW-271 D1), so no code or
-// platform message ever reaches a guest. A picks rule the server names is reworded too; anything not listed is
-// UNKNOWN.
-const MESSAGES: Record<string, string> = {
-  too_many_answers:
-    'You’ve changed your answer a lot in the last minute. Wait a moment, then send it again.',
-  too_many_attempts: 'Too many tries from this network right now. Wait a moment, then try again.',
-  no_session: 'This talk isn’t live any more.',
-  no_guest:
-    'Your browser isn’t keeping this site’s cookie. Allow cookies for this site, then reload the page.',
-  'picks: required': 'Pick an answer first.',
-  'picks: pick one': 'Pick just one answer.',
-  'picks: duplicate': 'Each answer can be picked only once.',
-};
-const AT_MOST = /^picks: at most (\d+)$/;
-const UNKNOWN_OPTION = /^picks: unknown option \d+$/;
-const NETWORK = 'Your phone couldn’t reach the talk. Check your connection, then try again.';
-const CLOSED_BEFORE_SENT = 'The poll closed before your answer could be sent.';
-const UNKNOWN = 'Something went wrong on our side. Try again in a moment.';
-
 // The hub's own refusal (not_answered or any other code), as opposed to the connection's failure.
 const isHubException = (error: unknown) =>
   error instanceof Error && error.message.includes('HubException:');
 
-// A failed call as a sentence for the guest: an ApiError's code or rule (the body's error), or a call that never
-// reached the server.
-function messageFor(error: unknown): string {
-  if (!(error instanceof ApiError)) return NETWORK;
-  const code = error.message;
-  const max = AT_MOST.exec(code);
-  if (max) return `Pick up to ${max[1]} answers.`;
-  if (UNKNOWN_OPTION.test(code)) return 'That option isn’t on this poll any more. Pick again.';
-  return MESSAGES[code] ?? UNKNOWN;
+// A failed call as the code the card words at render: an ApiError's code or rule (the body's error), or a call that
+// never reached the server.
+function failureOf(error: unknown): PollFailure {
+  return error instanceof ApiError ? { kind: 'refused', code: error.message } : { kind: 'network' };
 }
 
-type Held = Omit<PollAnswer, 'toggle' | 'send' | 'clear'>;
+type Held = Omit<PollAnswer, 'toggle' | 'send' | 'clear' | 'error'> & {
+  // The failure, not its sentence: PollAnswerLive words it at render, so it re-words on a language change.
+  failure: PollFailure | null;
+};
 
 const samePicks = (a: number[], b: number[]) =>
   a.length === b.length && a.every((p, i) => p === b[i]);
@@ -75,7 +55,7 @@ const samePicks = (a: number[], b: number[]) =>
 //   toggle, pick several on send(); the first tap is never delayed, and a pick the server already holds sends nothing.
 //   A pick made while not live is 'queued' and goes after the reconnect's re-read if the round is still open. A 409
 //   keeps the picks, takes mine from the current view and is 'conflict'. Anything else is 'failed' with one of
-//   MESSAGES' sentences, never a code or a platform message.
+//   a failure the card words (pollErrorText), never a code or a platform message.
 class AnswerSession {
   private held: Held = {
     picks: [],
@@ -83,7 +63,7 @@ class AnswerSession {
     tally: null,
     joinedLate: false,
     state: 'loading',
-    error: null,
+    failure: null,
   };
   private readonly listeners = new Set<() => void>();
   private active = false;
@@ -155,7 +135,7 @@ class AnswerSession {
         mine: null,
         tally: null,
         joinedLate: false,
-        ...(this.held.state === 'loading' ? {} : { state: 'idle', error: null }),
+        ...(this.held.state === 'loading' ? {} : { state: 'idle', failure: null }),
       });
     }
 
@@ -197,7 +177,7 @@ class AnswerSession {
     const { state, mine } = this.held;
     if (state !== 'conflict' && state !== 'failed' && state !== 'queued') return;
     this.pending = null;
-    this.set({ picks: mine?.picks ?? [], state: 'idle', error: null });
+    this.set({ picks: mine?.picks ?? [], state: 'idle', failure: null });
   };
 
   private readonly onTally = (tally: PollTally) => {
@@ -222,7 +202,7 @@ class AnswerSession {
 
   private read(afterReconnect: boolean) {
     const read = ++this.reads;
-    if (afterReconnect && this.out === null) this.set({ state: 'loading', error: null });
+    if (afterReconnect && this.out === null) this.set({ state: 'loading', failure: null });
     const watched = afterReconnect ? this.watchIfAnswered(false) : Promise.resolve();
     void watched
       .then(() => getGuestPoll(this.code, this.language))
@@ -235,7 +215,7 @@ class AnswerSession {
           // A failed read never hides a send in progress or a conflict; the next change or reconnect reads again.
           const { state } = this.held;
           if (state === 'sending' || state === 'queued' || state === 'conflict') return;
-          this.set({ state: 'failed', error: messageFor(error) });
+          this.set({ state: 'failed', failure: failureOf(error) });
         },
       );
   }
@@ -251,22 +231,26 @@ class AnswerSession {
       tally: same ? this.merged(view.tally) : this.held.tally,
       joinedLate: same && view.joinedLate,
       picks: picks.length === 0 && this.pending === null ? (mine?.picks ?? []) : picks,
-      ...(state === 'loading' ? { state: 'idle', error: null } : {}),
+      ...(state === 'loading' ? { state: 'idle', failure: null } : {}),
     });
     void this.watchIfAnswered(true);
 
     if (this.pending === null || this.status !== 'live') return;
     if (!same || view.activity?.phase !== 'open') {
       this.pending = null;
-      this.set({ picks: mine?.picks ?? [], state: 'failed', error: CLOSED_BEFORE_SENT });
-    } else if (this.out !== null) this.set({ state: 'sending', error: null });
+      this.set({
+        picks: mine?.picks ?? [],
+        state: 'failed',
+        failure: { kind: 'closedBeforeSent' },
+      });
+    } else if (this.out !== null) this.set({ state: 'sending', failure: null });
     else this.flush();
   }
 
   private submit(picks: number[]) {
     if (this.activity.round === null) return;
     this.pending = picks;
-    if (this.status !== 'live') this.set({ state: 'queued', error: null });
+    if (this.status !== 'live') this.set({ state: 'queued', failure: null });
     else this.flush();
   }
 
@@ -277,7 +261,7 @@ class AnswerSession {
     this.pending = null;
     const mine = this.held.mine;
     if (mine !== null && samePicks(picks, mine.picks)) {
-      this.set({ state: 'idle', error: null });
+      this.set({ state: 'idle', failure: null });
       return;
     }
     this.put(picks);
@@ -288,7 +272,7 @@ class AnswerSession {
     const revision = this.held.mine?.revision ?? 0;
     const token = ++this.puts;
     this.out = token;
-    this.set({ state: 'sending', error: null });
+    this.set({ state: 'sending', failure: null });
     putPollAnswer(this.code, { round, picks, revision }, this.language).then(
       (outcome) => {
         if (!this.active || this.out !== token) return;
@@ -302,7 +286,7 @@ class AnswerSession {
             tally: same ? this.merged(outcome.current.tally) : this.held.tally,
             joinedLate: same && outcome.current.joinedLate,
             state: 'conflict',
-            error: null,
+            failure: null,
           });
         } else this.accepted(outcome.answer, picks);
       },
@@ -311,14 +295,14 @@ class AnswerSession {
         this.out = null;
         if (error instanceof ApiError) {
           this.pending = null;
-          this.set({ state: 'failed', error: messageFor(error) });
+          this.set({ state: 'failed', failure: failureOf(error) });
         } else if (this.status !== 'live') {
           // The call never reached the server because the connection went: the latest pick waits for it to come back.
           this.pending = this.pending ?? picks;
-          this.set({ state: 'queued', error: null });
+          this.set({ state: 'queued', failure: null });
         } else {
           this.pending = null;
-          this.set({ state: 'failed', error: NETWORK });
+          this.set({ state: 'failed', failure: { kind: 'network' } });
         }
       },
     );
@@ -332,10 +316,10 @@ class AnswerSession {
     });
     if (this.pending !== null) {
       if (this.status === 'live') this.flush();
-      else this.set({ state: 'queued', error: null });
+      else this.set({ state: 'queued', failure: null });
       return;
     }
-    this.set({ state: 'idle', error: null });
+    this.set({ state: 'idle', failure: null });
     // An accepted answer is the moment a refused watch is tried again.
     if (this.watch === 'refused') this.watch = 'none';
     void this.watchIfAnswered(true);
@@ -394,9 +378,16 @@ export function PollAnswerLive({ code, activity, status, polls, children }: Poll
   useEffect(() => session.follow(activity, status), [session, activity, status]);
 
   const held = useSyncExternalStore(session.subscribe, session.snapshot);
-  const answer = useMemo<PollAnswer>(
-    () => ({ ...held, toggle: session.toggle, send: session.send, clear: session.clear }),
-    [held, session],
-  );
+  const t = useT();
+  const answer = useMemo<PollAnswer>(() => {
+    const { failure, ...rest } = held;
+    return {
+      ...rest,
+      error: failure === null ? null : pollErrorText(failure, t),
+      toggle: session.toggle,
+      send: session.send,
+      clear: session.clear,
+    };
+  }, [held, session, t]);
   return <PollAnswerContext value={answer}>{children}</PollAnswerContext>;
 }

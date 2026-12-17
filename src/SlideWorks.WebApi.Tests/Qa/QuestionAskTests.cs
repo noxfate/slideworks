@@ -12,6 +12,7 @@ using SlideWorks.WebApi.Features.Polls.Contracts;
 using SlideWorks.WebApi.Features.Qa.Contracts;
 using SlideWorks.WebApi.Features.Qa.Data;
 using SlideWorks.WebApi.Tests.Support;
+using SlideWorks.WebApi.Tests.Support.ApiOnly.TranslationEngine;
 
 namespace SlideWorks.WebApi.Tests.Qa;
 
@@ -33,6 +34,7 @@ public class QuestionAskTests : QaTestFixture
         FakeAudienceRoom.AddTo(services);
         FakeRoundAnswerWriter.AddTo(services);
         FakeQuestionPublisher.AddTo(services);
+        FakeLanguageDetector.AddTo(services);
     }
 
     [Test]
@@ -51,7 +53,7 @@ public class QuestionAskTests : QaTestFixture
         question.GetProperty("number").GetInt32().ShouldBe(2);
         question.GetProperty("text").GetString().ShouldBe("How do you split a big change?");
         question.GetProperty("name").GetString().ShouldBe("Priya");
-        question.GetProperty("age").GetString().ShouldBe("now");
+        question.GetProperty("ageMinutes").GetInt32().ShouldBe(0);
         question.GetProperty("state").GetString().ShouldBe("open");
         question.GetProperty("votes").GetInt32().ShouldBe(1);
         question.GetProperty("onScreen").GetBoolean().ShouldBeFalse();
@@ -70,6 +72,19 @@ public class QuestionAskTests : QaTestFixture
         write.ExpectedRevision.ShouldBe(1);
         write.Round.ShouldBe(new PollRoundRef(seeded.DeckId, PollKind.Qa, null, null, seeded.SessionId.ToString(), seeded.RoundId.ToString(), 2));
         Publisher.PublishesOf(seeded.DeckId).ShouldBe(1);
+    }
+
+    [Test]
+    public async Task AskAsync_WhenDeckPrimaryIsThai_ShouldStoreTheQuestionInThai()
+    {
+        var seeded = await ArrangeAsync();
+        await new TranslationRowSeed(Factory.Services).SettingsAsync(seeded.DeckId, true, "th", "en");
+        await using var guest = await JoinAsync(seeded);
+
+        var response = await guest.AskAsync(seeded.Code, new AskRequest("ขอถามเรื่องการแบ่งงานหน่อยครับ", null));
+
+        response.StatusCode.ShouldBe(HttpStatusCode.Created);
+        (await QuestionsAsync(seeded.RoundId)).ShouldHaveSingleItem().Language.ShouldBe("th");
     }
 
     [Test]

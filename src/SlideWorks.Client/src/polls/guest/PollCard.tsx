@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react';
+import { useT } from '../../i18n/useT';
 import type { PollActivity } from '../types';
 import { POLL_CARD_TEST_IDS } from '../testIds';
 import { PollConflict } from './PollConflict';
@@ -9,9 +10,6 @@ import { PollQueued } from './PollQueued';
 import { PollVerdict } from './PollVerdict';
 import { OpenAnswerCard } from './OpenAnswerCard';
 import { usePollAnswer } from './usePollAnswer';
-
-const kindOf = (activity: PollActivity) =>
-  activity.pick === 'one' ? 'Poll · Pick one' : `Poll · Pick up to ${activity.max}`;
 
 const samePicks = (a: number[], b: number[]) =>
   a.length === b.length && a.every((pick, i) => pick === b[i]);
@@ -36,6 +34,7 @@ export function PollCard({
 }
 
 function ChoicePollCard({ activity, presenter }: { activity: PollActivity; presenter: string }) {
+  const t = useT();
   const answer = usePollAnswer();
   const questionId = useId();
   const mine = answer.mine?.picks ?? null;
@@ -130,11 +129,13 @@ function ChoicePollCard({ activity, presenter }: { activity: PollActivity; prese
               data-testid={POLL_CARD_TEST_IDS.kind}
               className="rounded-[4px] bg-[#eef2ff] px-1.5 py-0.5 text-[#3730a3]"
             >
-              {kindOf(activity)}
+              {activity.pick === 'one'
+                ? t('Poll · Pick one')
+                : t('Poll · Pick up to {max}', { max: activity.max })}
             </p>
             {activity.number > 1 && (
               <p data-testid={POLL_CARD_TEST_IDS.round} className="text-[#475569] normal-case">
-                {`Round ${activity.number}`}
+                {t('Round {number}', { number: activity.number })}
               </p>
             )}
           </div>
@@ -156,7 +157,7 @@ function ChoicePollCard({ activity, presenter }: { activity: PollActivity; prese
         <div className="flex shrink-0 flex-col gap-2">
           {below}
           <p aria-live="polite" className="sr-only">
-            {unlocked && activity.pick === 'upTo' ? 'You can change your answer now.' : ''}
+            {unlocked && activity.pick === 'upTo' ? t('You can change your answer now.') : ''}
           </p>
           {activity.correct !== null && (
             <PollVerdict correct={activity.correct} options={activity.options} mine={mine} />
@@ -167,7 +168,7 @@ function ChoicePollCard({ activity, presenter }: { activity: PollActivity; prese
         data-testid={POLL_CARD_TEST_IDS.privacy}
         className="shrink-0 px-1 text-[11px] text-(--sw-night-muted)"
       >
-        {`Private: ${presenter} sees totals only`}
+        {t('Private: {presenter} sees totals only', { presenter })}
       </p>
     </div>
   );

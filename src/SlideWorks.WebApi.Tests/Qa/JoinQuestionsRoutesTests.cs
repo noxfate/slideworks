@@ -9,6 +9,7 @@ using SlideWorks.WebApi.Features.Join;
 using SlideWorks.WebApi.Features.Polls;
 using SlideWorks.WebApi.Features.Qa;
 using SlideWorks.WebApi.Features.Qa.Contracts;
+using SlideWorks.WebApi.Infrastructure;
 using SlideWorks.WebApi.Infrastructure.RateLimits;
 using SlideWorks.WebApi.Realtime;
 using SlideWorks.WebApi.Tests.Support;
@@ -31,6 +32,8 @@ public class JoinQuestionsRoutesTests : PollTestFixture
 
     private FakeQuestionAsking Asking => Factory.Services.GetRequiredService<FakeQuestionAsking>();
 
+    private FakeQuestionWithdrawal Withdrawals => Factory.Services.GetRequiredService<FakeQuestionWithdrawal>();
+
     private FakeAudienceSessions Sessions => Factory.Services.GetRequiredService<FakeAudienceSessions>();
 
     protected override void ConfigurePollServices(IServiceCollection services)
@@ -38,6 +41,7 @@ public class JoinQuestionsRoutesTests : PollTestFixture
         FakeAudienceSessions.AddTo(services);
         FakeGuestQuestions.AddTo(services);
         FakeQuestionAsking.AddTo(services);
+        FakeQuestionWithdrawal.AddTo(services);
     }
 
     // A live code of the test's own, and a new window of the join-code limit: every request here comes from the same address,
@@ -66,6 +70,153 @@ public class JoinQuestionsRoutesTests : PollTestFixture
         body.GetProperty("questions")[3].GetProperty("state").GetString().ShouldBe("waiting");
         body.GetProperty("mine").GetProperty("revision").GetInt32().ShouldBe(3);
         Questions.ViewsFor(_code).ShouldBe([guest.GuestId]);
+    }
+
+    [TestCase("th", "th")]
+    [TestCase("TH", "th")]
+    [TestCase("yue", "yue")]
+    public async Task Get_WhenThaiPrefix_ShouldPassThToTheSeam(string segment, string expected)
+    {
+        await using var guest = await GuestClient.ConnectAsync(Factory);
+        Questions.SetView(_code, View());
+
+        var response = await guest.GetQuestionsAsync(_code, segment);
+        var body = await BodyAsync(response);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.OK);
+        JsonShape.AssertMatches(body, Example("guest-questions.json").GetProperty("view"), "guest-questions.json view", ScreenShapes.GuestQuestions);
+        Questions.ViewLanguagesFor(_code).ShouldBe([expected]);
+    }
+
+    [Test]
+    public async Task Get_WhenZhHantLowerCase_ShouldPassZhHant()
+    {
+        await using var guest = await GuestClient.ConnectAsync(Factory);
+        Questions.SetView(_code, View());
+
+        (await guest.GetQuestionsAsync(_code, "zh-hant")).StatusCode.ShouldBe(HttpStatusCode.OK);
+
+        Questions.ViewLanguagesFor(_code).ShouldBe(["zh-Hant"]);
+    }
+
+    [TestCase("xx")]
+    [TestCase("en-us")]
+    public async Task Get_WhenUnknownPrefix_ShouldBe404(string segment)
+    {
+        await using var guest = await GuestClient.ConnectAsync(Factory);
+        Questions.SetView(_code, View());
+
+        var response = await guest.GetQuestionsAsync(_code, segment);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        response.Content.Headers.ContentType?.MediaType.ShouldNotBe("text/html");
+        Questions.ViewsFor(_code).ShouldBeEmpty();
+    }
+
+    [Test]
+    public async Task Get_WhenUnprefixed_ShouldPassNull()
+    {
+        await using var guest = await GuestClient.ConnectAsync(Factory);
+        Questions.SetView(_code, View());
+
+        (await guest.GetQuestionsAsync(_code)).StatusCode.ShouldBe(HttpStatusCode.OK);
+
+        Questions.ViewLanguagesFor(_code).ShouldBe([null]);
+    }
+
+    [Test]
+    public async Task Get_WhenLive_ShouldCarryTheSpeakerLanguage()
+    {
+        await using var guest = await GuestClient.ConnectAsync(Factory);
+        Questions.SetView(_code, View() with { SpeakerLanguage = "ja" });
+
+        var body = await BodyAsync(await guest.GetQuestionsAsync(_code, "th"));
+
+        body.GetProperty("speakerLanguage").GetString().ShouldBe("ja");
+    }
+
+    [Test]
+    public async Task Ask_WhenJaPrefix_ShouldPassJaAndAnswer201()
+    {
+        await using var guest = await GuestClient.ConnectAsync(Factory);
+        Asking.Set(_code, new AskResult.Asked(
+            new GuestQuestion(6, "How do you handle database migrations?", "Priya", 0, QuestionStatus.Open, 1, false, true, QuestionTranslationState.None, null,
+                new QuestionSentAs(null, "th", SentAsState.Pending)),
+            new MyVotes([1, 6], 4)));
+
+        var response = await guest.AskAsync(_code, new AskRequest("How do you handle database migrations?", "Priya"), "ja");
+        var body = await BodyAsync(response);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.Created);
+        JsonShape.AssertMatches(body, Example("question-ask.json").GetProperty("created"), "question-ask.json created", ScreenShapes.QuestionAskCreated);
+        body.GetProperty("question").GetProperty("sentAs").GetProperty("state").GetString().ShouldBe("pending");
+        Asking.LanguagesFor(_code).ShouldBe(["ja"]);
+    }
+
+    [Test]
+    public async Task Vote_WhenThPrefixAndStale_ShouldPassThToTheSeam()
+    {
+        await using var guest = await GuestClient.ConnectAsync(Factory);
+        Questions.SetVote(_code, new VoteResult.Stale(View()));
+
+        var response = await guest.VoteAsync(_code, new VoteRequest(ROUND, [2], 0), "th");
+        var body = await BodyAsync(response);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.Conflict);
+        JsonShape.AssertMatches(body, Example("question-votes.json").GetProperty("stale"), "question-votes.json stale", ScreenShapes.QuestionVotesStale);
+        Questions.VoteLanguagesFor(_code).ShouldBe(["th"]);
+    }
+
+    [TestCase(GuestQaErrors.ANSWERED, HttpStatusCode.Conflict)]
+    [TestCase(GuestQaErrors.ON_SCREEN, HttpStatusCode.Conflict)]
+    [TestCase(GuestQaErrors.NO_QUESTION, HttpStatusCode.NotFound)]
+    public async Task Withdraw_WhenSeamRefuses_ShouldAnswerItsCode(string code, HttpStatusCode status)
+    {
+        await using var guest = await GuestClient.ConnectAsync(Factory);
+        Withdrawals.Refuse(_code, status == HttpStatusCode.NotFound ? new NotFoundException(code) : new ConflictException(code));
+
+        var response = await guest.WithdrawQuestionAsync(_code, 4);
+        var body = await BodyAsync(response);
+
+        response.StatusCode.ShouldBe(status);
+        JsonShape.AssertMatches(body, Example("question-withdraw.json").GetProperty("refusals")[0], "question-withdraw.json refusals", ScreenShapes.QuestionWithdraw);
+        body.GetProperty("error").GetString().ShouldBe(code);
+    }
+
+    [Test]
+    public async Task Withdraw_WhenNoCookie_ShouldBe400NoGuest()
+    {
+        await using var guest = await GuestClient.ConnectAsync(Factory, noCookie: true);
+
+        var response = await guest.WithdrawQuestionAsync(_code, 4);
+        var body = await BodyAsync(response);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        body.GetProperty("error").GetString().ShouldBe("no_guest");
+        Withdrawals.CallsFor(_code).ShouldBeEmpty();
+    }
+
+    [Test]
+    public async Task Withdraw_WhenAccepted_ShouldBe204WithNoBody()
+    {
+        await using var guest = await GuestClient.ConnectAsync(Factory);
+
+        var response = await guest.WithdrawQuestionAsync(_code, 4);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        (await response.Content.ReadAsStringAsync()).ShouldBeEmpty();
+        Withdrawals.CallsFor(_code).ShouldBe([(guest.GuestId, 4)]);
+    }
+
+    [Test]
+    public async Task Withdraw_WhenPrefixed_ShouldBe404()
+    {
+        await using var guest = await GuestClient.ConnectAsync(Factory);
+
+        var response = await guest.WithdrawQuestionAsync(_code, 4, "th");
+
+        response.StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        Withdrawals.CallsFor(_code).ShouldBeEmpty();
     }
 
     [Test]
@@ -152,14 +303,14 @@ public class JoinQuestionsRoutesTests : PollTestFixture
     {
         await using var guest = await GuestClient.ConnectAsync(Factory);
         Asking.Set(_code, new AskResult.Asked(
-            new GuestQuestion(6, "How do you handle database migrations?", "Priya", "now", QuestionStatus.Open, 1, false, true),
+            new GuestQuestion(6, "How do you handle database migrations?", "Priya", 0, QuestionStatus.Open, 1, false, true, QuestionTranslationState.None, null, null),
             new MyVotes([1, 6], 4)));
 
         var response = await guest.AskAsync(_code, new AskRequest("How do you handle database migrations?", "Priya"));
         var body = await BodyAsync(response);
 
         response.StatusCode.ShouldBe(HttpStatusCode.Created);
-        JsonShape.AssertMatches(body, Example("question-ask.json").GetProperty("created"), "question-ask.json created");
+        JsonShape.AssertMatches(body, Example("question-ask.json").GetProperty("created"), "question-ask.json created", ScreenShapes.QuestionAskCreated);
         body.GetProperty("question").GetProperty("number").GetInt32().ShouldBe(6);
         body.GetProperty("question").GetProperty("yours").GetBoolean().ShouldBeTrue();
         body.GetProperty("mine").GetProperty("picks").EnumerateArray().Select(p => p.GetInt32()).ShouldBe([1, 6]);
@@ -398,7 +549,7 @@ public class JoinQuestionsRoutesTests : PollTestFixture
             body,
             Example("question-votes.json").GetProperty("stale"),
             "question-votes.json stale",
-            new JsonShapeOptions { NullablePaths = ["current.room.round", "current.questions[].name"] });
+            ScreenShapes.QuestionVotesStale);
         body.GetProperty("error").GetString().ShouldBe("stale");
         body.GetProperty("current").GetProperty("mine").GetProperty("revision").GetInt32().ShouldBe(3);
         body.GetProperty("current").GetProperty("room").GetProperty("listRevision").GetInt64().ShouldBe(57);
@@ -611,13 +762,14 @@ public class JoinQuestionsRoutesTests : PollTestFixture
     private static GuestQuestionsView View() => new(
         new QaRoom(ROUND, QaRoomQuestions.Open, true, true, 57),
         [
-            new GuestQuestion(1, "How do you split a big change?", "Priya", "12 min", QuestionStatus.Open, 14, false, false),
-            new GuestQuestion(2, "What is the smallest slice you have shipped?", null, "9 min", QuestionStatus.Open, 9, true, false),
-            new GuestQuestion(3, "Do feature flags count as shipping?", "Sam K", "8 min", QuestionStatus.Answered, 6, false, false),
-            new GuestQuestion(4, "Who reviews the slices?", null, "2 min", QuestionStatus.Waiting, 1, false, true),
-            new GuestQuestion(6, "How do you handle database migrations?", null, "now", QuestionStatus.Open, 3, false, false),
+            new GuestQuestion(1, "How do you split a big change?", "Priya", 12, QuestionStatus.Open, 14, false, false, QuestionTranslationState.None, null, null),
+            new GuestQuestion(2, "What is the smallest slice you have shipped?", null, 9, QuestionStatus.Open, 9, true, false, QuestionTranslationState.None, null, null),
+            new GuestQuestion(3, "Do feature flags count as shipping?", "Sam K", 8, QuestionStatus.Answered, 6, false, false, QuestionTranslationState.None, null, null),
+            new GuestQuestion(4, "Who reviews the slices?", null, 2, QuestionStatus.Waiting, 1, false, true, QuestionTranslationState.None, null, null),
+            new GuestQuestion(6, "How do you handle database migrations?", null, 0, QuestionStatus.Open, 3, false, false, QuestionTranslationState.None, null, null),
         ],
-        new MyVotes([1, 4], 3));
+        new MyVotes([1, 4], 3),
+        "en");
 
     private static async Task<JsonElement> BodyAsync(HttpResponseMessage response)
     {

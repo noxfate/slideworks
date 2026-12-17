@@ -1,0 +1,34 @@
+{
+  "lint": true,
+  "globs": [
+    "src/SlideWorks.Client/src/qa/guest/{QuestionList,GuestTabs,QuestionsEmpty,ReactionRow,ReactionsLive,QuestionsLive}.tsx",
+    "src/SlideWorks.Client/src/qa/guest/usePhoneReactions.ts",
+    "src/SlideWorks.Client/src/qa/emoji.ts"
+  ],
+  "keys": {
+    "A poll is open": "Screen-reader label of the small green dot on the Slide tab while a poll is open. Not shown on screen.",
+    "A poll just opened. Showing the Slide tab.": "Read aloud (not shown) when the page switches from the Questions tab to the Slide tab because a poll opened. Two short sentences.",
+    "Answered · {count}": "Small uppercase heading over the answered questions. {count} is a number. One line at 360 px, about 20 characters of room.",
+    "Ask the first one. Other people can upvote it, and {presenter} sees which questions the room wants answered.": "Hint on the empty question list. {presenter} is the speaker's name; never translate it. About 4 lines at 360 px.",
+    "Couldn't load the questions.": "Heading of the failed state of the question list, above the Try again button. One or two lines.",
+    "Guest page": "Screen-reader label of the tab bar that holds the Slide and Questions tabs. Not shown on screen.",
+    "Loading the questions…": "Centred status while the question list loads. Keep the ellipsis.",
+    "New_question sort": "Segmented-control button that sorts the question list newest first. Sits beside Top. One word, about 8 characters of room.",
+    "No questions yet": "Title of the empty question list. One or two lines.",
+    "Questions": "Title of the question list, the label of the Questions tab (next to a count badge in a 360 px bar, about 14 characters of room) and the label of the list for screen readers.",
+    "Questions are off on this slide. You can still upvote.": "Note under the list when the speaker has turned questions off for the slide the room is on. Upvoting stays possible. Two short sentences.",
+    "React clap": "Screen-reader name of the clap reaction button. Not shown on screen.",
+    "React heart": "Screen-reader name of the heart reaction button. Not shown on screen.",
+    "React laugh": "Screen-reader name of the laugh reaction button. Not shown on screen.",
+    "React thumbs up": "Screen-reader name of the thumbs-up reaction button. Not shown on screen.",
+    "React wow": "Screen-reader name of the wow (surprised face) reaction button. Not shown on screen.",
+    "Reactions": "Screen-reader label of the row of five reaction buttons under the slide. Not shown on screen.",
+    "Slide": "Label of the Slide tab in the two-tab bar at the bottom of the guest page; it can carry a green dot. One line, about 14 characters of room.",
+    "Sort": "Screen-reader label of the Top/New sort control above the question list. Not shown on screen.",
+    "Top_question sort": "Segmented-control button that sorts the question list by most upvotes first. Sits beside New. One word, about 8 characters of room.",
+    "{count, plural, one {# open question} other {# open questions}}": "Read aloud (not shown) when the number of open questions changes. # is the number.",
+    "{count, plural, one {Questions, # open} other {Questions, # open}}": "Screen-reader name of the Questions tab when some questions are open; the visible tab shows the number in a badge. # is the number.",
+    "{count, plural, other {# open}}": "Small count next to the Questions heading, for example '4 open'. # is the number. One line, about 10 characters of room.",
+    "{presenter} has closed questions. You can still upvote.": "Note under the list when the speaker has closed questions. {presenter} is the speaker's name; never translate it. Upvoting stays possible. Two short sentences."
+  }
+}

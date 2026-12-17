@@ -1,10 +1,12 @@
 import { useEffect, useRef } from 'react';
+import { useT } from '../i18n/useT';
 import type { GuestView } from './guestView';
 import { GUEST_TEST_IDS } from './testIds';
 
 // Before Go live: early joiners wait here and the page moves on by itself. The deck's logo is not shown, because guest
 // images are only served while the session is live.
 export function GuestLobby({ view }: { view: GuestView }) {
+  const t = useT();
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => heading.current?.focus(), []);
 
@@ -26,7 +28,7 @@ export function GuestLobby({ view }: { view: GuestView }) {
           </p>
         </div>
         <span className="shrink-0 rounded-full bg-white/10 px-2.5 py-1 text-xs font-semibold text-(--sw-night-2)">
-          Not started
+          {t('Not started')}
         </span>
       </header>
       <section
@@ -44,11 +46,15 @@ export function GuestLobby({ view }: { view: GuestView }) {
           tabIndex={-1}
           className="font-head text-xl font-bold outline-none"
         >
-          Starting soon
+          {t('Starting soon')}
         </h1>
         <p className="text-sm text-(--sw-night-2)">
-          You're in early. This page moves on by itself when {view.presenterName} starts. You can
-          lock your phone.
+          {t(
+            "You're in early. This page moves on by itself when {presenter} starts. You can lock your phone.",
+            {
+              presenter: view.presenterName,
+            },
+          )}
         </p>
       </section>
     </main>

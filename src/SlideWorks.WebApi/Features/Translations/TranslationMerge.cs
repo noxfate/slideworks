@@ -28,6 +28,22 @@ public class TranslationMerge(AppDbContext db, IDeckTranslations translations, I
         return SlideTranslation.Merge(layout, slots, entries);
     }
 
+    // What a guest reading in the language sees (D21). The same as For for the primary and for a language the deck offers while
+    // translations are on. Any other language is the primary's slots with every translatable line counted as a fallback, so the
+    // phone shows the primary with SW-883's note. A layout the template does not know has no lines.
+    public static MergedSlide ForReader(Slide slide, ResolvedTemplate template, TranslationSettings settings, string? language)
+    {
+        var offered = language is null
+            || language == settings.Primary
+            || (settings.Enabled && settings.Languages.Contains(language, StringComparer.Ordinal));
+        if (offered || template.FindLayout(slide.Layout) is not { } layout)
+        {
+            return For(slide, template, settings, language);
+        }
+
+        return SlideTranslation.Merge(layout, SlideJson.Slots(slide), null);
+    }
+
     // Every live slide of the deck merged in the language, in the deck's order.
     public async Task<MergedDeck> ForDeckAsync(string deckId, string? language)
         => Merge(await LoadAsync(deckId), language);

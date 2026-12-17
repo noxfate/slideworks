@@ -33,6 +33,8 @@ public class WriteRouteTableTests : ApiTestFixture
         "/hubs/deck/negotiate",
         // The /hubs catch-all that answers 404, so unknown hubs don't get the SPA shell.
         "/hubs/{**path}",
+        // The 404 fallback for an unknown first segment before /api (an unknown language, D28); it answers 404 to every method.
+        "/{segment}/api/{**path}",
     ];
 
     [Test]
@@ -42,7 +44,7 @@ public class WriteRouteTableTests : ApiTestFixture
             .OfType<RouteEndpoint>()
             .Where(AcceptsWrites)
             .Select(endpoint => "/" + (endpoint.RoutePattern.RawText ?? "").TrimStart('/'))
-            .Where(pattern => !pattern.StartsWith("/api/", StringComparison.OrdinalIgnoreCase) && !pattern.Equals("/api", StringComparison.OrdinalIgnoreCase))
+            .Where(pattern => !IsApiPattern(pattern))
             .Where(pattern => !ALLOWED_PREFIXES_OUTSIDE_API.Any(allowed => pattern.StartsWith(allowed, StringComparison.OrdinalIgnoreCase)))
             .Where(pattern => !ALLOWED_EXACT_OUTSIDE_API.Contains(pattern, StringComparer.OrdinalIgnoreCase))
             .Distinct()
@@ -72,11 +74,12 @@ public class WriteRouteTableTests : ApiTestFixture
             "/api/decks/{id}/polls/{slide:int:min(1)}/reveal",
             "/api/decks/{id}/polls/{slide:int:min(1)}/round",
             "/api/join/{code}/poll/answer",
+            "/{lang:uiLanguage}/api/join/{code}/poll/answer",
         ]);
     }
 
     // Q4, Q6, Q7: every Q&A and reaction write (the presenter's seven actions and two settings routes, a guest's question,
-    // votes and taps) is under /api, so the guard covers it.
+    // votes and taps) is under /api (or /{lang}/api), so the guard covers it.
     [Test]
     public void Endpoints_WhenTheyAreQaWrites_ShouldAllBeUnderApi()
     {
@@ -103,8 +106,19 @@ public class WriteRouteTableTests : ApiTestFixture
             "/api/decks/{id}/qa/slides/{slide:int:min(1)}",
             "/api/join/{code}/questions",
             "/api/join/{code}/questions/votes",
+            "/api/join/{code}/questions/{number:int}",
             "/api/join/{code}/reactions",
+            "/{lang:uiLanguage}/api/join/{code}/questions",
+            "/{lang:uiLanguage}/api/join/{code}/questions/votes",
         ]);
+    }
+
+    // /api/..., or /{lang:uiLanguage}/api/... (D28): CrossSiteWriteGuard treats both as API paths (ApiPaths).
+    private static bool IsApiPattern(string pattern)
+    {
+        const string Prefixed = "/{lang:uiLanguage}";
+        var path = pattern.StartsWith(Prefixed, StringComparison.OrdinalIgnoreCase) ? pattern[Prefixed.Length..] : pattern;
+        return path.StartsWith("/api/", StringComparison.OrdinalIgnoreCase) || path.Equals("/api", StringComparison.OrdinalIgnoreCase);
     }
 
     // No method metadata means the endpoint takes any method, writes included.

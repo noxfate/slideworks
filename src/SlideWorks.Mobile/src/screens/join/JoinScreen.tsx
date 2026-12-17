@@ -1,8 +1,10 @@
 import { ActivityIndicator, StyleSheet, Text } from 'react-native';
 import { HOSTED_SERVER } from '../../links';
 import { useTheme, type Theme } from '../../theme';
+import { T } from '../../i18n/T';
+import { useT } from '../../i18n/useT';
 import { Screen } from '../../ui';
-import { NO_SESSION_LEAD, REFUSAL_ADVICE, spacedCode } from './refusals';
+import { refusalAdvice, spacedCode } from './refusals';
 import { joinTestIds } from './testIds';
 import { useGuestTalk, type GuestTalk } from './useGuestTalk';
 
@@ -27,6 +29,7 @@ export function JoinStates({
 }) {
   const theme = useTheme();
   const styles = stylesFor(theme);
+  const t = useT();
 
   if (talk.status === 'failed') throw talk.error;
 
@@ -38,17 +41,25 @@ export function JoinStates({
         </Text>
       )}
       {talk.status === 'joining' && (
-        <ActivityIndicator testID={joinTestIds.joining} color={theme.colors.accent} />
+        <ActivityIndicator
+          testID={joinTestIds.joining}
+          accessibilityLabel={t('Loading')}
+          color={theme.colors.accent}
+        />
       )}
       {talk.status === 'refused' &&
         (talk.refusal === 'no_session' ? (
           <Text testID={joinTestIds.noSession} style={styles.refusal}>
-            {NO_SESSION_LEAD}
-            <Text style={styles.strong}>{spacedCode(code)}</Text>. {REFUSAL_ADVICE.no_session}
+            <T
+              text="No live presentation uses <b>{code}</b>."
+              values={{ code: spacedCode(code) }}
+              components={{ b: <Text style={styles.strong} /> }}
+            />{' '}
+            {refusalAdvice('no_session', t)}
           </Text>
         ) : (
           <Text testID={joinTestIds.tooManyAttempts} style={styles.refusal}>
-            {REFUSAL_ADVICE.too_many_attempts}
+            {refusalAdvice('too_many_attempts', t)}
           </Text>
         ))}
       {talk.status === 'joined' && (
@@ -58,22 +69,25 @@ export function JoinStates({
           </Text>
           {talk.state.phase === 'lobby' && (
             <Text testID={joinTestIds.lobby} style={styles.body}>
-              Waiting for the talk to start.
+              {t('Waiting for the talk to start.')}
             </Text>
           )}
           {talk.state.phase === 'live' && talk.state.current && (
             <Text testID={joinTestIds.slide} style={styles.slide}>
-              Slide {talk.state.current.index} of {talk.state.current.count}
+              {t('Slide {index} of {count}', {
+                index: talk.state.current.index,
+                count: talk.state.current.count,
+              })}
             </Text>
           )}
           {talk.state.phase === 'ended' && (
             <Text testID={joinTestIds.ended} style={styles.body}>
-              The talk has ended.
+              {t('The talk has ended.')}
             </Text>
           )}
           {talk.offline && talk.state.phase !== 'ended' && (
             <Text testID={joinTestIds.offline} style={styles.muted}>
-              Reconnecting…
+              {t('Reconnecting…')}
             </Text>
           )}
         </>

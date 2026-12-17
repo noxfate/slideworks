@@ -7,6 +7,23 @@
     "orientation": "default",
     "userInterfaceStyle": "dark",
     "backgroundColor": "#0b1020",
+    "locales": {
+      "es": "./locales/es.json",
+      "fr": "./locales/fr.json",
+      "de": "./locales/de.json",
+      "it": "./locales/it.json",
+      "pt": "./locales/pt.json",
+      "nl": "./locales/nl.json",
+      "id": "./locales/id.json",
+      "ms": "./locales/ms.json",
+      "vi": "./locales/vi.json",
+      "th": "./locales/th.json",
+      "ja": "./locales/ja.json",
+      "ko": "./locales/ko.json",
+      "zh-Hans": "./locales/zh-Hans.json",
+      "zh-Hant": "./locales/zh-Hant.json",
+      "yue-Hant": "./locales/zh-Hant.json"
+    },
     "icon": "./assets/icon.png",
     "ios": {
       "bundleIdentifier": "app.slideworks.mobile",
@@ -21,6 +38,24 @@
         "NSAppTransportSecurity": {
           "NSAllowsLocalNetworking": true
         },
+        "CFBundleLocalizations": [
+          "en",
+          "es",
+          "fr",
+          "de",
+          "it",
+          "pt",
+          "nl",
+          "id",
+          "ms",
+          "vi",
+          "th",
+          "ja",
+          "ko",
+          "zh-Hans",
+          "zh-Hant",
+          "yue-Hant"
+        ],
         "ITSAppUsesNonExemptEncryption": false,
         "UIBackgroundModes": ["audio"],
         "NSMicrophoneUsageDescription": "SlideWorks uses the microphone to turn your speech into subtitles when you present, on this phone; audio is never uploaded or kept. When you listen to a talk, iOS also asks for it to play through the earpiece or the loudspeaker; nothing is recorded then.",
@@ -50,6 +85,86 @@
               "scheme": "https",
               "host": "prod.slideworks.app",
               "pathPrefix": "/j/"
+            },
+            {
+              "scheme": "https",
+              "host": "prod.slideworks.app",
+              "pathPrefix": "/en/j/"
+            },
+            {
+              "scheme": "https",
+              "host": "prod.slideworks.app",
+              "pathPrefix": "/es/j/"
+            },
+            {
+              "scheme": "https",
+              "host": "prod.slideworks.app",
+              "pathPrefix": "/fr/j/"
+            },
+            {
+              "scheme": "https",
+              "host": "prod.slideworks.app",
+              "pathPrefix": "/de/j/"
+            },
+            {
+              "scheme": "https",
+              "host": "prod.slideworks.app",
+              "pathPrefix": "/it/j/"
+            },
+            {
+              "scheme": "https",
+              "host": "prod.slideworks.app",
+              "pathPrefix": "/pt/j/"
+            },
+            {
+              "scheme": "https",
+              "host": "prod.slideworks.app",
+              "pathPrefix": "/nl/j/"
+            },
+            {
+              "scheme": "https",
+              "host": "prod.slideworks.app",
+              "pathPrefix": "/id/j/"
+            },
+            {
+              "scheme": "https",
+              "host": "prod.slideworks.app",
+              "pathPrefix": "/ms/j/"
+            },
+            {
+              "scheme": "https",
+              "host": "prod.slideworks.app",
+              "pathPrefix": "/vi/j/"
+            },
+            {
+              "scheme": "https",
+              "host": "prod.slideworks.app",
+              "pathPrefix": "/th/j/"
+            },
+            {
+              "scheme": "https",
+              "host": "prod.slideworks.app",
+              "pathPrefix": "/ja/j/"
+            },
+            {
+              "scheme": "https",
+              "host": "prod.slideworks.app",
+              "pathPrefix": "/ko/j/"
+            },
+            {
+              "scheme": "https",
+              "host": "prod.slideworks.app",
+              "pathPrefix": "/zh-hans/j/"
+            },
+            {
+              "scheme": "https",
+              "host": "prod.slideworks.app",
+              "pathPrefix": "/zh-hant/j/"
+            },
+            {
+              "scheme": "https",
+              "host": "prod.slideworks.app",
+              "pathPrefix": "/yue/j/"
             }
           ],
           "category": ["BROWSABLE", "DEFAULT"]
@@ -67,6 +182,166 @@
               "scheme": "https",
               "host": "slideworks.live",
               "pathAdvancedPattern": "/[0-9]{6}"
+            },
+            {
+              "scheme": "https",
+              "host": "slideworks.live",
+              "pathPrefix": "/en/j/"
+            },
+            {
+              "scheme": "https",
+              "host": "slideworks.live",
+              "pathPrefix": "/es/j/"
+            },
+            {
+              "scheme": "https",
+              "host": "slideworks.live",
+              "pathPrefix": "/fr/j/"
+            },
+            {
+              "scheme": "https",
+              "host": "slideworks.live",
+              "pathPrefix": "/de/j/"
+            },
+            {
+              "scheme": "https",
+              "host": "slideworks.live",
+              "pathPrefix": "/it/j/"
+            },
+            {
+              "scheme": "https",
+              "host": "slideworks.live",
+              "pathPrefix": "/pt/j/"
+            },
+            {
+              "scheme": "https",
+              "host": "slideworks.live",
+              "pathPrefix": "/nl/j/"
+            },
+            {
+              "scheme": "https",
+              "host": "slideworks.live",
+              "pathPrefix": "/id/j/"
+            },
+            {
+              "scheme": "https",
+              "host": "slideworks.live",
+              "pathPrefix": "/ms/j/"
+            },
+            {
+              "scheme": "https",
+              "host": "slideworks.live",
+              "pathPrefix": "/vi/j/"
+            },
+            {
+              "scheme": "https",
+              "host": "slideworks.live",
+              "pathPrefix": "/th/j/"
+            },
+            {
+              "scheme": "https",
+              "host": "slideworks.live",
+              "pathPrefix": "/ja/j/"
+            },
+            {
+              "scheme": "https",
+              "host": "slideworks.live",
+              "pathPrefix": "/ko/j/"
+            },
+            {
+              "scheme": "https",
+              "host": "slideworks.live",
+              "pathPrefix": "/zh-hans/j/"
+            },
+            {
+              "scheme": "https",
+              "host": "slideworks.live",
+              "pathPrefix": "/zh-hant/j/"
+            },
+            {
+              "scheme": "https",
+              "host": "slideworks.live",
+              "pathPrefix": "/yue/j/"
+            },
+            {
+              "scheme": "https",
+              "host": "slideworks.live",
+              "pathAdvancedPattern": "/en/[0-9]{6}"
+            },
+            {
+              "scheme": "https",
+              "host": "slideworks.live",
+              "pathAdvancedPattern": "/es/[0-9]{6}"
+            },
+            {
+              "scheme": "https",
+              "host": "slideworks.live",
+              "pathAdvancedPattern": "/fr/[0-9]{6}"
+            },
+            {
+              "scheme": "https",
+              "host": "slideworks.live",
+              "pathAdvancedPattern": "/de/[0-9]{6}"
+            },
+            {
+              "scheme": "https",
+              "host": "slideworks.live",
+              "pathAdvancedPattern": "/it/[0-9]{6}"
+            },
+            {
+              "scheme": "https",
+              "host": "slideworks.live",
+              "pathAdvancedPattern": "/pt/[0-9]{6}"
+            },
+            {
+              "scheme": "https",
+              "host": "slideworks.live",
+              "pathAdvancedPattern": "/nl/[0-9]{6}"
+            },
+            {
+              "scheme": "https",
+              "host": "slideworks.live",
+              "pathAdvancedPattern": "/id/[0-9]{6}"
+            },
+            {
+              "scheme": "https",
+              "host": "slideworks.live",
+              "pathAdvancedPattern": "/ms/[0-9]{6}"
+            },
+            {
+              "scheme": "https",
+              "host": "slideworks.live",
+              "pathAdvancedPattern": "/vi/[0-9]{6}"
+            },
+            {
+              "scheme": "https",
+              "host": "slideworks.live",
+              "pathAdvancedPattern": "/th/[0-9]{6}"
+            },
+            {
+              "scheme": "https",
+              "host": "slideworks.live",
+              "pathAdvancedPattern": "/ja/[0-9]{6}"
+            },
+            {
+              "scheme": "https",
+              "host": "slideworks.live",
+              "pathAdvancedPattern": "/ko/[0-9]{6}"
+            },
+            {
+              "scheme": "https",
+              "host": "slideworks.live",
+              "pathAdvancedPattern": "/zh-hans/[0-9]{6}"
+            },
+            {
+              "scheme": "https",
+              "host": "slideworks.live",
+              "pathAdvancedPattern": "/zh-hant/[0-9]{6}"
+            },
+            {
+              "scheme": "https",
+              "host": "slideworks.live",
+              "pathAdvancedPattern": "/yue/[0-9]{6}"
             }
           ],
           "category": ["BROWSABLE", "DEFAULT"]

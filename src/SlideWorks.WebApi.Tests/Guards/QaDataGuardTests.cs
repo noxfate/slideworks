@@ -9,9 +9,9 @@ namespace SlideWorks.WebApi.Tests.Guards;
 [TestFixture]
 public class QaDataGuardTests
 {
-    private const string ROWS = "Question|QaSettingsRow|QaSlideSwitchRow|ReactionTotal|ReactionGuest";
+    private const string ROWS = "Question|QuestionTranslation|QaSettingsRow|QaSlideSwitchRow|ReactionTotal|ReactionGuest";
 
-    private const string TABLES = "Questions|QaSettingsRows|QaSlideSwitchRows|ReactionTotals|ReactionGuests";
+    private const string TABLES = "Questions|QuestionTranslations|QaSettingsRows|QaSlideSwitchRows|ReactionTotals|ReactionGuests";
 
     private static readonly Regex _qaWrite = new(
         $@"new\s+({ROWS})\b"

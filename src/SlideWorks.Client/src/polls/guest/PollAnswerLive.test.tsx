@@ -1,7 +1,11 @@
 import { act, createElement, useEffect } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { I18nextProvider } from 'react-i18next';
+import { createI18n } from '@slideworks/core/i18n';
 import { ApiError } from '../../api/client';
+import { useAppLanguage } from '../../i18n/AppLanguage';
+import { FixedAppLanguage } from '../../test-support/FixedAppLanguage';
 import { GuestLanguageContext } from '../../guest/language/GuestLanguageContext';
 import type { AudiencePolls, AudienceStatus } from '../../guest/useAudience';
 import { guestPoll, pollActivity, pollTally } from '../../test-support/fixtures/pollStates';
@@ -1046,5 +1050,88 @@ describe('PollAnswerLive watch decisions (D5, D6)', () => {
 
     await act(async () => latest().toggle(3));
     expect(channel.polls.watchPoll).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('PollAnswerLive language', () => {
+  const THAI_NETWORK = 'ลองเชื่อมต่ออีกครั้ง';
+  const thai = createI18n('th', { en: {}, th: { [NETWORK]: THAI_NETWORK } });
+  const english = createI18n('en');
+
+  const renderIn = (i18n: typeof thai, activity: PollActivity) =>
+    act(async () =>
+      root.render(
+        createElement(
+          I18nextProvider,
+          { i18n },
+          createElement(PollAnswerLive, {
+            code: CODE,
+            activity,
+            status: 'live',
+            polls: channel.polls,
+            children: createElement(Probe),
+          }),
+        ),
+      ),
+    );
+
+  it('PollAnswerLive_WhenAppLanguageChangesAfterAFailedSend_ShouldWordTheFailureAgain', async () => {
+    const activity = pickOne();
+    api.putPollAnswer.mockRejectedValue(new TypeError('Failed to fetch'));
+    await renderIn(english, activity);
+    await act(async () => latest().toggle(1));
+    expect(latest()).toMatchObject({ state: 'failed', error: NETWORK });
+
+    await renderIn(thai, activity);
+
+    expect(latest()).toMatchObject({ state: 'failed', error: THAI_NETWORK, picks: [1] });
+  });
+
+  it('PollAnswerLive_WhenAppAndGuestLanguageChangeDuringASend_ShouldResolveOnceAndKeepPicks', async () => {
+    const activity = pickOne();
+    const put = deferred<AnswerOutcome>();
+    api.putPollAnswer.mockReturnValue(put.promise);
+    const app: { setLanguage: (code: string) => void } = { setLanguage: () => undefined };
+    const Switch = () => {
+      const { setLanguage } = useAppLanguage();
+      useEffect(() => {
+        app.setLanguage = setLanguage;
+      });
+      return null;
+    };
+    const renderApp = (appLanguage: string, guestLanguage: string | null) =>
+      act(async () =>
+        root.render(
+          createElement(FixedAppLanguage, {
+            language: appLanguage,
+            children: createElement(
+              GuestLanguageContext,
+              { value: guestLanguage },
+              createElement(Switch),
+              createElement(PollAnswerLive, {
+                code: CODE,
+                activity,
+                status: 'live',
+                polls: channel.polls,
+                children: createElement(Probe),
+              }),
+            ),
+          }),
+        ),
+      );
+    await renderApp('en', null);
+    await act(async () => latest().toggle(1));
+    expect(latest()).toMatchObject({ state: 'sending', picks: [1] });
+
+    await act(async () => app.setLanguage('x-pseudo'));
+    await renderApp('en', 'th');
+    await act(async () => put.reject(new TypeError('Failed to fetch')));
+
+    expect(api.putPollAnswer).toHaveBeenCalledTimes(1);
+    expect(puts()).toEqual([{ round: ROUND, picks: [1], revision: 0 }]);
+    const failed = latest();
+    expect(failed).toMatchObject({ state: 'failed', picks: [1] });
+    expect(failed.error).toBeTruthy();
+    expect(failed.error).not.toBe(NETWORK);
   });
 });

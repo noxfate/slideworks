@@ -1,0 +1,26 @@
+{
+  "lint": true,
+  "globs": ["src/SlideWorks.Client/src/qa/guest/QuestionRow.tsx"],
+  "keys": {
+    "Anonymous": "Name shown in a question's meta line when the asker chose not to give a name. Short; one word.",
+    "Hide original": "Text button after the Translated tag on another guest's translated question; closes the original box. About 15 characters of room.",
+    "Not shown to the room": "Grey 9.5 px uppercase tag on the guest's own question the speaker has hidden. Keep it short, around 22 characters.",
+    "Not translated": "Amber tag on another guest's question whose translation failed, and the heading of the guest's own failed box. 9.5 px caps, around 16 characters.",
+    "On screen now": "Green 9.5 px uppercase tag on a question the speaker is showing on the big screen. Short.",
+    "Original · {language}": "Small caps heading of the box under a translated question. {language} is the language name the question was asked in, already in the reader's language.",
+    "Reads wrong?": "Question before the Withdraw button in the guest's own question box. Tells the asker they can withdraw if the translation reads wrong. Around 18 characters.",
+    "Sent to {presenter} as": "Small caps heading of the violet box on the guest's own question; a language tag follows it. {presenter} is the speaker's name. The row is about 250 px wide, so keep it short.",
+    "Show original": "Text button after the Translated tag on another guest's translated question; opens the original-language text. About 15 characters of room.",
+    "Translated": "Violet 9.5 px uppercase tag on another guest's question that was translated for the reader. Short, around 12 characters.",
+    "Translating for {presenter}…": "Grey box on the guest's own question while its translation for the speaker is not stored yet. {presenter} is the speaker's name.",
+    "Translating…": "Grey tag with a spinner on another guest's question whose translation is not stored yet. 9.5 px caps, around 14 characters.",
+    "Upvote, {votes, plural, one {# vote} other {# votes}}: {question}": "Screen-reader label of the upvote button (not visible). {votes} is the count, {question} the question text. Needs the plural forms of the language.",
+    "Waiting for {presenter}": "Amber 9.5 px uppercase tag on the guest's own question that waits for the speaker to approve it. {presenter} is the speaker's name.",
+    "Withdraw": "Text button in the guest's own question box that takes the question back. Short, around 12 characters.",
+    "Withdraw your question: {question}": "Screen-reader label of the Withdraw button (not visible). {question} is the text of the guest's question.",
+    "You": "Tag on the guest's own question. 9.5 px caps, 3 to 5 characters.",
+    "{name} · {age}": "Meta line under a question: who asked and how long ago, joined by a middle dot. {name} is the asker's name or the word for Anonymous; {age} is a relative time such as '5 min. ago'. Do not translate the placeholders.",
+    "{presenter} sees it as you wrote it.": "Second line of the amber box on the guest's own question when it could not be translated: the speaker reads the original text. {presenter} is the speaker's name.",
+    "· {votes, plural, one {# vote} other {# votes}}": "Vote count after the meta line on an answered question, starting with a middle dot. Needs the plural forms of the language."
+  }
+}

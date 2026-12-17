@@ -104,9 +104,9 @@ public class Sw883PresenterLandscapeJourneyTests : AcceptanceTest
         await Expect(withoutButton.LandscapeFullscreen).ToHaveCountAsync(0);
     }
 
-    // A deck that never turned translations on shows no language chip, banner or fallback note.
+    // A deck that never turned translations on offers every language (D21), so the chip shows the primary's; there is no banner, note or error.
     [Test]
-    public async Task Deck_WhenTranslationsOff_ShouldShowNoLanguageChip()
+    public async Task Deck_WhenTranslationsOff_ShouldShowOnlyThePrimaryChip()
     {
         var owner = TestUser.NewApproved();
         string deckId;
@@ -122,7 +122,8 @@ public class Sw883PresenterLandscapeJourneyTests : AcceptanceTest
         var guest = await Talks.FollowAsync(await phone.NewPageAsync(), joinUrl);
         await Expect(guest.Slide).ToContainTextAsync(FIRST);
         await Expect(guest.Chip).ToHaveTextAsync("Live");
-        await Expect(guest.LanguageChip).ToHaveCountAsync(0);
+        await Expect(guest.LanguageChip).ToBeVisibleAsync();
+        await Expect(guest.LanguageChip).ToHaveTextAsync("EN");
         await Expect(guest.LanguageBanner).ToHaveCountAsync(0);
         await Expect(guest.FallbackNote).ToHaveCountAsync(0);
         await Expect(guest.LanguageError).ToHaveCountAsync(0);

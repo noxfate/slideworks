@@ -47,6 +47,8 @@ export default defineConfig({
     ctViteConfig: {
       plugins: [tailwindcss()],
       resolve: { alias: { '@contracts': contractsDir } },
+      // CT bundles a build, but mounts the dev-only pseudo-language through hooksConfig.lang (src/i18n/pseudoLanguage.ts).
+      define: { __PSEUDO_LANGUAGE__: true },
     },
   },
 });

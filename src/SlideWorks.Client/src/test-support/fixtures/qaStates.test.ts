@@ -4,12 +4,14 @@ import qaControlJson from '@contracts/screens/qa-control.json' with { type: 'jso
 import qaRoomJson from '@contracts/screens/qa-room.json' with { type: 'json' };
 import questionAskJson from '@contracts/screens/question-ask.json' with { type: 'json' };
 import questionVotesJson from '@contracts/screens/question-votes.json' with { type: 'json' };
+import questionWithdrawJson from '@contracts/screens/question-withdraw.json' with { type: 'json' };
 import questionsReportJson from '@contracts/screens/questions-report.json' with { type: 'json' };
 import { describe, expect, it } from 'vitest';
 import { REACTION_EMOJI } from '../../qa/emoji';
 import {
   ASK_REFUSALS,
   QA_REFUSALS,
+  WITHDRAW_REFUSALS,
   type AskedQuestion,
   type AskRequest,
   type GuestQuestion,
@@ -45,6 +47,7 @@ import {
   askRequest,
   guestQaErrors,
   guestQuestion,
+  guestQuestionExample,
   guestQuestions,
   qaControlView,
   qaRefusals,
@@ -62,6 +65,7 @@ import {
   tooManyReactions,
   tooManyVotes,
   voteRequest,
+  withdrawRefusals,
   votesAccepted,
   votesInvalid,
   votesRefusals,
@@ -74,27 +78,32 @@ const keys = (value: object) => Object.keys(value).sort();
 const keysOf = <T>(...names: (keyof T & string)[]) => [...names].sort();
 const ROOM_KEYS = keysOf<QaRoom>('listRevision', 'names', 'questions', 'reactions', 'round');
 const GUEST_QUESTION_KEYS = keysOf<GuestQuestion>(
-  'age',
+  'ageMinutes',
   'name',
   'number',
   'onScreen',
+  'original',
+  'sentAs',
   'state',
   'text',
+  'translation',
   'votes',
   'yours',
 );
-const VIEW_KEYS = keysOf<GuestQuestionsView>('mine', 'questions', 'room');
+const VIEW_KEYS = keysOf<GuestQuestionsView>('mine', 'questions', 'room', 'speakerLanguage');
 const MINE_KEYS = keysOf<MyVotes>('picks', 'revision');
 const SETTINGS_KEYS = keysOf<QaSettings>('names', 'questions', 'reactions', 'review', 'showOn');
 const SWITCH_KEYS = keysOf<QaSlideView>('questions', 'reactions', 'slide');
 const QA_QUESTION_KEYS = keysOf<QaQuestion>(
   'age',
+  'fromLanguage',
   'hidden',
   'name',
   'number',
   'onScreen',
   'state',
   'text',
+  'translation',
   'votes',
 );
 const CONTROL_KEYS = keysOf<QaControlView>(
@@ -108,6 +117,7 @@ const CONTROL_KEYS = keysOf<QaControlView>(
   'seq',
   'settings',
   'slides',
+  'speakerLanguage',
 );
 const ROOM_QUESTIONS: QaRoomQuestions[] = ['open', 'closed', 'offHere', 'off'];
 const STATUSES: QuestionStatus[] = ['open', 'answered', 'waiting', 'hidden'];
@@ -135,7 +145,17 @@ describe('qa-room.json', () => {
 });
 
 describe('guest-questions.json', () => {
-  it.each(['view', 'ownHidden'] as const)('the %s sample round-trips', (sample) => {
+  const SAMPLES = [
+    'view',
+    'ownHidden',
+    'translated',
+    'pending',
+    'failed',
+    'ownSentAs',
+    'ownSentAsFailed',
+  ] as const;
+
+  it.each(SAMPLES)('sample_WhenRoundTripped_ShouldMatchTypes %s', (sample) => {
     const view = guestQuestions(sample);
     expect(view).toEqual(guestQuestionsJson[sample]);
     expect(keys(view)).toEqual(VIEW_KEYS);
@@ -147,8 +167,30 @@ describe('guest-questions.json', () => {
     }
   });
 
+  it('guestQuestionsSample_WhenNotYours_ShouldHaveNoSentAs', () => {
+    for (const sample of SAMPLES)
+      for (const question of guestQuestions(sample).questions)
+        if (!question.yours) expect(question.sentAs).toBeNull();
+    expect(guestQuestionExample('ownSentAs').sentAs).toEqual(
+      expect.objectContaining({ state: 'translated' }),
+    );
+    expect(guestQuestionExample('ownSentAsFailed').sentAs?.text).toBeNull();
+  });
+
+  it('guestQuestionsSample_WhenTranslated_ShouldHaveOriginal', () => {
+    for (const sample of SAMPLES)
+      for (const question of guestQuestions(sample).questions)
+        expect(question.original !== null).toBe(question.translation === 'translated');
+    expect(guestQuestionExample('translated').original).toEqual({
+      text: 'How do you split a big change?',
+      language: 'en',
+    });
+    expect(guestQuestionExample('pending').translation).toBe('pending');
+    expect(guestQuestionExample('failed').translation).toBe('failed');
+  });
+
   it('lists questions in number order, and shows waiting or hidden only on the guest’s own', () => {
-    for (const sample of ['view', 'ownHidden'] as const) {
+    for (const sample of SAMPLES) {
       const numbers = guestQuestions(sample).questions.map((q) => q.number);
       expect(numbers).toEqual([...numbers].sort((a, b) => a - b));
       for (const question of guestQuestions(sample).questions)
@@ -208,6 +250,13 @@ describe('question-ask.json', () => {
   });
 });
 
+describe('question-withdraw.json', () => {
+  it('withdrawSample_WhenRead_ShouldHoldOneBodyPerRefusal', () => {
+    expect(withdrawRefusals()).toEqual(questionWithdrawJson.refusals);
+    expect(withdrawRefusals().map((body) => body.error)).toEqual([...WITHDRAW_REFUSALS]);
+  });
+});
+
 describe('question-votes.json', () => {
   it('round-trips the request, the 200 and the 409', () => {
     expect(voteRequest()).toEqual(questionVotesJson.request);
@@ -231,21 +280,34 @@ describe('question-votes.json', () => {
 });
 
 describe('qa-control.json', () => {
-  it.each(['live', 'notLive'] as const)('the %s sample round-trips', (sample) => {
-    const view = qaControlView(sample);
-    expect(view).toEqual(qaControlJson[sample]);
-    expect(keys(view)).toEqual(CONTROL_KEYS);
-    expect(keys(view.settings)).toEqual(SETTINGS_KEYS);
-    expect(SETTING_QUESTIONS).toContain(view.settings.questions);
-    expect(SHOW_ON).toContain(view.settings.showOn);
-    expect(keys(view.counts)).toEqual(keysOf<QaCounts>('answered', 'hidden', 'open', 'waiting'));
-    expect(keys(view.reactions)).toEqual([...REACTION_EMOJI].sort());
-    if (view.here) expect(keys(view.here)).toEqual(SWITCH_KEYS);
-    for (const slide of view.slides) expect(keys(slide)).toEqual(SWITCH_KEYS);
-    for (const question of view.questions) {
-      expect(keys(question)).toEqual(QA_QUESTION_KEYS);
-      expect(STORED_STATES).toContain(question.state);
-    }
+  it.each(['live', 'notLive', 'fromLanguage', 'notTranslated'] as const)(
+    'sample_WhenRoundTripped_ShouldMatchTypes %s',
+    (sample) => {
+      const view = qaControlView(sample);
+      expect(view).toEqual(qaControlJson[sample]);
+      expect(keys(view)).toEqual(CONTROL_KEYS);
+      expect(keys(view.settings)).toEqual(SETTINGS_KEYS);
+      expect(SETTING_QUESTIONS).toContain(view.settings.questions);
+      expect(SHOW_ON).toContain(view.settings.showOn);
+      expect(keys(view.counts)).toEqual(keysOf<QaCounts>('answered', 'hidden', 'open', 'waiting'));
+      expect(keys(view.reactions)).toEqual([...REACTION_EMOJI].sort());
+      if (view.here) expect(keys(view.here)).toEqual(SWITCH_KEYS);
+      for (const slide of view.slides) expect(keys(slide)).toEqual(SWITCH_KEYS);
+      for (const question of view.questions) {
+        expect(keys(question)).toEqual(QA_QUESTION_KEYS);
+        expect(STORED_STATES).toContain(question.state);
+      }
+    },
+  );
+
+  it('qaControlSample_WhenTranslated_ShouldNameFromLanguage', () => {
+    for (const sample of ['live', 'notLive', 'fromLanguage', 'notTranslated'] as const)
+      for (const question of qaControlView(sample).questions)
+        expect(question.translation === 'none').toBe(question.fromLanguage === null);
+    expect(qaControlView('fromLanguage').questions.map((q) => q.translation)).toContain('pending');
+    expect(qaControlView('notTranslated').questions[0]).toEqual(
+      expect.objectContaining({ fromLanguage: 'th', translation: 'failed' }),
+    );
   });
 
   it('has no round, switch, questions or counts when not live', () => {
@@ -288,7 +350,16 @@ describe('questions-report.json', () => {
       );
       for (const question of session.questions) {
         expect(keys(question)).toEqual(
-          keysOf<QuestionsReportQuestion>('askedAt', 'name', 'state', 'text', 'votes'),
+          keysOf<QuestionsReportQuestion>(
+            'askedAt',
+            'language',
+            'name',
+            'original',
+            'state',
+            'text',
+            'votes',
+            'withdrawn',
+          ),
         );
         expect(STATUSES).toContain(question.state);
       }

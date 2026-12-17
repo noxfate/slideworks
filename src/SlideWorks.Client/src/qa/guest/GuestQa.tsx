@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react';
+import { useAppLanguage } from '../../i18n/AppLanguage';
 import type { AudienceState } from '../../guest/audienceEvents';
 import type { AudienceStatus } from '../../guest/useAudience';
 import { GuestTabs, type GuestTab } from './GuestTabs';
@@ -18,13 +19,20 @@ export type GuestQaProps = {
 // and lays the tabs over SW-5's following page. GuestFollowing renders it around the slide, progress and activity.
 export function GuestQa({ code, state, status, presenter, children }: GuestQaProps) {
   const [tab, setTab] = useState<GuestTab>('slide');
+  const { language } = useAppLanguage();
   const room = state.room;
   const on = room !== null && room.questions !== 'off';
   // Questions turned off while the guest was on them: back to the slide, so turning them on again lands there too.
   if (!on && tab !== 'slide') setTab('slide');
   const shown = on ? tab : 'slide';
   return (
-    <QuestionsLive code={code} room={room} status={status} showing={shown === 'questions'}>
+    <QuestionsLive
+      code={code}
+      language={language}
+      room={room}
+      status={status}
+      showing={shown === 'questions'}
+    >
       <ReactionsLive code={code} room={room} status={status}>
         <GuestTabs
           tab={shown}

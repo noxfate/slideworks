@@ -1,8 +1,8 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { ApiError, api } from '../api/client';
-import { languageQuery, useGuestLanguageCode } from '../guest/language/GuestLanguageContext';
+import { languagePath, useGuestLanguageCode } from '../guest/language/GuestLanguageContext';
 import type { AudienceOpenResponses, AudienceStatus } from '../guest/useAudience';
-import { OPEN_RESPONSE_REREAD, openResponseErrorSentence } from './errors';
+import { OPEN_RESPONSE_REREAD } from './errors';
 import type {
   GuestResponseView,
   OpenTextEvent,
@@ -25,8 +25,9 @@ export type OpenResponse = {
   view: GuestResponseView | null;
   // The newest audience event for this slide, when one has arrived since the card mounted.
   room: RoomEvent | null;
-  // The sentence for the last failed call (errors.ts), or null.
-  error: string | null;
+  // The last failed call's code (the card words it with openResponseErrorSentence), or null. The code is undefined for
+  // a network failure.
+  error: { code: string | undefined } | null;
   sending: boolean;
   // PUT .../words or .../answer for the round the view holds. Resolves true once the server stored the entry.
   sendWords(words: string[]): Promise<boolean>;
@@ -35,8 +36,8 @@ export type OpenResponse = {
 
 type Held<T> = { key: string; value: T };
 
-function sentenceOf(error: unknown): string {
-  return openResponseErrorSentence(error instanceof ApiError ? error.code : undefined);
+function failureOf(error: unknown): { code: string | undefined } {
+  return { code: error instanceof ApiError ? error.code : undefined };
 }
 
 type RoundFields = { phase: GuestResponseView['phase']; number: number; revision: number };
@@ -79,10 +80,10 @@ export function useOpenResponse(code: string, slide: number, status: AudienceSta
   const key = `${code}:${slide}`;
   // The language the phone reads in (SW-883): the view is read again in it when it changes.
   const language = useGuestLanguageCode();
-  const base = `/api/join/${encodeURIComponent(code)}/slides/${slide}`;
+  const base = `${languagePath(language)}/api/join/${encodeURIComponent(code)}/slides/${slide}`;
   const [view, setView] = useState<Held<GuestResponseView> | null>(null);
   const [room, setRoom] = useState<Held<RoomEvent> | null>(null);
-  const [error, setError] = useState<Held<string | null> | null>(null);
+  const [error, setError] = useState<Held<{ code: string | undefined } | null> | null>(null);
   const [sending, setSending] = useState(false);
   // Moves on each effect cleanup and each send, so a send's late answer never lands on a later slide, connection or send.
   const generation = useRef(0);
@@ -117,7 +118,7 @@ export function useOpenResponse(code: string, slide: number, status: AudienceSta
     };
     const stopWords = audience?.onWordCloud(take);
     const stopText = audience?.onOpenText(take);
-    api.get<GuestResponseView>(`${base}/response${languageQuery(language)}`).then(
+    api.get<GuestResponseView>(`${base}/response`).then(
       (value) => {
         if (gone) return;
         accept(pending ? advance(value, pending) : value);
@@ -126,7 +127,7 @@ export function useOpenResponse(code: string, slide: number, status: AudienceSta
       (failure: unknown) => {
         if (gone) return;
         setView(null);
-        setError({ key, value: sentenceOf(failure) });
+        setError({ key, value: failureOf(failure) });
       },
     );
     return () => {
@@ -162,15 +163,13 @@ export function useOpenResponse(code: string, slide: number, status: AudienceSta
         return true;
       } catch (failure) {
         if (!ours()) return false;
-        setError({ key, value: sentenceOf(failure) });
+        setError({ key, value: failureOf(failure) });
         if (failure instanceof ApiError && OPEN_RESPONSE_REREAD.includes(failure.code ?? '')) {
           try {
-            const reread = await api.get<GuestResponseView>(
-              `${base}/response${languageQuery(language)}`,
-            );
+            const reread = await api.get<GuestResponseView>(`${base}/response`);
             if (ours()) accept(reread);
           } catch (reread) {
-            if (ours()) setError({ key, value: sentenceOf(reread) });
+            if (ours()) setError({ key, value: failureOf(reread) });
           }
         }
         return false;

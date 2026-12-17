@@ -10,7 +10,7 @@ export type GuestView = {
   // The player's URL when the deck is shared by link, otherwise null.
   deckUrl: string | null;
   state: AudienceState;
-  // The languages the guest can read the slides in (SW-883 K5), null while the deck's translations are off.
+  // The 16 catalogue languages a live deck offers the guest (D21), null in the lobby and after the talk.
   translations: GuestTranslations | null;
 };
 
@@ -22,6 +22,8 @@ export type GuestLanguage = {
   englishName: string;
   short: string;
   complete: number;
+  // How much of the deck exists in it: every slide, some, or none (the guest then reads the primary, D21).
+  slides: 'all' | 'some' | 'none';
 };
 
 // The deck's languages: the primary first, then the deck's list in order.

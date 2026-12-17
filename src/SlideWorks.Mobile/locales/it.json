@@ -1,0 +1,6 @@
+{
+  "ios": {
+    "NSCameraUsageDescription": "SlideWorks scansiona un codice: quello sul tuo portatile per accedere, o quello sul grande schermo per unirti a un intervento.",
+    "NSMicrophoneUsageDescription": "SlideWorks usa il microfono per trasformare la tua voce in sottotitoli quando presenti, su questo telefono; l’audio non viene mai caricato né conservato. Quando ascolti un intervento, iOS lo chiede anche per riprodurre l’audio dall’auricolare o dall’altoparlante; in quel caso non viene registrato nulla."
+  }
+}

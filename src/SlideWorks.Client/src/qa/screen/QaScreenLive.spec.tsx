@@ -4,6 +4,7 @@ import { deckPlay } from '../../test-support/fixtures/screens';
 import { guestView } from '../../test-support/fixtures/guestStates';
 import { qaControlView } from '../../test-support/fixtures/qaStates';
 import { QaScreenProbe } from '../../test-support/QaScreenProbe';
+import { ScreenLanguageProbe } from './ScreenLanguageProbe';
 import { pushQaControl, stubQaControlApi } from '../../test-support/stubQaControlApi';
 import { stubDeckHub } from '../../test-support/stubDeckHub';
 import { JoinProvider } from '../../slides/JoinContext';
@@ -376,4 +377,72 @@ test('a viewer who cannot present is none, not pending or off', async ({ mount, 
   await mount(screen(false));
   await settle(page, 300);
   expect(await stateOf(page)).toBe('none');
+});
+
+function screenWithLanguage(owner: boolean) {
+  return (
+    <JoinProvider deckId={deckId} join={liveJoin} owner={owner}>
+      <QaScreenLive deckId={deckId} owner={owner}>
+        <ScreenLanguageProbe />
+      </QaScreenLive>
+    </JoinProvider>
+  );
+}
+
+const languageOf = (page: Page) => page.getByTestId('probe-screen-language');
+
+test('QaScreenLive_WhenControlHasSpeakerLanguage_ShouldGiveTheScreenThatLanguage', async ({
+  mount,
+  page,
+}) => {
+  const { hub } = await stubLive(page, view({ speakerLanguage: 'th' }));
+  await mount(screenWithLanguage(true));
+  await watching(hub);
+
+  await expect(languageOf(page)).toHaveText('th');
+});
+
+test('QaScreenLive_WhenQuestionControlChangesSpeakerLanguage_ShouldSwitchInPlace', async ({
+  mount,
+  page,
+}) => {
+  const { hub, qa } = await stubLive(page, view({ speakerLanguage: 'th' }));
+  await mount(screenWithLanguage(true));
+  await watching(hub);
+  await expect(languageOf(page)).toHaveText('th');
+
+  pushQaControl(hub, view({ seq: qa.control().seq + 1, speakerLanguage: 'ja' }));
+
+  await expect(languageOf(page)).toHaveText('ja');
+});
+
+test('QaScreenLive_WhenReconnected_ShouldKeepTheLanguageUntilTheNextRead', async ({
+  mount,
+  page,
+}) => {
+  const { hub, qa } = await stubLive(page, view({ speakerLanguage: 'th' }));
+  await mount(screenWithLanguage(true));
+  await watching(hub);
+  await expect(languageOf(page)).toHaveText('th');
+  const watchesBefore = hub.watches.length;
+
+  // The speaker changed language while the screen was offline; the read after the reconnect is slow.
+  const slow = qa.hold('read');
+  qa.setControl(view({ seq: qa.control().seq + 1, speakerLanguage: 'ja' }));
+  hub.drop();
+  await expect.poll(() => hub.watches.length).toBeGreaterThan(watchesBefore);
+  await expect.poll(() => qa.calls.length).toBe(2);
+  await expect(languageOf(page)).toHaveText('th');
+
+  slow.release();
+  await expect(languageOf(page)).toHaveText('ja');
+});
+
+test('QaScreenLive_WhenViewerCannotPresent_ShouldStayEnglish', async ({ mount, page }) => {
+  await stubLive(page, view({ speakerLanguage: 'th' }));
+  // The app itself is in pseudo: only a screen language of its own can make this `en`.
+  await mount(screenWithLanguage(false), { hooksConfig: { lang: 'x-pseudo' } });
+  await settle(page, 300);
+
+  await expect(languageOf(page)).toHaveText('en');
 });

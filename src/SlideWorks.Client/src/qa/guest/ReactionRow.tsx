@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { REACTIONS } from '../emoji';
+import { useT } from '../../i18n/useT';
+import { REACTIONS, reactionLabel } from '../emoji';
 import { QA_REACTION_ROW_TEST_IDS, reactionButtonTestId } from '../testIds';
 import type { ReactionEmoji } from '../types';
 import { questionErrorText } from './questionErrorText';
@@ -16,6 +17,7 @@ export type ReactionRowProps = {
 // failed tap's message shows under the row as an alert. Hidden in the landscape slide-only layout, as the
 // activity card is.
 export function ReactionRow({ presenter }: ReactionRowProps) {
+  const t = useT();
   const { enabled, tap, cooling, error } = usePhoneReactions();
   // The last tapped emoji, and a count that remounts the pop so a second tap starts it again.
   const [pop, setPop] = useState<{ emoji: ReactionEmoji; taps: number } | null>(null);
@@ -24,7 +26,7 @@ export function ReactionRow({ presenter }: ReactionRowProps) {
     <div className="flex shrink-0 flex-col [@media(orientation:landscape)_and_(max-height:500px)]:hidden">
       <div
         role="group"
-        aria-label="Reactions"
+        aria-label={t('Reactions')}
         data-testid={QA_REACTION_ROW_TEST_IDS.row}
         className={`grid grid-cols-5 gap-1.5 ${cooling ? 'opacity-40' : ''}`}
       >
@@ -33,7 +35,7 @@ export function ReactionRow({ presenter }: ReactionRowProps) {
             key={reaction.key}
             type="button"
             data-testid={reactionButtonTestId(reaction.key)}
-            aria-label={`React ${reaction.name}`}
+            aria-label={reactionLabel(reaction.key, t)}
             disabled={cooling}
             onClick={() => {
               setPop((last) => ({ emoji: reaction.key, taps: (last?.taps ?? 0) + 1 }));
@@ -61,7 +63,7 @@ export function ReactionRow({ presenter }: ReactionRowProps) {
           role="alert"
           className="mt-1.5 rounded-lg bg-(--sw-bad-soft) px-2.5 py-2 text-[12px] leading-[1.4] text-(--sw-bad-ink)"
         >
-          {questionErrorText(error, { presenter })}
+          {questionErrorText(error, { presenter, t })}
         </p>
       )}
     </div>

@@ -9,7 +9,11 @@ import { stubDeckHub } from '../../test-support/stubDeckHub';
 import { GUEST_TEST_IDS } from '../testIds';
 import { GuestLanguageContext } from '../language/GuestLanguageContext';
 import { installAppBridge, sendListenState } from '../../test-support/listen/appBridge';
+import { FakeListenProvider } from '../../test-support/listen/fakeListen';
+import { SubtitleStrip } from './SubtitleStrip';
+import type { CaptionFeed } from '../../captions/captionFeed';
 import { GuestFollowingHarness } from '../../test-support/listen/GuestFollowingHarness';
+import { createI18n } from '@slideworks/core/i18n';
 
 const view = guestView('live');
 const PORTRAIT = { width: 390, height: 844 };
@@ -56,7 +60,9 @@ test('SubtitleStrip_WhenThaiGuestGetsTranslatedFinal_ShouldShowTranslatedFromEng
   hub.pushAudienceEvent(captionsState('pausedLeftApp', LIVE));
   hub.pushAudienceEvent(captionLine('finalTranslated'));
 
-  await expect(page.getByTestId(IDS.guestHeader)).toHaveText('Subtitles · translated from English');
+  await expect(page.getByTestId(IDS.guestHeader)).toHaveText(
+    createI18n('th').t('Subtitles · translated from {language}', { language: 'อังกฤษ' }),
+  );
   await expect(page.getByTestId(IDS.guestLine)).toHaveText(captionLine('finalTranslated').text);
   await expect(page.getByTestId(IDS.guestNotTranslated)).toHaveCount(0);
 });
@@ -409,4 +415,59 @@ test('SubtitleStrip_WhenLineCarriesNoSource_ShouldShowNoSource', async ({ mount,
 
   await expect(page.getByTestId(IDS.guestLine)).toHaveText(captionLine('finalTranslated').text);
   await expect(page.getByTestId(IDS.guestSource)).toHaveCount(0);
+});
+
+const translatedFeed = (): CaptionFeed => ({
+  state: captionsState('pausedLeftApp', LIVE),
+  lines: [captionLine('finalTranslated')],
+  partial: null,
+});
+
+test('SubtitleStrip_WhenReaderIsJapanese_ShouldNameSourceLanguageInJapanese', async ({
+  mount,
+  page,
+}) => {
+  await page.setViewportSize(PORTRAIT);
+  await mount(
+    <FakeListenProvider>
+      <SubtitleStrip feed={translatedFeed()} hidden={false} onHide={() => {}} onShow={() => {}} />
+    </FakeListenProvider>,
+    { hooksConfig: { lang: 'ja' } },
+  );
+  await expect(page.getByTestId(IDS.guestHeader)).toContainText('英語');
+});
+
+test('SubtitleStrip_WhenReaderIsYue_ShouldNameSourceInTraditionalChinese', async ({
+  mount,
+  page,
+}) => {
+  await page.setViewportSize(PORTRAIT);
+  await mount(
+    <FakeListenProvider>
+      <SubtitleStrip feed={translatedFeed()} hidden={false} onHide={() => {}} onShow={() => {}} />
+    </FakeListenProvider>,
+    { hooksConfig: { lang: 'yue' } },
+  );
+  await expect(page.getByTestId(IDS.guestHeader)).toContainText('英文');
+});
+
+test('SubtitleStrip_WhenReaderIsPseudoAndLineNotTranslated_ShouldWordTheRowTag', async ({
+  mount,
+  page,
+}) => {
+  await page.setViewportSize(PORTRAIT);
+  const feed: CaptionFeed = {
+    state: captionsState('pausedLeftApp', LIVE),
+    lines: [captionLine('finalNotTranslated', { lang: 'en', text: SHORT })],
+    partial: null,
+  };
+  await mount(
+    <FakeListenProvider>
+      <SubtitleStrip feed={feed} hidden={false} onHide={() => {}} onShow={() => {}} />
+    </FakeListenProvider>,
+    { hooksConfig: { lang: 'x-pseudo' } },
+  );
+  const tag = page.getByTestId(IDS.guestNotTranslated);
+  await expect(tag).toBeVisible();
+  await expect(tag).not.toHaveText('not translated');
 });

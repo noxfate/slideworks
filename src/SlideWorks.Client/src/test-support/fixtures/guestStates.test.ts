@@ -1,5 +1,6 @@
 import audienceEventsJson from '@contracts/screens/audience-events.json' with { type: 'json' };
 import guestJson from '@contracts/screens/guest.json' with { type: 'json' };
+import { CATALOGUE_LANGUAGES } from '@slideworks/core/i18n';
 import { describe, expect, it } from 'vitest';
 import { LAYOUT_NAMES, SLOT_KEYS } from '../../slides/slots';
 import { REQUIRED_SLOT_KEYS } from './layoutSlots';
@@ -90,15 +91,23 @@ describe('guest.json', () => {
     const translations = guestView('live').translations!;
     expect(keys(translations)).toEqual(['languages', 'primary']);
     expect(translations.primary).toBe('en');
-    expect(translations.languages.map((l) => l.code)).toEqual(['en', 'es', 'th', 'ja']);
+    expect(translations.languages.map((l) => l.code)).toEqual([...CATALOGUE_LANGUAGES]);
     for (const language of translations.languages)
-      expect(keys(language)).toEqual(['code', 'complete', 'englishName', 'name', 'short']);
-    expect(translations.languages[2]).toEqual({
+      expect(keys(language)).toEqual([
+        'code',
+        'complete',
+        'englishName',
+        'name',
+        'short',
+        'slides',
+      ]);
+    expect(translations.languages.find((l) => l.code === 'th')).toEqual({
       code: 'th',
       name: 'ไทย',
       englishName: 'Thai',
       short: 'ไทย',
       complete: 83,
+      slides: 'some',
     });
     expect(guestTranslations()).toEqual(translations);
     expect(guestView('lobby').translations).toBeNull();
@@ -115,9 +124,26 @@ describe('guest.json', () => {
       fallbackLines: 0,
     });
     const off = translationsOff();
-    expect(off.translations).toBeNull();
+    expect(off.translations).not.toBeNull();
     expect(off.state.language).toBeNull();
     expect(off.state.current).toEqual(guestView('live').state.current);
+  });
+
+  it('translationsOff_WhenCalled_ShouldListAll16WithOnlyThePrimaryAll', () => {
+    const off = translationsOff().translations!;
+    expect(off.languages).toHaveLength(16);
+    expect(off.languages.find((l) => l.code === off.primary)).toMatchObject({
+      complete: 100,
+      slides: 'all',
+    });
+    expect(off.languages.filter((l) => l.slides === 'all').map((l) => l.code)).toEqual([
+      off.primary,
+    ]);
+    expect(
+      off.languages
+        .filter((l) => l.code !== off.primary)
+        .every((l) => l.complete === 0 && l.slides === 'none'),
+    ).toBe(true);
   });
 
   it('sends no notes, viewers or timer anywhere', () => {

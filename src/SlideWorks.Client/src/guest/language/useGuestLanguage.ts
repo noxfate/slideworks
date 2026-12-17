@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useAppLanguage } from '../../i18n/AppLanguage';
 import type { AudienceLanguage } from '../audienceEvents';
 import type { GuestTranslations } from '../guestView';
 import { startLanguage, type StartLanguage } from './startLanguage';
@@ -22,15 +23,16 @@ function write(key: string, value: string) {
   }
 }
 
-// The language a phone starts in for this join code: the pick kept for the session, else the phone's own language.
-// Null while the deck's translations are off.
+// The language a phone starts in for this join code: the pick kept for the session, else the app's language (the path's
+// segment, else the phone's own language, else English: D10). Phone tags are matched once, by pickPhoneLanguage behind the
+// app language, so there is no second matcher here. Null while the deck's translations are off.
 export function initialLanguage(
   code: string,
   translations: GuestTranslations | null,
+  appLanguage: string,
 ): StartLanguage | null {
   if (!translations) return null;
-  const phone = typeof navigator === 'undefined' ? [] : navigator.languages;
-  return startLanguage(translations, phone, read(storageKey(code)));
+  return startLanguage(translations, [appLanguage], read(storageKey(code)));
 }
 
 // What the following screen needs to offer the language choice (SW-883 D2, D3).
@@ -58,6 +60,7 @@ export function useGuestLanguage(
   start: StartLanguage | null,
   setLanguage: (language: string) => Promise<void>,
 ): GuestLanguageControl | null {
+  const app = useAppLanguage();
   const [banner, setBanner] = useState(
     () => start?.fromPhone === true && read(bannerKey(code)) === null,
   );
@@ -70,15 +73,28 @@ export function useGuestLanguage(
     write(bannerKey(code), '1');
     setBanner(false);
   }, [code]);
+  // A pick kept for the session wins over the address: when it differs from the app language at mount, the app follows it.
+  const syncedStored = useRef(false);
+  useEffect(() => {
+    if (syncedStored.current) return;
+    syncedStored.current = true;
+    const stored = read(storageKey(code));
+    if (stored !== null && stored === start?.code && stored !== app.language) {
+      app.setLanguage(stored);
+    }
+  }, [app, code, start]);
+  const setAppLanguage = app.setLanguage;
   const pick = useCallback(
     async (next: string) => {
+      // The hub first (slide group, captions, question backfill); a refusal rejects here and changes neither language.
       await setLanguage(next);
+      setAppLanguage(next);
       setWanted(next);
       write(storageKey(code), next);
       write(bannerKey(code), '1');
       setBanner(false);
     },
-    [code, setLanguage],
+    [code, setLanguage, setAppLanguage],
   );
   if (!translations) return null;
   return {

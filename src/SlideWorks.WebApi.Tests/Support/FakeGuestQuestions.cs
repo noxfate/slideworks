@@ -15,6 +15,8 @@ public sealed class FakeGuestQuestions : IGuestQuestions
     private readonly Dictionary<string, GuestQuestionsView> _views = new(StringComparer.Ordinal);
     private readonly Dictionary<string, VoteResult> _votes = new(StringComparer.Ordinal);
     private readonly List<(string Code, string GuestId, VoteRequest Request)> _voteCalls = [];
+    private readonly List<(string Code, string? Language)> _voteLanguages = [];
+    private readonly List<(string Code, string? Language)> _viewLanguages = [];
     private readonly List<(string Code, string GuestId)> _viewCalls = [];
 
     public static void AddTo(IServiceCollection services)
@@ -54,6 +56,24 @@ public sealed class FakeGuestQuestions : IGuestQuestions
         }
     }
 
+    // The language of every vote for this code, in order: the catalogue code the route's prefix gave, null for no prefix.
+    public IReadOnlyList<string?> VoteLanguagesFor(string code)
+    {
+        lock (_gate)
+        {
+            return [.. _voteLanguages.Where(c => c.Code == code).Select(c => c.Language)];
+        }
+    }
+
+    // The language of every view read for this code, in order: the catalogue code the route's prefix gave, null for no prefix.
+    public IReadOnlyList<string?> ViewLanguagesFor(string code)
+    {
+        lock (_gate)
+        {
+            return [.. _viewLanguages.Where(c => c.Code == code).Select(c => c.Language)];
+        }
+    }
+
     // Forgets every view, result and call.
     public void Reset()
     {
@@ -63,25 +83,29 @@ public sealed class FakeGuestQuestions : IGuestQuestions
             _votes.Clear();
             _voteCalls.Clear();
             _viewCalls.Clear();
+            _voteLanguages.Clear();
+            _viewLanguages.Clear();
         }
     }
 
-    public Task<VoteResult> VoteAsync(string code, string guestId, VoteRequest request)
+    public Task<VoteResult> VoteAsync(string code, string guestId, VoteRequest request, string? language)
     {
         lock (_gate)
         {
             _voteCalls.Add((code, guestId, request));
+            _voteLanguages.Add((code, language));
             return _votes.TryGetValue(code, out var result)
                 ? Task.FromResult(result)
                 : throw new InvalidOperationException($"FakeGuestQuestions has no vote result for code {code}; call SetVote first.");
         }
     }
 
-    public Task<GuestQuestionsView?> ViewAsync(string code, string guestId)
+    public Task<GuestQuestionsView?> ViewAsync(string code, string guestId, string? language)
     {
         lock (_gate)
         {
             _viewCalls.Add((code, guestId));
+            _viewLanguages.Add((code, language));
             return Task.FromResult(_views.GetValueOrDefault(code));
         }
     }

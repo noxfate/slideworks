@@ -1,5 +1,6 @@
 import { useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { useParams } from 'react-router-dom';
+import { languageName } from '@slideworks/core/i18n';
 import type { JoinView } from '../api/types';
 import { CANVAS_HEIGHT, CANVAS_WIDTH, useCanvasScale } from '../player/useCanvasScale';
 import { OpenAnswerCard } from '../openResponses/guest/OpenAnswerCard';
@@ -7,6 +8,9 @@ import { WordCard } from '../openResponses/guest/WordCard';
 import { JoinProvider } from '../slides/JoinContext';
 import { QA_SCREEN_OFF, QA_SCREEN_PENDING, QaScreenProvider } from '../qa/screen/QaScreenContext';
 import { GuestQa } from '../qa/guest/GuestQa';
+import { useAppLanguage } from '../i18n/AppLanguage';
+import { ScreenLanguage } from '../i18n/ScreenLanguage';
+import { useT } from '../i18n/useT';
 import { SlideRenderer } from '../slides/SlideRenderer';
 import type { SlideDeck } from '../slides/slots';
 import { ActivitySlot } from './ActivitySlot';
@@ -34,6 +38,14 @@ import styles from './GuestTwoPanes.module.css';
 import { useGuestLayout } from './layout/useGuestLayout';
 import { GUEST_TEST_IDS } from './testIds';
 import type { AudienceStatus } from './useAudience';
+
+// The deck's primary language on a live view. C6: a live guest view always carries translations, so a null is a broken
+// contract and is thrown (the GuestErrorBoundary catches it), never turned into the reader's language (D23).
+export function livePrimary(view: GuestView): string {
+  if (view.translations === null)
+    throw new Error('C6: a live guest view always carries translations');
+  return view.translations.primary;
+}
 
 // The slide on screen, drawn at the 1920×1080 canvas size and scaled to the width it is given, in the deck's look. A
 // black screen is a plain black box. It is a picture: inert and hidden from assistive tech, named by the caption around it.
@@ -117,12 +129,15 @@ function MirroredSlide({
             <QaScreenProvider
               state={room !== null && room.round === null ? QA_SCREEN_OFF : QA_SCREEN_PENDING}
             >
-              <SlideRenderer
-                slide={{ ...slide, number: current.index, part: null, deepDive: false }}
-                deck={deck}
-                total={current.count}
-                step={current.step}
-              />
+              {/* The slide's own chrome reads in the deck's primary language, not the guest's (D23). */}
+              <ScreenLanguage language={livePrimary(view)}>
+                <SlideRenderer
+                  slide={{ ...slide, number: current.index, part: null, deepDive: false }}
+                  deck={deck}
+                  total={current.count}
+                  step={current.step}
+                />
+              </ScreenLanguage>
             </QaScreenProvider>
           </JoinProvider>
         </div>
@@ -160,6 +175,8 @@ export function GuestFollowing({
   screenLock?: ScreenLock;
 }) {
   const { code = '' } = useParams();
+  const t = useT();
+  const { ui } = useAppLanguage();
   const current = state.current;
   const reconnecting = status === 'reconnecting';
   const [sheetOpen, setSheetOpen] = useState(false);
@@ -175,7 +192,7 @@ export function GuestFollowing({
     language && picked ? (
       <LanguageChip
         short={picked.short}
-        label={`Read the slides in ${picked.englishName}`}
+        label={t('Read the slides in {language}', { language: languageName(picked.code, ui) })}
         onOpen={() => setSheetOpen(true)}
       />
     ) : null;
@@ -270,7 +287,7 @@ export function GuestFollowing({
                   role="status"
                   className="grid aspect-video w-full shrink-0 place-items-center rounded-[10px] border border-white/10 bg-black/30 text-sm text-(--sw-night-2) [@media(orientation:landscape)_and_(max-height:500px)]:w-[min(100cqw,calc(100cqh*16/9))] [@media(orientation:landscape)_and_(max-height:500px)]:rounded-none"
                 >
-                  Waiting for the presenter
+                  {t('Waiting for the presenter')}
                 </div>
               </div>
             )}
@@ -278,7 +295,9 @@ export function GuestFollowing({
               <div
                 className={`flex items-center gap-2.5 text-[11px] text-(--sw-night-muted) [@media(orientation:landscape)_and_(max-height:500px)]:hidden ${two ? styles.prog : ''}`}
               >
-                <span className="sr-only">{`Slide ${current.index} of ${current.count}`}</span>
+                <span className="sr-only">
+                  {t('Slide {index} of {count}', { index: current.index, count: current.count })}
+                </span>
                 <p data-testid={GUEST_TEST_IDS.progress} aria-hidden className="tabular-nums">
                   {`${current.index} / ${current.count}`}
                 </p>
@@ -317,7 +336,10 @@ export function GuestFollowing({
           </div>
           <div className={two ? `${styles.note} empty:hidden mb-3` : 'contents'}>
             {language && primary && (
-              <FallbackNote lines={language.fallbackLines} primary={primary.englishName} />
+              <FallbackNote
+                lines={language.fallbackLines}
+                primary={languageName(primary.code, ui)}
+              />
             )}
           </div>
           {captions && (

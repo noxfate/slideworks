@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/experimental-ct-react';
+import { createI18n } from '@slideworks/core/i18n/i18n';
 import { AppRoutes } from '../AppRoutes';
 import { audienceState, guestView } from '../test-support/fixtures/guestStates';
 import { stubApi } from '../test-support/stubApi';
@@ -410,4 +411,55 @@ test('GuestFollowing_WhenNotLive_ShouldNotAnnounceTheGuestToTheApp', async ({ mo
   // The layout store posts guestLayout when it mounts, live or not (C7); only the guest announcements stay quiet.
   const posts = await appPosts(page);
   expect(posts.filter((post) => post.type !== 'guestLayout')).toEqual([]);
+});
+
+test('MirroredSlide_WhenReaderIsPseudo_ShouldKeepTheDeckPrimary', async ({ mount, page }) => {
+  const slideText = () => page.getByTestId(GUEST_TEST_IDS.slide).innerText();
+  await mount(
+    <GuestFollowing view={view} state={view.state} status="live" setListening={noListening} />,
+    { hooksConfig: { lang: 'en' } },
+  );
+  const inEnglish = await slideText();
+  await page.reload();
+  // The pseudo-language stands in for a reader whose words differ from the deck's: the card below the slide changes, the
+  // slide's own words stay those of the deck's primary language.
+  await mount(
+    <GuestFollowing view={view} state={view.state} status="live" setListening={noListening} />,
+    { hooksConfig: { lang: 'x-pseudo' } },
+  );
+  await expect(page.getByTestId(GUEST_TEST_IDS.activityWaiting)).not.toHaveText(
+    'Nothing to answer yet',
+  );
+  expect(await slideText()).toBe(inEnglish);
+});
+
+test('MirroredSlide_WhenReaderIsThai_ShouldKeepTheDeckPrimary', async ({ mount, page }) => {
+  // The th catalogue is still empty, so this asserts the language attributes, not the words: the shell is Thai while the
+  // mirrored slide stays in the deck's primary, English.
+  // The slide is in English (the deck's primary): the canvas carries that as its lang.
+  const state = { ...view.state, language: { code: 'en', fallbackLines: 0 } };
+  await mount(
+    <GuestFollowing view={view} state={state} status="live" setListening={noListening} />,
+    { hooksConfig: { lang: 'th' } },
+  );
+  await expect(page.locator('html')).toHaveAttribute('lang', 'th');
+  const slide = page.getByTestId(GUEST_TEST_IDS.slide).getByTestId('slide-3');
+  await expect(slide).toHaveCount(1);
+  expect(await slide.evaluate((el) => el.closest('[lang]')?.getAttribute('lang'))).toBe('en');
+});
+
+test('GuestFollowing_WhenReaderIsJapanese_ShouldShowSlideCounterThroughT', async ({
+  mount,
+  page,
+}) => {
+  await mount(
+    <GuestFollowing view={view} state={view.state} status="live" setListening={noListening} />,
+    { hooksConfig: { lang: 'ja' } },
+  );
+  await expect(page.getByTestId(GUEST_TEST_IDS.progress)).toHaveText('3 / 12');
+  // Read from the ja catalogue, not typed here, so the check follows the translation.
+  const counter = createI18n('ja').t('Slide {index} of {count}', { index: 3, count: 12 });
+  expect(counter).toContain('3');
+  await expect(page.getByText(counter, { exact: true })).toHaveText(counter);
+  await expect(page.getByText(/\{(index|count)\}/)).toHaveCount(0);
 });

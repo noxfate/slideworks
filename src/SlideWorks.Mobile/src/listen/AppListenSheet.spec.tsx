@@ -1,8 +1,10 @@
+import { createI18n } from '@slideworks/core/i18n';
 import { useState } from 'react';
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { Platform } from 'react-native';
 import type { NativeVoice } from '../../modules/live-speech/src/LiveSpeech.types';
 import { fakeAppListen, FakeAppListenProvider } from '../test-support/listen/fakeAppListen';
+import { instanceFor } from '../i18n/I18nProvider';
 import { renderScreen } from '../test-support/renderScreen';
 import { AppListenSheet } from './AppListenSheet';
 import { listenSheetTestIds as ids } from './listenSheetTestIds';
@@ -176,5 +178,70 @@ describe('AppListenSheet', () => {
   it('AppListenSheet_WhenNoVoice_ShouldDisableStart', async () => {
     await open({ status: 'noVoice', voices: [], voice: null });
     expect(screen.getByTestId(ids.start)).toBeDisabled();
+  });
+
+  it('AppListenSheet_WhenZhHant_ShouldKeepTheNativeVariantNames', async () => {
+    const hk: NativeVoice = { ...compact, id: 'hk', name: 'Sinji', locale: 'zh-HK' };
+    await open({ language: 'zh-Hant', voices: [hk], voice: null, zhHant: null });
+    expect(screen.getByText(/^粵語 Cantonese/)).toBeOnTheScreen();
+    expect(screen.getByText(/^國語 Mandarin/)).toBeOnTheScreen();
+  });
+
+  it('AppListenSheet_WhenZhHantVariantHasNoVoice_ShouldShowTheVariantNameAlone', async () => {
+    const hk: NativeVoice = { ...compact, id: 'hk', name: 'Sinji', locale: 'zh-HK' };
+    await open({ language: 'zh-Hant', voices: [hk], voice: null, zhHant: null });
+    expect(screen.getByText('粵語 Cantonese (Sinji · zh-HK)')).toBeOnTheScreen();
+    expect(screen.getByText('國語 Mandarin')).toBeOnTheScreen();
+  });
+
+  it('AppListenSheet_WhenZhHantInAnotherPhoneLanguage_ShouldKeepVoiceAndLocaleInsideTheLabel', async () => {
+    const hk: NativeVoice = { ...compact, id: 'hk', name: 'Sinji', locale: 'zh-HK' };
+    // The whole label, separator included, is the translator's: nothing is joined around it.
+    instanceFor('de').addResource(
+      'de',
+      'app',
+      '{native} Cantonese ({voice} · {locale})',
+      '{native} Kantonesisch ({voice}, {locale})',
+    );
+    const listen = fakeAppListen({
+      sheetOpen: true,
+      voices: [hk],
+      voice: null,
+      language: 'zh-Hant',
+      zhHant: null,
+    });
+    await renderScreen(
+      <FakeAppListenProvider value={listen}>
+        <AppListenSheet />
+      </FakeAppListenProvider>,
+      { lang: 'de' },
+    );
+    expect(screen.getByTestId(ids.zhHant('zh-HK'))).toHaveTextContent(
+      '粵語 Kantonesisch (Sinji, zh-HK)',
+    );
+  });
+
+  it('AppListenSheet_WhenYue_ShouldNameTheLanguageInCantonese', async () => {
+    await open({ language: 'yue', voices: [], voice: null });
+    expect(screen.getByText('Listen in 粵語')).toBeOnTheScreen();
+  });
+
+  it('AppListenSheet_WhenPhoneIsThai_ShouldShowTheThaiSheet', async () => {
+    const listen = fakeAppListen({
+      sheetOpen: true,
+      voices: [compact],
+      voice: compact,
+      language: 'th',
+    });
+    await renderScreen(
+      <FakeAppListenProvider value={listen}>
+        <AppListenSheet />
+      </FakeAppListenProvider>,
+      { lang: 'th' },
+    );
+    const thai = createI18n('th');
+    expect(screen.getByText(thai.t('Listen in {language}', { language: 'ไทย' }))).toBeOnTheScreen();
+    expect(screen.getByText(thai.t('Start listening'))).toBeOnTheScreen();
+    expect(screen.queryByText('Start listening')).toBeNull();
   });
 });

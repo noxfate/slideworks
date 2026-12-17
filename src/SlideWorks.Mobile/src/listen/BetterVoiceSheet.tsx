@@ -1,4 +1,5 @@
 import { Text } from 'react-native';
+import { useT } from '../i18n/useT';
 import { useTheme } from '../theme';
 import { Button, Sheet } from '../ui';
 import type { NativeVoice } from '../../modules/live-speech/src/LiveSpeech.types';
@@ -19,6 +20,7 @@ export type BetterVoiceSheetProps = {
 export function BetterVoiceSheet({ open = false, voice = null, onClose }: BetterVoiceSheetProps) {
   const listen = useAppListen();
   const { colors, type } = useTheme();
+  const t = useT();
   const language = listenLanguageName(listen.language ?? '');
   const close = () => onClose?.();
   return (
@@ -26,23 +28,25 @@ export function BetterVoiceSheet({ open = false, voice = null, onClose }: Better
       testID={listenTestIds.betterVoiceSheet}
       open={open}
       onClose={close}
-      title={`Get the Enhanced ${language} voice`}
+      title={t('Get the Enhanced {language} voice', { language })}
     >
       <Text style={[type.body, { color: colors.text }]}>
-        iOS doesn&apos;t let apps download voices, so this opens Settings.
+        {t("iOS doesn't let apps download voices, so this opens Settings.")}
       </Text>
-      <Text style={[type.body, { color: colors.text }]}>1. Settings › Accessibility</Text>
-      <Text style={[type.body, { color: colors.text }]}>2. Spoken Content › Voices</Text>
+      <Text style={[type.body, { color: colors.text }]}>{t('1. Settings › Accessibility')}</Text>
+      <Text style={[type.body, { color: colors.text }]}>{t('2. Spoken Content › Voices')}</Text>
       <Text style={[type.body, { color: colors.text }]}>
-        {`3. ${language} › ${voice?.name ?? ''} (Enhanced) › Download`}
+        {t('3. {language} › {voice} (Enhanced) › Download', { language, voice: voice?.name ?? '' })}
       </Text>
-      <Text style={[type.body, { color: colors.text }]}>4. Come back: SlideWorks picks it up.</Text>
+      <Text style={[type.body, { color: colors.text }]}>
+        {t('4. Come back: SlideWorks picks it up.')}
+      </Text>
       <Text style={[type.small, { color: colors.muted }]}>
-        On Android this button opens the voice installer directly.
+        {t('On Android this button opens the voice installer directly.')}
       </Text>
       <Button
         testID={listenSheetTestIds.betterOpenSettings}
-        label="Open Settings"
+        label={t('Open Settings')}
         onPress={() => {
           void listen.openVoiceInstaller();
           close();
@@ -50,7 +54,7 @@ export function BetterVoiceSheet({ open = false, voice = null, onClose }: Better
       />
       <Button
         testID={listenSheetTestIds.betterNotNow}
-        label="Not now"
+        label={t('Not now')}
         variant="outline"
         onPress={close}
       />

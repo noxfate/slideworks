@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { ApiError, api } from '../api/client';
+import { useT } from '../i18n/useT';
 import { GuestLive } from './GuestLive';
 import { GuestOffline } from './GuestOffline';
 import { GuestShell } from './GuestShell';
@@ -18,6 +19,7 @@ type Load =
 // /j/:code and /:code, open to anyone with no sign-in. It reads GET /api/join/{code} once; GuestScreens switches on the
 // phase and status that useAudience reports from then on (GuestLive).
 export function GuestPage() {
+  const t = useT();
   const { code = '' } = useParams();
   const [result, setResult] = useState<{ code: string; load: Load } | null>(null);
   // The code the page is on now, for a read still in flight to ask whether its answer is still wanted.
@@ -66,7 +68,7 @@ export function GuestPage() {
 
   return (
     <div data-testid={GUEST_TEST_IDS.page}>
-      {load.kind === 'loading' && <p data-testid={GUEST_TEST_IDS.loading}>Loading</p>}
+      {load.kind === 'loading' && <p data-testid={GUEST_TEST_IDS.loading}>{t('Loading')}</p>}
       {load.kind === 'rejected' && <JoinCodePage code={code} error={load.error} />}
       {load.kind === 'failed' && (
         <GuestShell>

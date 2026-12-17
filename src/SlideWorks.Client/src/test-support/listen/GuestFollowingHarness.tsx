@@ -3,6 +3,7 @@ import type { AudienceEvent } from '../../guest/audienceEvents';
 import type { CaptionLine, CaptionsState } from '../../captions/types';
 import type { GuestView } from '../../guest/guestView';
 import { GuestFollowing } from '../../guest/GuestFollowing';
+import type { WebVoice } from '../../guest/listen/types';
 import type { AudienceStatus } from '../../guest/useAudience';
 import { FakeScreenLock } from './FakeScreenLock';
 import { FakeSpeechEngine } from './FakeSpeechEngine';
@@ -22,16 +23,19 @@ export function GuestFollowingHarness({
   status,
   captionsState,
   lines = [],
+  voices = [{ id: 'th1', name: 'Kanya', lang: 'th-TH', local: true }],
 }: {
   view: GuestView;
   status: AudienceStatus;
   captionsState: CaptionsState;
   lines?: CaptionLine[];
+  // The voices the fake speech engine offers; one Thai voice by default.
+  voices?: WebVoice[];
 }): ReactNode {
   const [handlers] = useState(() => new Set<(event: AudienceEvent) => void>());
   const [handle] = useState<GuestFollowingTestHandle>(() => {
     const engine = new FakeSpeechEngine();
-    engine.voiceList = [{ id: 'th1', name: 'Kanya', lang: 'th-TH', local: true }];
+    engine.voiceList = voices;
     const made = {
       engine,
       lock: new FakeScreenLock(),

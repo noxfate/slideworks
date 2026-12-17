@@ -15,7 +15,7 @@ export type TranslationLanguageView = {
   missing: number;
   missingSlides: number[];
   staleSlides: number[];
-  // The player in this language: /d/{id}/{slug}?language={code}
+  // The player in this language: /{code}/d/{id}/{slug}
   previewUrl: string;
 };
 

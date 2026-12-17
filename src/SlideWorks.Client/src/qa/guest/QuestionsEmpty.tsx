@@ -1,3 +1,4 @@
+import { useT } from '../../i18n/useT';
 import { QA_LIST_TEST_IDS } from '../testIds';
 import { useQuestions } from './useQuestions';
 
@@ -8,6 +9,7 @@ export type QuestionsEmptyProps = {
 // The list with no questions yet. The Ask button under it is the only thing to do. When the room can't ask (closed or
 // off on this slide) only the title shows: the list's closed or off-here line says why.
 export function QuestionsEmpty({ presenter }: QuestionsEmptyProps) {
+  const t = useT();
   const { room } = useQuestions();
   const canAsk = room?.questions === 'open';
   return (
@@ -19,14 +21,17 @@ export function QuestionsEmpty({ presenter }: QuestionsEmptyProps) {
         data-testid={QA_LIST_TEST_IDS.emptyTitle}
         className="font-head text-[15px] leading-[1.3] font-bold"
       >
-        No questions yet
+        {t('No questions yet')}
       </p>
       {canAsk && (
         <p
           data-testid={QA_LIST_TEST_IDS.emptyText}
           className="text-[12.5px] leading-[1.45] text-(--sw-muted)"
         >
-          {`Ask the first one. Other people can upvote it, and ${presenter} sees which questions the room wants answered.`}
+          {t(
+            'Ask the first one. Other people can upvote it, and {presenter} sees which questions the room wants answered.',
+            { presenter },
+          )}
         </p>
       )}
     </div>

@@ -17,5 +17,11 @@ public static class ProxySignInPaths
         new("/d"),
     ];
 
-    public static bool IsSkipped(PathString path) => Skipped.Any(p => path.StartsWithSegments(p));
+    // A /{catalogue language}/api path is an API path like /api (D28, C10), so it is skipped the same way: an anonymous guest
+    // read under /th/api must not redirect to sign-in or adopt an account.
+    public static bool IsSkipped(PathString path)
+    {
+        var unprefixed = ApiPaths.WithoutLanguage(path);
+        return Skipped.Any(p => unprefixed.StartsWithSegments(p));
+    }
 }

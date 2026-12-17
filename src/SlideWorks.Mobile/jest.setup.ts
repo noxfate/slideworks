@@ -5,6 +5,28 @@ import { mockStorage } from './src/test-support/nativeMocks';
 import { restoreFetch } from './src/test-support/fakeApi';
 import { resetFakeHub } from './src/test-support/fakeHub';
 
+// The phone's languages: a spec sets them with `__test.setTags(['th-TH'])`; beforeEach puts them back to US English.
+jest.mock('expo-localization', () => {
+  const { useSyncExternalStore } = require('react');
+  const listeners = new Set<() => void>();
+  let locales = [{ languageTag: 'en-US' }];
+  const setTags = (tags: string[]) => {
+    locales = tags.map((languageTag) => ({ languageTag }));
+    listeners.forEach((listener) => listener());
+  };
+  return {
+    getLocales: () => locales,
+    useLocales: () =>
+      useSyncExternalStore(
+        (listener: () => void) => {
+          listeners.add(listener);
+          return () => listeners.delete(listener);
+        },
+        () => locales,
+      ),
+    __test: { setTags },
+  };
+});
 jest.mock('expo-secure-store', () => require('./src/test-support/nativeMocks').secureStoreModule);
 jest.mock('expo-sqlite/kv-store', () => require('./src/test-support/nativeMocks').kvStoreModule);
 jest.mock('expo-web-browser', () => require('./src/test-support/nativeMocks').webBrowserModule);
@@ -477,6 +499,7 @@ jest.mock('expo-keep-awake', () => ({
 
 beforeEach(() => {
   mockStorage.reset();
+  require('expo-localization').__test.setTags(['en-US']);
   require('./src/test-support/listen/FakeLiveSpeech').fakeLiveSpeech.__test.reset();
   resetFakeHub();
   require('react-native-webview').__test.reset();

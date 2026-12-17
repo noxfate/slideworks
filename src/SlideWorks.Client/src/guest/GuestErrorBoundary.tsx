@@ -1,4 +1,5 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react';
+import { T } from '../i18n/T';
 import { GuestShell } from './GuestShell';
 import { GuestRetryButton } from './GuestRetryButton';
 import { GUEST_TEST_IDS } from './testIds';
@@ -35,9 +36,11 @@ export class GuestErrorBoundary extends Component<Props, { failed: boolean }> {
           role="alert"
           className="flex flex-1 flex-col items-center justify-center gap-3.5 px-6 text-center"
         >
-          <h1 className="font-head text-[22px] leading-tight font-bold">Couldn't join the talk</h1>
+          <h1 className="font-head text-[22px] leading-tight font-bold">
+            <T text="Couldn't join the talk" />
+          </h1>
           <p className="text-base text-(--sw-night-2)">
-            Something went wrong on our side. Try again in a moment.
+            <T text="Something went wrong on our side. Try again in a moment." />
           </p>
           <GuestRetryButton onRetry={this.retry} testId={GUEST_TEST_IDS.errorRetry} />
         </main>

@@ -19,7 +19,9 @@ namespace SlideWorks.WebApi.Features.Qa;
 // presentation state (null when the registry holds none for the deck) and that slide's switch; the session's reaction
 // totals from IReactions. Questions off reads as no open round (D3): round null, no questions, zero counts and nothing on
 // screen; the round and its questions stay stored and come back when questions leave off. Seq comes from the qa ILiveSeq scope and is taken
-// before any read, so a view stamped later never holds older rows. The questions are read before their options: a question
+// before any read, so a view stamped later never holds older rows. Each question reads in the speaker's language (D2): the
+// original with FromLanguage null when asked in it, else the stored translation, or the original marked Failed or Pending;
+// a question inside its hold with no row yet is left out, and so out of the counts (D4). SpeakerLanguage is on both views. The questions are read before their options: a question
 // and its option commit together, so every question read has its option, and a question asked between the two reads only
 // adds an option nobody lists. Per request, because it uses the database.
 [RegisterPerRequest]
@@ -32,6 +34,7 @@ public class QaReader(
     IPollTallies tallies,
     IReactions reactions,
     ILiveSeq seq,
+    ISpeakerLanguage speakerLanguage,
     TimeProvider clock)
 {
     public async Task<QaControlView> ControlAsync(string deckId)
@@ -42,12 +45,13 @@ public class QaReader(
             .OrderBy(s => s.Key)
             .Select(s => new QaSlideView(s.Key, s.Value.Questions, s.Value.Reactions))
             .ToList();
+        var language = await speakerLanguage.ForDeckAsync(deckId, CancellationToken.None);
         if (await LiveSessionAsync(deckId) is not { } session)
         {
-            return new QaControlView(stamp, false, null, current, null, slides, new QaCounts(0, 0, 0, 0), null, [], ReactionCounts.Zero);
+            return new QaControlView(stamp, false, null, current, null, slides, new QaCounts(0, 0, 0, 0), null, [], ReactionCounts.Zero, language);
         }
         var round = current.Questions == QaQuestions.Off ? null : await OpenRoundAsync(session);
-        var questions = round is { } id ? await QuestionsAsync(id) : [];
+        var questions = round is { } id ? await QuestionsAsync(id, language) : [];
         return new QaControlView(
             stamp,
             true,
@@ -58,7 +62,8 @@ public class QaReader(
             CountsOf(questions),
             questions.SingleOrDefault(q => q.OnScreen)?.Number,
             questions,
-            await reactions.TotalsAsync(session));
+            await reactions.TotalsAsync(session),
+            language);
     }
 
     // The deck's live audience session, or null when it isn't live. The phase rule is IAudienceSessions'.
@@ -77,25 +82,58 @@ public class QaReader(
             .Select(r => (Guid?)r.Id)
             .SingleOrDefaultAsync();
 
-    private async Task<IReadOnlyList<QaQuestion>> QuestionsAsync(Guid roundId)
+    // Each question as the speaker reads it (D2, D4, D5). Asked in the speaker's language: the original, None. Otherwise the
+    // speaker's stored translation (Translated), or the original marked Failed for a stored failure. With no row yet a
+    // question inside its hold is left out, here and so in the counts; after the hold it shows the original as Pending.
+    // Translations are read after the questions, so a question read always has any row stored before it.
+    private async Task<IReadOnlyList<QaQuestion>> QuestionsAsync(Guid roundId, string speaker)
     {
         var questions = await rows.QuestionsAsync(roundId);
+        var stored = (await rows.TranslationsAsync(roundId))
+            .Where(t => t.Language == speaker)
+            .ToDictionary(t => t.Position);
         var texts = await db.PollOptions.AsNoTracking()
             .Where(o => o.RoundId == roundId)
             .ToDictionaryAsync(o => o.Position, o => o.Text);
         var tally = await tallies.ReadAsync(roundId.ToString(), texts.Count);
         var now = clock.GetUtcNow();
-        return questions
-            .Select(q => new QaQuestion(
+        var shown = new List<QaQuestion>();
+        foreach (var q in questions)
+        {
+            var (text, from, translation) = ReadingOf(q, texts[q.Position], speaker, stored.GetValueOrDefault(q.Position), now);
+            if (translation == null)
+            {
+                continue;
+            }
+            shown.Add(new QaQuestion(
                 q.Position + 1,
-                texts[q.Position],
+                text,
                 q.Name,
                 QuestionAge.Label(q.AskedAt, now),
                 q.State,
                 q.HiddenAt != null,
                 q.OnScreen,
-                tally.Counts[q.Position]))
-            .ToList();
+                tally.Counts[q.Position],
+                from,
+                translation.Value));
+        }
+        return shown;
+    }
+
+    // The text, the language it was asked in (null in the speaker's own) and how it reads; the state is null while held.
+    private static (string Text, string? From, QuestionTranslationState? State) ReadingOf(Question q, string original, string speaker, QuestionTranslation? row, DateTimeOffset now)
+    {
+        if (q.Language == speaker)
+        {
+            return (original, null, QuestionTranslationState.None);
+        }
+        return row switch
+        {
+            { Outcome: QuestionTranslationOutcome.Translated, Text: { } text } => (text, q.Language, QuestionTranslationState.Translated),
+            { } => (original, q.Language, QuestionTranslationState.Failed),
+            null when QuestionHold.IsHeld(q.AskedAt, now) => (original, q.Language, null),
+            null => (original, q.Language, QuestionTranslationState.Pending),
+        };
     }
 
     // The presenter's slide and its switch. A position past the end of the deck (slides removed while live) is the last

@@ -70,6 +70,31 @@ public class QuestionBodyPrivacyTests : QaTestFixture
         }
     }
 
+    // C8: SentAs is only on the asker's own question. Another guest's Thai question, whose English row is stored, is in the
+    // other guest's raw GET and raw stale-vote "current" with no sentAs value, while the asker's own GET carries one.
+    [Test]
+    public async Task Bodies_WhenAnotherGuestsQuestionHasSpeakerTranslation_ShouldNotCarrySentAsInRawBodies()
+    {
+        var qa = await SeedQaAsync();
+        Rooms.Set(qa.DeckId, new QaRoom(qa.RoundId.ToString(), QaRoomQuestions.Open, true, true, 3));
+        await using var asker = await JoinAsync(qa);
+        await using var other = await JoinAsync(qa);
+        var question = await QaRowSeed.QuestionAsync(qa.RoundId, "แบ่งการเปลี่ยนแปลงอย่างไร", language: "th", guestId: asker.GuestId);
+        await QaRowSeed.TranslationAsync(qa.RoundId, question.Position, "en", "How do you split a change?");
+
+        var own = await (await asker.GetQuestionsAsync(qa.Code, "th")).Content.ReadAsStringAsync();
+        var get = await (await other.GetQuestionsAsync(qa.Code, "th")).Content.ReadAsStringAsync();
+        var stale = await (await other.VoteAsync(qa.Code, new VoteRequest(qa.RoundId.ToString(), [1], 5), "th")).Content.ReadAsStringAsync();
+
+        own.ShouldContain("\"sentAs\":{");
+        foreach (var (route, body) in new[] { ("GET", get), ("PUT votes 409", stale) })
+        {
+            body.ShouldContain("\"sentAs\":null", Case.Sensitive, route);
+            body.ShouldNotContain("\"sentAs\":{", Case.Sensitive, route);
+            body.ShouldNotContain("How do you split a change?", Case.Sensitive, route);
+        }
+    }
+
     // A live deck with one visible question and the asker's secret one in this state, upvoted by SECRET_VOTES guests while
     // it was open; then the asker's GET, the status of another guest's ask, and that guest's raw GET, stale vote and ask
     // bodies, by route.

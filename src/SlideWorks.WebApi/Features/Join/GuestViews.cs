@@ -53,6 +53,6 @@ public class GuestViews(
             await looks.ForAsync(deck, CancellationToken.None),
             deck.Sharing == DeckSharing.Link ? publicUrls.Deck(deck.Id, deck.Slug) : null,
             state,
-            await translations.ForDeckAsync(found.DeckId));
+            found.Phase == AudiencePhase.Live ? await translations.ForDeckAsync(found.DeckId) : null);
     }
 }

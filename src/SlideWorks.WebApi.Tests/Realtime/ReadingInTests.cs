@@ -53,7 +53,19 @@ public class ReadingInTests : ApiTestFixture
     }
 
     [Test]
-    public async Task ReadingIn_WhenAGuestPicksALanguageTheDeckDoesNotOffer_ShouldCountThemInThePrimary()
+    public async Task ReadingIn_WhenAGuestPicksALanguageTheDeckDoesNotOffer_ShouldCountThemInThatLanguage()
+    {
+        var (deck, code) = await LiveDeckAsync();
+        await JoinAsync(code);
+        await JoinAsync(code, "ko");
+
+        var reading = await ReadingInAsync(deck);
+
+        reading.ShouldBe([new ReadingInCount("en", 1), new ReadingInCount("ko", 1)]);
+    }
+
+    [Test]
+    public async Task ReadingIn_WhenGuestsReadKoAndTh_ShouldListPrimaryThenThThenKo()
     {
         var (deck, code) = await LiveDeckAsync();
         await JoinAsync(code, "ko");
@@ -61,7 +73,7 @@ public class ReadingInTests : ApiTestFixture
 
         var reading = await ReadingInAsync(deck);
 
-        reading.ShouldBe([new ReadingInCount("en", 1), new ReadingInCount("th", 1)]);
+        reading.ShouldBe([new ReadingInCount("en", 0), new ReadingInCount("th", 1), new ReadingInCount("ko", 1)]);
     }
 
     [Test]

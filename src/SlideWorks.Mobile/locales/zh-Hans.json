@@ -1,0 +1,6 @@
+{
+  "ios": {
+    "NSCameraUsageDescription": "SlideWorks 会扫描二维码：用笔记本电脑上的二维码登录，或用大屏幕上的二维码加入演讲。",
+    "NSMicrophoneUsageDescription": "SlideWorks 会在你演讲时使用麦克风，在这部手机上把你的讲话转成字幕；音频绝不会被上传或保存。当你听讲时，iOS 也会请求该权限，以便通过听筒或扬声器播放声音；此时不会录制任何内容。"
+  }
+}

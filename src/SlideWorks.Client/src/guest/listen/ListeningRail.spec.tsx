@@ -152,3 +152,9 @@ test('PollChip_WhenQuestionsOpenWithNoPoll_ShouldShowChip', async ({ mount, page
   await expect(page.getByTestId(IDS.pollChip)).toBeVisible();
   await expect(page.getByTestId(IDS.pollChip)).toContainText('Poll open · turn upright to vote');
 });
+
+test('ListeningRail_WhenReaderIsThai_ShouldNameLanguageInThai', async ({ mount, page }) => {
+  await page.setViewportSize(LANDSCAPE);
+  await mount(rail({ language: 'en' }), { hooksConfig: { lang: 'th' } });
+  await expect(page.getByTestId(IDS.rail)).toHaveAttribute('aria-label', /อังกฤษ/);
+});

@@ -29,7 +29,8 @@ import type {
   NativeVoice,
   SetPlaysOnResult,
 } from '../../modules/live-speech/src/LiveSpeech.types';
-import { languageName } from '../speech/languageName';
+import type { TFunction } from '@slideworks/core/i18n';
+import { listenLanguageName } from './listenLanguageName';
 import type { AppListen, ZhHantChoice } from './types';
 
 export type AppListenState = Omit<
@@ -67,6 +68,8 @@ export type AppListenController = AppListenActions & {
   subscribe(cb: () => void): () => void;
   // The language the page last reported (C7).
   setLanguage(language: string | null): void;
+  // Words the lock-screen line again, for a phone-language change while a session plays (C4).
+  refreshNowPlaying(): void;
   dispose(): void;
 };
 
@@ -79,6 +82,8 @@ export type AppListenDeps = {
   post(message: AppToGuest): void;
   // The clock for skippedAt (D45).
   now(): number;
+  // The app's words in the phone's language.
+  t: TFunction;
 };
 
 type Playing = { id: string; line: QueuedLine; chunk: number };
@@ -86,7 +91,7 @@ type Playing = { id: string; line: QueuedLine; chunk: number };
 const IDLE_STATUSES = ['off', 'noVoice'];
 
 export function createAppListenController(deps: AppListenDeps): AppListenController {
-  const { connection, liveSpeech, kv } = deps;
+  const { connection, liveSpeech, kv, t } = deps;
   const queue = createListenQueue();
   let waitingSeqs: number[] = [];
   let spoken: string[] = [];
@@ -221,7 +226,10 @@ export function createAppListenController(deps: AppListenDeps): AppListenControl
     if (!view || state.language === null) return null;
     return {
       title: view.deckTitle,
-      artist: `${view.presenterName} · ${languageName(state.language)} · LIVE`,
+      artist: t('{presenter} · {language} · LIVE', {
+        presenter: view.presenterName,
+        language: listenLanguageName(state.language),
+      }),
       artworkUri: null,
     };
   }
@@ -440,14 +448,16 @@ export function createAppListenController(deps: AppListenDeps): AppListenControl
   }
 
   function onHeadphonesOut(payload: { output: string; outputsLeft: AudioOutput[] }) {
-    if (state.status !== 'listening') return;
+    // A guest who paused by hand is told too: the device that was playing is gone (D46).
+    if (state.status !== 'listening' && state.status !== 'paused') return;
+    const wasListening = state.status === 'listening';
     // D46: native paused already; a chosen Loudspeaker or Earpiece never pauses.
     if (state.playsOn.kind === 'loudspeaker' || state.playsOn.kind === 'earpiece') {
       set({ outputs: payload.outputsLeft });
       return;
     }
     set({ status: 'pausedHeadphones', lastOutput: payload.output, outputs: payload.outputsLeft });
-    hubListening(false);
+    if (wasListening) hubListening(false);
   }
 
   function onSessionEnded() {
@@ -551,6 +561,7 @@ export function createAppListenController(deps: AppListenDeps): AppListenControl
       if (wasActive) stop();
       refreshIdle();
     },
+    refreshNowPlaying: syncNowPlaying,
     open() {
       set({ sheetOpen: true });
       void loadVoices();
@@ -572,7 +583,7 @@ export function createAppListenController(deps: AppListenDeps): AppListenControl
         .previewVoice(
           voice.id,
           voice.locale,
-          state.language ? languageName(state.language) : voice.name,
+          state.language ? listenLanguageName(state.language) : voice.name,
         )
         .catch(() => undefined);
     },

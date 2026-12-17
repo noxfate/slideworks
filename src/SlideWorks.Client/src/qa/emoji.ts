@@ -1,3 +1,4 @@
+import type { TFunction } from 'i18next';
 import type { ReactionEmoji } from './types';
 
 // The five reactions (D6), in the order the phone's row and the presenter's counter show them. `key` is the wire name
@@ -26,3 +27,19 @@ export const REACTION_EMOJI: readonly ReactionEmoji[] = [
 export const reactionOf = (key: ReactionEmoji): Reaction => ({ key, ...TABLE[key] });
 
 export const REACTIONS: readonly Reaction[] = REACTION_EMOJI.map(reactionOf);
+
+// A reaction button's name for a screen reader, in the guest's language. `name` stays English for the presenter's counter.
+export function reactionLabel(key: ReactionEmoji, t: TFunction): string {
+  switch (key) {
+    case 'thumbsUp':
+      return t('React thumbs up');
+    case 'heart':
+      return t('React heart');
+    case 'laugh':
+      return t('React laugh');
+    case 'wow':
+      return t('React wow');
+    case 'clap':
+      return t('React clap');
+  }
+}

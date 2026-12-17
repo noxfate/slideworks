@@ -1,10 +1,11 @@
 using System.Security.Claims;
 using SlideWorks.WebApi.Features.Render;
+using SlideWorks.WebApi.Infrastructure;
 using SlideWorks.WebApi.Infrastructure.Setup;
 
 namespace SlideWorks.WebApi.Infrastructure.Identity;
 
-// Refuses a write under /api that another site could have made the browser send (K1). The session cookie is SameSite=Lax,
+// Refuses a write under /api (or /{catalogue language}/api, D28; see ApiPaths) that another site could have made the browser send (K1). The session cookie is SameSite=Lax,
 // and this is the second line: every request under /api with a method other than GET, HEAD, OPTIONS or TRACE, however it
 // was authenticated, is refused with 403 when its Origin is present and isn't SlideWorks' own, or when it comes from a
 // signed-in caller with neither an Origin nor Sec-Fetch-Site: same-origin. Browsers send Origin on every cross-site
@@ -24,14 +25,13 @@ namespace SlideWorks.WebApi.Infrastructure.Identity;
 // secret in a header or a hub query, not a cookie, so another site can't forge it. One that carries the session cookie as
 // well is checked like any other, because a write such as POST /api/signout acts on the cookie.
 //
-// One write passes whatever its Origin: a write under /api/render that carries the X-Render-Token header. The server's
+// One write passes whatever its Origin: a write under /api/render (or /{lang}/api/render, D31) that carries the X-Render-Token header. The server's
 // headless renderer (check_deck) opens the render page at its own address (SLIDEWORKS_RENDER_URL, or Kestrel's loopback),
 // which is not the public URL, so the page's POST /api/render/{id}/session carries an Origin the guard would call foreign.
 // That request rides on no cookie: the header is its only credential, another site's page can't add a custom header
 // without a CORS preflight SlideWorks never grants, and the route accepts nothing but a valid token for its deck.
 public class CrossSiteWriteGuard(RequestDelegate next)
 {
-    private static readonly PathString API_PREFIX = new("/api");
     private static readonly PathString HUBS_PREFIX = new("/hubs");
     private static readonly PathString RENDER_PREFIX = new("/api/render");
 
@@ -59,7 +59,7 @@ public class CrossSiteWriteGuard(RequestDelegate next)
         => user.HasClaim(c => c.Type == SlideWorksClaims.DEVICE_SESSION_ID) && !request.Cookies.ContainsKey(AuthSetup.SESSION_COOKIE);
 
     private static bool IsGuardedWrite(HttpRequest request)
-        => request.Path.StartsWithSegments(API_PREFIX) && !IsSafe(request.Method);
+        => ApiPaths.IsApi(request.Path) && !IsSafe(request.Method);
 
     // Safe by definition (RFC 9110), so no write rides on them. Every other method is guarded, including ones nothing
     // routes today.
@@ -67,7 +67,7 @@ public class CrossSiteWriteGuard(RequestDelegate next)
         => HttpMethods.IsGet(method) || HttpMethods.IsHead(method) || HttpMethods.IsOptions(method) || HttpMethods.IsTrace(method);
 
     private static bool IsRenderTokenWrite(HttpRequest request)
-        => request.Path.StartsWithSegments(RENDER_PREFIX) && request.Headers[RenderSessions.HEADER].ToString().Length > 0;
+        => ApiPaths.WithoutLanguage(request.Path).StartsWithSegments(RENDER_PREFIX) && request.Headers[RenderSessions.HEADER].ToString().Length > 0;
 
     private static bool IsSameSite(HttpRequest request, bool signedIn)
     {

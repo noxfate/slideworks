@@ -410,6 +410,9 @@ test('share button opens dialog', async ({ mount, page }) => {
 });
 
 test('present opens the player, later features are disabled', async ({ mount, page }) => {
+  // Without a hub, leaving the deck page throws from its LeaveDeck cleanup while the player mounts, and that can unmount the
+  // whole tree (the location probe included) before the assertion reads it.
+  await stubDeckHub(page);
   await stubApi(page, { '/api/me': { json: me }, [deckPath]: { json: deckPage } });
   await mount(
     <LocationProbe>

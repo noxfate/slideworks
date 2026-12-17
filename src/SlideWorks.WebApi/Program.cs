@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
 using SlideWorks.WebApi;
 using SlideWorks.WebApi.Data;
+using SlideWorks.WebApi.Infrastructure;
 using SlideWorks.Core.Rendering;
 using SlideWorks.WebApi.Features.TranslationEngine;
 using SlideWorks.WebApi.Infrastructure.Identity;
@@ -70,6 +71,7 @@ builder.Services.AddSignalR(options =>
     .AddJsonProtocol(options => options.PayloadSerializerOptions.Converters.Add(new JsonStringEnumConverter(System.Text.Json.JsonNamingPolicy.CamelCase, allowIntegerValues: false)));
 builder.Services.AddControllers()
     .AddJsonOptions(options => options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter(System.Text.Json.JsonNamingPolicy.CamelCase, allowIntegerValues: false)));
+builder.Services.Configure<RouteOptions>(options => options.ConstraintMap[UiLanguageRouteConstraint.NAME] = typeof(UiLanguageRouteConstraint));
 builder.Services.AddHttpContextAccessor();
 // Authentication and MCP each live in their own setup file (Infrastructure/Setup/).
 builder.Services.AddSlideWorksAuth();
@@ -146,7 +148,11 @@ app.MapHub<DeckHub>(DeckHub.PATH, options => options.Transports =
 // is anonymous: the player (/d/:id/:slug) opens for viewers who never sign in.
 app.MapFallback("/api/{**path}", () => Results.NotFound());
 app.MapFallback("/hubs/{**path}", () => Results.NotFound());
+// An unknown first segment before api ("/xx/api/...", C10) is a 404 too; the matching prefixed routes are more specific.
+// Anonymous, so a guest gets the same 404 as anyone.
+app.MapFallback("{segment}/api/{**path}", () => Results.NotFound()).AllowAnonymous();
 app.MapGet("/d/{id}/{slug?}", (string id, SlideWorks.WebApi.Features.Render.PlayerPageHtml page) => page.ServeAsync(id)).AllowAnonymous();
+app.MapGet("/{lang:uiLanguage}/d/{id}/{slug?}", (string id, SlideWorks.WebApi.Features.Render.PlayerPageHtml page) => page.ServeAsync(id)).AllowAnonymous();
 app.MapFallbackToFile("index.html").AllowAnonymous();
 
 await app.RunAsync();

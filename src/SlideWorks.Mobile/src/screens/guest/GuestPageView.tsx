@@ -1,7 +1,9 @@
+import { languageSegment } from '@slideworks/core/i18n';
 import type { AppToGuest } from '@slideworks/core/liveSpeech/guestBridge';
 import { useRef, type ComponentType, type Ref } from 'react';
 import { Linking, StyleSheet } from 'react-native';
 import { WebView as NativeWebView, type WebViewMessageEvent } from 'react-native-webview';
+import { useAppLanguage } from '../../i18n/AppLanguage';
 import { originOf } from '../../speaker/speakerView';
 import { guestScreenTestIds } from './testIds';
 
@@ -69,6 +71,7 @@ export function GuestPageView({
   onFailed,
   visible,
 }: GuestPageViewProps) {
+  const { language } = useAppLanguage();
   const failed = useRef(false);
   const fail = () => {
     failed.current = true;
@@ -78,7 +81,7 @@ export function GuestPageView({
     <WebView
       ref={sink.attach}
       testID={guestScreenTestIds.pageHost}
-      source={{ uri: `${origin}/${code}`, headers }}
+      source={{ uri: `${origin}${languageSegment(language)}/${code}`, headers }}
       originWhitelist={[origin]}
       injectedJavaScriptBeforeContentLoaded={INJECTED_FLAG}
       onShouldStartLoadWithRequest={(request) => {

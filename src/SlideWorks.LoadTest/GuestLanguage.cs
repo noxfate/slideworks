@@ -13,8 +13,8 @@ public static class GuestLanguage
     // Guest i reads in languages[i mod count]; null when no languages were given.
     public static string? Of(IReadOnlyList<string> languages, int index) => languages.Count == 0 ? null : languages[index % languages.Count];
 
-    // The query a read or write carries: ?language=th, or nothing for the primary-only run.
-    public static string Query(string? language) => language is null ? string.Empty : "?language=" + Uri.EscapeDataString(language);
+    // The path prefix a read or write carries: /th, or nothing for the primary-only run (C10).
+    public static string Prefix(string? language) => language is null ? string.Empty : "/" + language.ToLowerInvariant();
 
     // Calls SetLanguage on a joined connection and times it. Null when the answer names the language asked for; otherwise the
     // error kind to count: not offered (no language, or another code), or failed (the call threw).

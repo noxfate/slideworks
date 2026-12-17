@@ -8,6 +8,7 @@ using SlideWorks.WebApi.Features.Polls.Contracts;
 using SlideWorks.WebApi.Features.Polls.Data;
 using SlideWorks.WebApi.Features.Qa.Contracts;
 using SlideWorks.WebApi.Features.Qa.Data;
+using SlideWorks.WebApi.Features.TranslationEngine;
 using SlideWorks.WebApi.Infrastructure.Database;
 using SlideWorks.WebApi.Realtime;
 
@@ -22,7 +23,9 @@ namespace SlideWorks.WebApi.Features.Qa;
 // tries again at the next one. Then the asker's upvote goes through IRoundAnswerWriter with the guest's other upvotes kept;
 // it doesn't count against the upvote limit, and when the writer refuses it (Stale, Closed) or its commit fails, the question
 // stands without it. Then the round's list revision moves and the publisher runs; a failed publish is logged and doesn't
-// fail the ask, since the question is stored. No log line carries the question's text or the guest's id.
+// fail the ask, since the question is stored. The question's language is what ILanguageDetector reports for its text, hinted
+// by the URL's language or the deck's primary (D6). Last the translations are queued (they only enqueue; a throw is logged), and
+// the 201 carries SentAs pending when the speaker reads another language. No log line carries the question's text or the guest's id.
 [RegisterPerRequest(For = typeof(IQuestionAsking))]
 public class QuestionAsking(
     AppDbContext db,
@@ -33,13 +36,16 @@ public class QuestionAsking(
     IRoundAnswerWriter writer,
     QaRevisions revisions,
     IQuestionPublisher publisher,
+    IQuestionTranslations translations,
+    ILanguageDetector detector,
+    ISpeakerLanguage speaker,
     TimeProvider clock,
     ILogger<QuestionAsking> log) : IQuestionAsking
 {
     // Each clash means another ask took the position, so the next attempt reads a higher one.
     private const int STORE_ATTEMPTS = 5;
 
-    public async Task<AskResult> AskAsync(string code, string guestId, AskRequest request)
+    public async Task<AskResult> AskAsync(string code, string guestId, AskRequest request, string? language)
     {
         if (await SessionAsync(code, guestId) is not { } session)
         {
@@ -60,6 +66,8 @@ public class QuestionAsking(
         }
 
         Stored? stored = null;
+        var detected = string.Empty;
+        var speakerLanguage = string.Empty;
         try
         {
             if (QuestionText.Check(request.Text, request.Name, room.Names) is { } broken)
@@ -67,7 +75,12 @@ public class QuestionAsking(
                 return new AskResult.Invalid(broken);
             }
             var review = (await qaRows.SettingsAsync(session.DeckId)).Review;
-            stored = await StoreAsync(session.DeckId, session.Id, guestId, QuestionText.Text(request.Text), QuestionText.Name(request.Name), review);
+            var text = QuestionText.Text(request.Text);
+            // The language is the one the detector reports, with the URL's language (or the deck's primary) as its hint (D6).
+            // Detection is in-process, never a model call.
+            detected = detector.Detect(text, language ?? await qaRows.PrimaryLanguageAsync(session.DeckId));
+            speakerLanguage = await speaker.ForDeckAsync(session.DeckId, CancellationToken.None);
+            stored = await StoreAsync(session.DeckId, session.Id, guestId, text, QuestionText.Name(request.Name), review, detected);
             if (stored == null)
             {
                 return new AskResult.Refused(GuestQaErrors.QUESTIONS_OFF);
@@ -85,12 +98,15 @@ public class QuestionAsking(
         var mine = await UpvoteAsync(new PollRoundRef(session.DeckId, PollKind.Qa, null, null, session.Id.ToString(), round, stored.Question.Position + 1), guestId, stored.Question.Position);
         await revisions.BumpAsync(round);
         await PublishAsync(session.DeckId);
+        await QueueTranslationsAsync(session.DeckId, stored.Question);
 
         var question = stored.Question;
         var state = question.State == QuestionState.Waiting ? QuestionStatus.Waiting : QuestionStatus.Open;
         var votes = mine.Picks.Contains(question.Position + 1) ? 1 : 0;
         return new AskResult.Asked(
-            new GuestQuestion(question.Position + 1, stored.Text, question.Name, QuestionAge.Label(question.AskedAt, clock.GetUtcNow()), state, votes, false, true),
+            // The asker sees what they wrote (D4); SentAs says it is on its way to the speaker in their language (D5).
+            new GuestQuestion(question.Position + 1, stored.Text, question.Name, GuestQuestionViews.AgeMinutes(question.AskedAt, clock.GetUtcNow()), state, votes, false, true, QuestionTranslationState.None, null,
+                detected == speakerLanguage ? null : new QuestionSentAs(null, speakerLanguage, SentAsState.Pending)),
             mine);
     }
 
@@ -117,7 +133,7 @@ public class QuestionAsking(
 
     // Writes the option and the question at the session's open Q&A round's next position, in one transaction, or returns
     // null when the session has no open Q&A round.
-    private async Task<Stored?> StoreAsync(string deckId, Guid sessionId, string guestId, string text, string? name, bool review)
+    private async Task<Stored?> StoreAsync(string deckId, Guid sessionId, string guestId, string text, string? name, bool review, string language)
     {
         for (var attempt = 1; attempt <= STORE_ATTEMPTS; attempt++)
         {
@@ -143,6 +159,7 @@ public class QuestionAsking(
                 RoundId = id,
                 Position = position,
                 GuestId = guestId,
+                Language = language,
                 Name = name,
                 State = review ? QuestionState.Waiting : QuestionState.Open,
                 AskedAt = now,
@@ -199,6 +216,19 @@ public class QuestionAsking(
             .Select(a => new { a.Picks, a.Revision })
             .SingleOrDefaultAsync();
         return answer == null ? ([], 0) : ([.. answer.Picks.Order()], answer.Revision);
+    }
+
+    // Hands the new question to the translations, which only enqueue it; a failure is logged and doesn't fail the ask.
+    private async Task QueueTranslationsAsync(string deckId, Question question)
+    {
+        try
+        {
+            await translations.QueueAsync(deckId, question.RoundId, question.Position, question.AskedAt, CancellationToken.None);
+        }
+        catch (Exception ex)
+        {
+            log.LogError(ex, "Queueing the translations of question {Position} of deck {DeckId} failed", question.Position + 1, deckId);
+        }
     }
 
     private async Task PublishAsync(string deckId)

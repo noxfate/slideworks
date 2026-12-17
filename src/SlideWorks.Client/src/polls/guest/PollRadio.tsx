@@ -1,4 +1,5 @@
 import { useId } from 'react';
+import { useT } from '../../i18n/useT';
 import {
   pollOptionBarTestId,
   pollOptionCorrectTestId,
@@ -44,6 +45,7 @@ export function PollRadio({
   onToggle,
 }: PollRadioProps) {
   const id = useId();
+  const t = useT();
   const described = [
     you && `${id}-you`,
     correct && `${id}-correct`,
@@ -85,7 +87,7 @@ export function PollRadio({
                 data-testid={pollOptionYouTestId(position)}
                 className={`${styles.mark} ${styles.you}`}
               >
-                You
+                {t('You')}
               </em>
             )}
             {correct && (
@@ -94,7 +96,7 @@ export function PollRadio({
                 data-testid={pollOptionCorrectTestId(position)}
                 className={`${styles.mark} ${styles.correctMark}`}
               >
-                Correct
+                {t('Correct')}
               </em>
             )}
           </span>

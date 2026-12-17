@@ -47,6 +47,7 @@ jobs:
             mobile:
               - *core
               - src/SlideWorks.Mobile/**
+              - src/SlideWorks.Client/eslint/**
               - src/SlideWorks.Client/src/theme/tokens.css
             native:
               - src/SlideWorks.Mobile/app.json

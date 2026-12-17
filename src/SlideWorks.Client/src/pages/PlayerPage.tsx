@@ -1,5 +1,6 @@
 import { useCallback, useRef, useState } from 'react';
 import { Navigate, useLocation, useParams } from 'react-router-dom';
+import { languageFromSegment, languageSegment } from '@slideworks/core/i18n';
 import { ApiError, api } from '../api/client';
 import type { DeckPlayView, MeView } from '../api/types';
 import { AudienceFollower } from '../player/AudienceFollower';
@@ -21,21 +22,46 @@ type Load =
   | { kind: 'notFound'; signedIn: boolean | null }
   | { kind: 'failed'; message: string };
 
-// /d/:id/:slug (and /d/:id): the player, open to anonymous viewers, from one
-// GET /api/play/{id} (DeckPlayView). A missing or old slug is replaced by the
-// deck's own, keeping the query (?present, ?language) and the hash. It re-reads when the deck changes.
+// /d/:id/:slug (and /d/:id), each also under /:lang (C10): the player, open to anonymous viewers, from one
+// GET /{lang}/api/play/{id} (DeckPlayView). A missing or old slug is replaced by the
+// deck's own, keeping the language segment, the query (?present) and the hash. It re-reads when the deck changes.
+// A first segment that is not one of the 16 languages is not a page.
 export function PlayerPage() {
+  const { lang } = useParams();
+  if (lang !== undefined && languageFromSegment(lang) === null) {
+    return (
+      <PlayerMessage
+        testId="player-not-found"
+        title="Deck not found"
+        body="It may be private, or the link may be wrong."
+        signInTo={null}
+      />
+    );
+  }
+  return <DeckPlayer segment={lang === undefined ? null : languageFromSegment(lang)} />;
+}
+
+// The query a redirect keeps: everything but a leftover language, which only the path carries (D28).
+function searchWithoutLanguage(search: URLSearchParams): string {
+  const kept = new URLSearchParams(search);
+  kept.delete('language');
+  const text = kept
+    .toString()
+    .replace(/^present=$/, 'present')
+    .replace(/(^|&)present=(&|$)/, '$1present$2');
+  return text ? `?${text}` : '';
+}
+
+function DeckPlayer({ segment }: { segment: string | null }) {
   const { id = '', slug } = useParams();
   const location = useLocation();
   const search = new URLSearchParams(location.search);
   // ?present is the audience window (P8): it follows the presentation when the viewer owns the deck.
   const audience = search.has('present');
-  // ?language= reads the slides in that language (K8). The audience window never sends one, so the big screen stays in the
-  // primary language (SW-886 D7). A language the deck doesn't offer comes back in the primary.
-  const language = audience ? null : search.get('language') || null;
-  const playPath =
-    `/api/play/${encodeURIComponent(id)}` +
-    (language ? `?language=${encodeURIComponent(language)}` : '');
+  // The path's language reads the slides in that language (K8). The audience window never takes one, so the big screen stays
+  // in the primary language (SW-886 D7). A language the deck doesn't offer comes back in the primary.
+  const language = audience ? null : segment;
+  const playPath = `${languageSegment(language)}/api/play/${encodeURIComponent(id)}`;
   // Each read is stamped with its deck, so another deck's result never shows.
   const [result, setResult] = useState<{ id: string; load: Load } | null>(null);
   const load: Load = result?.id === id ? result.load : { kind: 'loading' };
@@ -109,7 +135,7 @@ export function PlayerPage() {
       if (slug !== load.view.slug) {
         return (
           <Navigate
-            to={`/d/${load.view.id}/${load.view.slug}${location.search}${window.location.hash}`}
+            to={`${languageSegment(segment)}/d/${load.view.id}/${load.view.slug}${searchWithoutLanguage(search)}${window.location.hash}`}
             replace
           />
         );

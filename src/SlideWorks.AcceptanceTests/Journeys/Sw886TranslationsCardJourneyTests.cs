@@ -134,7 +134,7 @@ public class Sw886TranslationsCardJourneyTests : AcceptanceTest
         await Expect(player.Slide(2)).Not.ToContainTextAsync(QUOTE);
         await Expect(player.Slide(2)).ToContainTextAsync(ATTRIBUTION);
         await Expect(player.Slide(2)).Not.ToContainTextAsync(ATTRIBUTION_THAI);
-        Regex.IsMatch(tab.Url, $@"/d/{deckId}(/[^?#]*)?\?language=th").ShouldBeTrue(tab.Url);
+        Regex.IsMatch(tab.Url, $@"/th/d/{deckId}(/[^?#]*)?(#.*)?$").ShouldBeTrue(tab.Url);
     }
 
     // Sam's deck with the given number of quote slides, translations off.

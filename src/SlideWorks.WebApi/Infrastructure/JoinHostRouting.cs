@@ -1,3 +1,4 @@
+using SlideWorks.Core.Translations;
 using SlideWorks.WebApi.Infrastructure.Identity;
 
 namespace SlideWorks.WebApi.Infrastructure;
@@ -59,10 +60,13 @@ public class JoinHostRouting
         return Task.CompletedTask;
     }
 
-    private static bool IsServed(PathString path)
-        => SERVED_EXACT.Any(exact => path.Equals(exact, StringComparison.OrdinalIgnoreCase))
+    private static bool IsServed(PathString full)
+    {
+        var path = ApiPaths.WithoutLanguage(full);
+        return SERVED_EXACT.Any(exact => path.Equals(exact, StringComparison.OrdinalIgnoreCase))
             || SERVED_PREFIXES.Any(prefix => path.StartsWithSegments(prefix, StringComparison.OrdinalIgnoreCase))
             || IsSixDigits(path.Value!);
+    }
 
     // A bare join code: "/" and six digits (C11).
     public static bool IsSixDigits(string path) => path.Length == 7 && path[0] == '/' && path.AsSpan(1).IndexOfAnyExceptInRange('0', '9') < 0;

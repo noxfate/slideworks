@@ -8,6 +8,7 @@ import { links } from '../../links';
 import { useSession } from '../../platform/appRuntime';
 import { signedInKey } from '../../queries/queryClient';
 import { useLayoutSize } from '../../layout/useLayoutSize';
+import { useT } from '../../i18n/useT';
 import { useTheme } from '../../theme';
 import { BrandMark, ListRow, Screen } from '../../ui';
 import { JoinCard } from './JoinCard';
@@ -29,6 +30,7 @@ export function HomeScreen() {
   const beside = unfolded && wide && short;
   const twoColumns = unfolded;
   const { space } = useTheme();
+  const t = useT();
 
   const refresh = async () => {
     setPulling(true);
@@ -85,8 +87,8 @@ export function HomeScreen() {
           <Foot beside={beside}>
             <ListRow
               testID={homeTestIds.signIn}
-              title="Presenting?"
-              detail="Sign in to run your own talks from this phone"
+              title={t('Presenting?')}
+              detail={t('Sign in to run your own talks from this phone')}
               onPress={() => router.push(links.signIn())}
             />
           </Foot>

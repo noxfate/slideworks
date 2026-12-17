@@ -6,8 +6,9 @@ namespace SlideWorks.WebApi.Features.Qa;
 // controller's helper has already resolved the code, so a guest not on the session's roster is NoSession, not a miss. Every
 // check comes before any write: a refused ask writes nothing and doesn't use up the limit. An accepted ask stores the
 // question (waiting when review is on), adds the asker's upvote through IRoundAnswerWriter (the question stands without it
-// if the writer refuses), bumps QaRevisions and calls IQuestionPublisher. Per request, because it uses the database.
+// if the writer refuses), bumps QaRevisions and calls IQuestionPublisher. Language is the asker's chip language, a hint for
+// the detector (D6), null for the deck's primary. Per request, because it uses the database.
 public interface IQuestionAsking
 {
-    Task<AskResult> AskAsync(string code, string guestId, AskRequest request);
+    Task<AskResult> AskAsync(string code, string guestId, AskRequest request, string? language);
 }

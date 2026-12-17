@@ -1,0 +1,13 @@
+{
+  "refusals": [
+    {
+      "error": "no_question"
+    },
+    {
+      "error": "answered"
+    },
+    {
+      "error": "on_screen"
+    }
+  ]
+}

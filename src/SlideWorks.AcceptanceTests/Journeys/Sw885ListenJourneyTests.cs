@@ -80,7 +80,7 @@ public class Sw885ListenJourneyTests : AcceptanceTest
         await strip.Listen.ClickAsync();
         await Expect(strip.ListenSheet).ToBeVisibleAsync();
         await Expect(strip.NoVoice).ToBeVisibleAsync(new() { Timeout = PUSH_TIMEOUT });
-        await Expect(strip.NoVoice).ToContainTextAsync("This phone has no ไทย voice.");
+        await Expect(strip.NoVoice).ToContainTextAsync(ThaiCatalogue.Text("This phone has no {language} voice.", ("language", "ไทย")));
         await Expect(strip.ListenStart).ToBeDisabledAsync();
 
         await strip.KeepReading.ClickAsync();
@@ -139,7 +139,7 @@ public class Sw885ListenJourneyTests : AcceptanceTest
         await Expect(strip.NextLine).ToContainTextAsync("Line five", new() { Timeout = PUSH_TIMEOUT });
 
         await speech.ReleaseAsync();
-        await Expect(strip.SkipNote).ToHaveTextAsync("Skipped 3 lines to stay live", new() { Timeout = PUSH_TIMEOUT });
+        await Expect(strip.SkipNote).ToHaveTextAsync(ThaiCatalogue.Text("Skipped {count, plural, one {# line} other {# lines}} to stay live", ("count", 3)), new() { Timeout = PUSH_TIMEOUT });
         await speech.WaitForSpokenAsync(2, PUSH_TIMEOUT);
         var spoken = await speech.SpokenAsync();
         spoken.Count.ShouldBe(2);

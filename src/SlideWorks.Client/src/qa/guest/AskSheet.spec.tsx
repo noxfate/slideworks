@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/experimental-ct-react';
 import { guestQuestion, qaRoom } from '../../test-support/fixtures/qaStates';
+import { languageName, uiLanguageOf } from '@slideworks/core/i18n/i18n';
 import {
   QA_ASK_SHEET_TEST_IDS,
   QA_LIST_TEST_IDS,
@@ -551,4 +552,54 @@ test('the sheet follows the visual viewport so the keyboard does not cover Send'
       return box !== null && box.y >= 100 && box.y + box.height > 350 && box.y + box.height <= 450;
     })
     .toBe(true);
+});
+
+test('AskSheet_WhenReaderReadsSpeakerLanguage_ShouldSaySameAsYou', async ({ mount, page }) => {
+  await mount(sheet({ speakerLanguage: 'en' }));
+  await expect(page.getByTestId(ID.languageNote)).toHaveText(
+    'Sam reads questions in English, the same as you.',
+  );
+});
+
+test('AskSheet_WhenReaderReadsAnotherLanguage_ShouldSayHowItReadsForSam', async ({
+  mount,
+  page,
+}) => {
+  await mount(sheet({ speakerLanguage: 'ja' }));
+  await expect(page.getByTestId(ID.languageNote)).toHaveText(
+    "Sam reads questions in Japanese. Write in any language: after you send, you'll see how it reads for Sam.",
+  );
+});
+
+test('AskSheet_WhenReaderIsJapanese_ShouldNameSpeakerLanguageInJapanese', async ({
+  mount,
+  page,
+}) => {
+  await mount(sheet({ speakerLanguage: 'en' }), { hooksConfig: { lang: 'ja' } });
+  await expect(page.getByTestId(ID.languageNote)).toContainText(
+    languageName('en', uiLanguageOf('ja')),
+  );
+});
+
+test('AskSheet_WhenSpeakerLanguageUnknown_ShouldShowNoLanguageLine', async ({ mount, page }) => {
+  await mount(sheet({ speakerLanguage: null }));
+  await expect(page.getByTestId(ID.title)).toBeVisible();
+  await expect(page.getByTestId(ID.languageNote)).toHaveCount(0);
+});
+
+test('screenshot: AskSheet_WhenReadingAnotherLanguage_ShouldMatchScreenshot', async ({
+  mount,
+  page,
+}) => {
+  await mount(sheet({ speakerLanguage: 'ja' }));
+  await expect(page.getByTestId(ID.languageNote)).toBeVisible();
+  await expect(page).toHaveScreenshot('ask-sheet-other-language.png');
+});
+
+test('AskSheet_WhenTheQuestionMixesThaiAndLatin_ShouldSendItUnchanged', async ({ mount, page }) => {
+  const asked: Array<[string, string | null]> = [];
+  await mount(sheet({ onAsk: (text, name) => asked.push([text, name]) }));
+  await page.getByTestId(ID.text).fill('ใช้ API ของ Slack ได้ไหม?');
+  await page.getByTestId(ID.send).click();
+  expect(asked).toEqual([['ใช้ API ของ Slack ได้ไหม?', null]]);
 });

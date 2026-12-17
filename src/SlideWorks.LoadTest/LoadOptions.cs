@@ -58,7 +58,7 @@ public sealed record LoadOptions(
         + "  [--owner-cookie <cookie> --deck <id> --slide <n> [--close-at <s>]] puts the presenter on the poll slide, probes a\n"
         + "  presenter move, a player's first join and a guest's join during the run, and closes the poll --close-at seconds in.\n"
         + "  [--hub-urls <url>,<url>...] spreads the voters' hub connections over several origins of the same app.\n"
-        + "  [--languages <code>,<code>...] has guest i read in language i mod n: each calls SetLanguage after joining and sends ?language= on its reads.\n"
+        + "  [--languages <code>,<code>...] has guest i read in language i mod n: each calls SetLanguage after joining and sends the language as the first path segment of its reads.\n"
         + "  Exit codes: 0 gate passed, 3 gate failed, 1 poll not open or app unreachable, 2 bad option.";
 
     public static LoadOptions Parse(IReadOnlyList<string> args)

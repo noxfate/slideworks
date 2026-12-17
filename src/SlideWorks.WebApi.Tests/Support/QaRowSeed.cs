@@ -46,7 +46,8 @@ public sealed class QaRowSeed(IServiceProvider services)
         bool hidden = false,
         bool onScreen = false,
         string guestId = GUEST,
-        string? name = null)
+        string? name = null,
+        string language = "en")
     {
         var option = await Polls.OptionAsync(roundId, text);
         await using var scope = services.CreateAsyncScope();
@@ -57,6 +58,7 @@ public sealed class QaRowSeed(IServiceProvider services)
             RoundId = roundId,
             Position = option.Position,
             GuestId = guestId,
+            Language = language,
             Name = name,
             State = state,
             HiddenAt = hidden ? now : null,
@@ -67,6 +69,45 @@ public sealed class QaRowSeed(IServiceProvider services)
         db.Questions.Add(question);
         await db.SaveChangesAsync();
         return question;
+    }
+
+    // Stores a translation of the question at the position, as the translating service does: Text is set for a Translated
+    // outcome and left null for a Failed one when a test passes null. Stamps come from the app's clock.
+    public async Task<QuestionTranslation> TranslationAsync(
+        Guid roundId,
+        int position,
+        string language,
+        string? text,
+        QuestionTranslationOutcome outcome = QuestionTranslationOutcome.Translated,
+        string? modelId = null,
+        int? ms = null)
+    {
+        await using var scope = services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var translation = new QuestionTranslation
+        {
+            RoundId = roundId,
+            Position = position,
+            Language = language,
+            Text = text,
+            ModelId = modelId,
+            Ms = ms,
+            Outcome = outcome,
+            CreatedAt = Now(scope),
+        };
+        db.QuestionTranslations.Add(translation);
+        await db.SaveChangesAsync();
+        return translation;
+    }
+
+    // Withdraws the question with this 1-based number, as the asker does: WithdrawnAt is set and the row stays.
+    public async Task WithdrawAsync(Guid roundId, int number)
+    {
+        await using var scope = services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var question = await db.Questions.SingleAsync(q => q.RoundId == roundId && q.Position == number - 1);
+        question.WithdrawnAt = Now(scope);
+        await db.SaveChangesAsync();
     }
 
     // The guest's upvotes in the round, by 1-based question number: its one answer, whose picks are the positions. Replaces

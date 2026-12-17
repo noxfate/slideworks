@@ -1,4 +1,7 @@
 import { useRef } from 'react';
+import { T } from '../../i18n/T';
+import type { TFunction } from 'i18next';
+import { useT } from '../../i18n/useT';
 import { POLL_SLIDE_TEST_IDS } from '../../polls/testIds';
 import { Kicker } from '../blocks/Kicker';
 import { useJoin } from '../JoinContext';
@@ -12,15 +15,18 @@ import styles from './PollLayout.module.css';
 // Up to 120 characters on at most two lines.
 const QUESTION_FIT: FitBudget = { start: 60, floor: 40, lines: 2, lineHeight: 1.12 };
 
-const PHASE_LABEL = { draft: 'Not open yet', open: 'Open', closed: 'Closed' } as const;
+function phaseLabel(phase: PollScreen['phase'], t: TFunction): string {
+  if (phase === 'draft') return t('Not open yet');
+  return phase === 'open' ? t('Open', { context: 'state' }) : t('Closed', { context: 'state' });
+}
 
-function kindOf(screen: PollScreen | null, open: boolean): string {
-  if (screen?.answers === 'cloud') return 'Word cloud';
-  if (screen?.answers === 'text' || open) return 'Open question';
-  if (screen === null) return 'Poll';
+function kindOf(screen: PollScreen | null, open: boolean, t: TFunction): string {
+  if (screen?.answers === 'cloud') return t('Word cloud');
+  if (screen?.answers === 'text' || open) return t('Open question');
+  if (screen === null) return t('Poll');
   return screen.pick === 'upTo' && screen.max !== null
-    ? `Poll · Pick up to ${screen.max}`
-    : 'Poll · Pick one';
+    ? t('Poll · Pick up to {max}', { max: screen.max })
+    : t('Poll · Pick one');
 }
 
 // Fewer options get bigger rows; 7 or 8 options of 60 characters still fit the content box.
@@ -47,6 +53,7 @@ function percentsOf(screen: PollScreen | null, options: number): (number | null)
 // while the deck is live. The root carries layout-poll, as every layout's does; poll-slide wraps the content without a
 // box of its own (display: contents), so the frame's flex geometry still reaches the heading and .sw-body.
 export function PollLayout({ slots }: LayoutProps<'poll'>) {
+  const t = useT();
   const screen = usePollScreen();
   const joined = useJoin();
   useMarkPollSlide();
@@ -67,7 +74,7 @@ export function PollLayout({ slots }: LayoutProps<'poll'>) {
             {joined.join.hostLabel} · <b>{joined.join.codeLabel}</b>
           </p>
         ) : null}
-        <Kicker testId={POLL_SLIDE_TEST_IDS.kind} text={kindOf(screen, open)} />
+        <Kicker testId={POLL_SLIDE_TEST_IDS.kind} text={kindOf(screen, open, t)} />
         <h2
           ref={questionRef}
           data-testid={POLL_SLIDE_TEST_IDS.question}
@@ -105,11 +112,15 @@ export function PollLayout({ slots }: LayoutProps<'poll'>) {
               data-phase={screen.phase}
               className={styles.state}
             >
-              {PHASE_LABEL[screen.phase]}
+              {phaseLabel(screen.phase, t)}
             </span>
             {screen.phase === 'draft' ? null : (
               <span data-testid={POLL_SLIDE_TEST_IDS.answered} className={styles.answered}>
-                <b>{screen.answered}</b> {screen.answered === 1 ? 'answer' : 'answers'}
+                <T
+                  text="{count, plural, one {<b>#</b> answer} other {<b>#</b> answers}}"
+                  values={{ count: screen.answered }}
+                  components={{ b: <b /> }}
+                />
               </span>
             )}
             <span className={styles.notes}>
@@ -121,16 +132,18 @@ export function PollLayout({ slots }: LayoutProps<'poll'>) {
                       d="M2 5V3.5a3 3 0 0 1 6 0V5h.5A1.5 1.5 0 0 1 10 6.5v4A1.5 1.5 0 0 1 8.5 12h-7A1.5 1.5 0 0 1 0 10.5v-4A1.5 1.5 0 0 1 1.5 5zm1.3 0h3.4V3.5a1.7 1.7 0 0 0-3.4 0z"
                     />
                   </svg>
-                  Results show when the poll closes
+                  {t('Results show when the poll closes')}
                 </span>
               ) : null}
               {screen.pick === 'upTo' && percents[0] !== null ? (
                 <span data-testid={POLL_SLIDE_TEST_IDS.manyNote}>
-                  Share of people who picked each. Adds up to more than 100%.
+                  {t('Share of people who picked each. Adds up to more than 100%.')}
                 </span>
               ) : null}
               {screen.number > 1 ? (
-                <span data-testid={POLL_SLIDE_TEST_IDS.round}>Round {screen.number}</span>
+                <span data-testid={POLL_SLIDE_TEST_IDS.round}>
+                  {t('Round {number}', { number: screen.number })}
+                </span>
               ) : null}
             </span>
           </div>
@@ -143,6 +156,7 @@ export function PollLayout({ slots }: LayoutProps<'poll'>) {
 // An open question has no option rows. The big screen lists the replies, or draws them as a word cloud, once the room
 // may see them. Before that it says phones answer it.
 function OpenAnswers({ screen }: { screen: PollScreen | null }) {
+  const t = useT();
   const words = screen?.words ?? [];
   const replies = screen?.replies ?? [];
   if (screen?.answers === 'cloud' && words.length > 0) {
@@ -168,7 +182,7 @@ function OpenAnswers({ screen }: { screen: PollScreen | null }) {
   }
   return (
     <p data-testid="poll-open-waiting" className={styles.waiting}>
-      Phones answer this in their own words.
+      {t('Phones answer this in their own words.')}
     </p>
   );
 }

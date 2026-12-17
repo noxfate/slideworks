@@ -34,6 +34,7 @@ export function CaptionRowsHarness({
         view={view}
         ids={ROWS_IDS}
         readingSeq={readingSeq}
+        notTranslatedLabel="not translated"
         className={large ? 'rows-large' : undefined}
       />
     </div>

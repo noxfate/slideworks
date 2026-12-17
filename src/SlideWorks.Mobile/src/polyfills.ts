@@ -1,4 +1,6 @@
 import { getRandomValues, randomUUID } from 'expo-crypto';
+// Hermes lacks most of Intl: plural rules, relative times and language names for the app's languages (D10).
+import './i18n/intlPolyfills';
 
 // What @slideworks/core uses at call time that React Native lacks. fetch, URL and URLSearchParams (Expo's standard
 // URL) and TextEncoder (Hermes) are already global; crypto is not.

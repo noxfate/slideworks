@@ -8,11 +8,18 @@
       "number": 6,
       "text": "How do you handle database migrations?",
       "name": "Priya",
-      "age": "now",
+      "ageMinutes": 0,
       "state": "open",
       "votes": 1,
       "onScreen": false,
-      "yours": true
+      "yours": true,
+      "translation": "none",
+      "original": null,
+      "sentAs": {
+        "text": null,
+        "language": "th",
+        "state": "pending"
+      }
     },
     "mine": {
       "picks": [

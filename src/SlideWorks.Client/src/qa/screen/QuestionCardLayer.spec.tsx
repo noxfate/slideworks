@@ -178,3 +178,18 @@ test('screenshot the card over a text slide', async ({ mount, page }) => {
     maxDiffPixels: 200,
   });
 });
+
+test('QuestionCardLayer_WhenThaiQuestionOnEnglishScreen_ShouldKeepItsText', async ({
+  mount,
+  page,
+}) => {
+  const text = 'สวัสดี Sam, how small is a slice? ส่งทุกวันไหม';
+  const thai = {
+    ...live,
+    questions: live.questions.map((q) => (q.number === live.onScreen ? { ...q, text } : q)),
+  };
+  await playerAt(mount, page, 1, thai);
+
+  await expect(page.getByTestId(IDS.text)).toHaveText(text);
+  await expect(page.getByTestId(IDS.label)).toHaveText('Question from the room');
+});

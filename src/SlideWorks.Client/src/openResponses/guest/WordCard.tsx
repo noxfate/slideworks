@@ -1,5 +1,7 @@
 import { useRef, useState, type FormEvent } from 'react';
+import { useT } from '../../i18n/useT';
 import type { AudienceStatus } from '../../guest/useAudience';
+import { openResponseErrorSentence } from '../errors';
 import { OPEN_RESPONSE_TEST_IDS as IDS } from '../testIds';
 import { useOpenResponse } from '../useOpenResponse';
 
@@ -17,6 +19,7 @@ export function WordCard({
   slide: number;
   status: AudienceStatus;
 }) {
+  const t = useT();
   const response = useOpenResponse(code, slide, status);
   const [drafts, setDrafts] = useState<readonly string[]>(['', '', '']);
   const first = useRef<HTMLInputElement>(null);
@@ -45,7 +48,11 @@ export function WordCard({
               key={slot}
               ref={slot === 0 ? first : undefined}
               data-testid={IDS.input}
-              aria-label={`${view.question} (word ${slot + 1} of ${SLOTS.length})`}
+              aria-label={t('{question} (word {position} of {total})', {
+                question: view.question,
+                position: slot + 1,
+                total: SLOTS.length,
+              })}
               maxLength={MAX_WORD_LENGTH}
               value={drafts[slot]}
               onChange={(change) =>
@@ -60,17 +67,17 @@ export function WordCard({
             disabled={view.phase !== 'open' || response.sending}
             className="rounded-lg bg-(--sw-accent-glow) px-3 py-2 font-semibold disabled:opacity-50"
           >
-            Send
+            {t('Send')}
           </button>
         </form>
       )}
       {response.error !== null && (
         <p data-testid={IDS.error} role="alert" className="text-[#fca5a5]">
-          {response.error}
+          {openResponseErrorSentence(response.error.code, t)}
         </p>
       )}
       {view && view.mineWords.length > 0 && (
-        <ul data-testid={IDS.mine} aria-label="Your words" className="flex flex-wrap gap-1.5">
+        <ul data-testid={IDS.mine} aria-label={t('Your words')} className="flex flex-wrap gap-1.5">
           {view.mineWords.map((word) => (
             <li key={word} data-testid={IDS.mineEntry} className="rounded-full bg-white/10 px-2.5">
               {word}
@@ -79,7 +86,11 @@ export function WordCard({
         </ul>
       )}
       {room && room.words.length > 0 && (
-        <ul data-testid={IDS.room} aria-label="The room's words" className="flex flex-wrap gap-1.5">
+        <ul
+          data-testid={IDS.room}
+          aria-label={t("The room's words")}
+          className="flex flex-wrap gap-1.5"
+        >
           {room.words.map((word) => (
             <li key={word.text} data-testid={IDS.roomEntry} data-count={word.count}>
               {word.text}

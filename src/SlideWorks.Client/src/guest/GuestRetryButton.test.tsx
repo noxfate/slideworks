@@ -1,9 +1,11 @@
 import { act, createElement } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { GuestRetryButton, THROTTLED_MESSAGE } from './GuestRetryButton';
+import { GuestRetryButton } from './GuestRetryButton';
 import { SLOW_JITTER_MS, THROTTLED_RETRY_MS } from './useAudience';
 import type { RetryOutcome } from './useRetry';
+
+const THROTTLED_MESSAGE = 'Too many tries right now. Trying again in a few seconds.';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 

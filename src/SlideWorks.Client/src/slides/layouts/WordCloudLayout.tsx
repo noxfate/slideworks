@@ -6,6 +6,7 @@ import {
   type CSSProperties,
   type RefObject,
 } from 'react';
+import { useT } from '../../i18n/useT';
 import { useOpenResponseScreen } from '../../openResponses/OpenResponseScreenLive';
 import type { CloudWord } from '../../openResponses/types';
 import { SlideHeading } from '../blocks/SlideHeading';
@@ -96,6 +97,7 @@ function wordStyle(word: PackedWord): CSSProperties {
 // Each word's ink comes from the palette and, with turn 'some', about one in three is turned on its side. Anyone it gives
 // no round to, such as a viewer who cannot present, sees the question only.
 export function WordCloudLayout({ slots }: LayoutProps<'word-cloud'>) {
+  const t = useT();
   const screen = useOpenResponseScreen();
   const words = screen?.type === 'wordCloud' ? screen.words : NO_WORDS;
   const box = useRef<HTMLDivElement>(null);
@@ -114,7 +116,7 @@ export function WordCloudLayout({ slots }: LayoutProps<'word-cloud'>) {
           {words.length > 0 && size !== null && (
             <svg
               role="list"
-              aria-label={`Words for: ${slots.question}`}
+              aria-label={t('Words for: {question}', { question: slots.question })}
               width={size.width}
               height={size.height}
               viewBox={`${-size.width / 2} ${-size.height / 2} ${size.width} ${size.height}`}

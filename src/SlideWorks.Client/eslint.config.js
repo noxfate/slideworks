@@ -1,6 +1,9 @@
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import eslint from '@eslint/js';
 import reactHooks from 'eslint-plugin-react-hooks';
 import tseslint from 'typescript-eslint';
+import { i18nConfigs } from './eslint/i18n-rules.js';
 
 export default tseslint.config(
   {
@@ -17,6 +20,8 @@ export default tseslint.config(
   // exports `plugins` as a legacy string array, which ESLint 10's flat
   // config rejects; the properly-shaped flat variant lives under `.flat`.
   reactHooks.configs.flat['recommended-latest'],
+  // t takes a literal everywhere; bare English is banned in the areas the catalogue marks lint: true (C3).
+  ...i18nConfigs(path.dirname(fileURLToPath(import.meta.url))),
   // Keep this block LAST. A later block that sets no-restricted-syntax replaces
   // this whole list rather than adding to it, so append new selectors here.
   {

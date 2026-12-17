@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/experimental-ct-react';
 import type { Page } from 'playwright/test';
 import fitFixturesJson from '@contracts/fit-fixtures/join.json' with { type: 'json' };
+import { ScreenLanguage } from '../../i18n/ScreenLanguage';
 import { LAYOUT_SLOTS } from '../../test-support/fixtures/layoutSlots';
 import { lookViewOf } from '../../test-support/fixtures/lookViewOf';
 import { guestView } from '../../test-support/fixtures/guestStates';
@@ -239,4 +240,22 @@ test('JoinLayout shows a known count of 0 as "0 joined"', async ({ mount, page }
     </JoinProvider>,
   );
   await expect(page.getByTestId('join-count')).toHaveText('0 joined');
+});
+
+test('JoinLayout_WhenThaiScreen_ShouldKeepSlotKicker', async ({ mount, page }) => {
+  await mount(
+    <ScreenLanguage language="th">
+      <JoinProvider deckId={deckPlay.id} join={join} owner={false}>
+        <SlideRenderer
+          slide={slide({ kicker: 'Scan to join Sam', count: 'shown' })}
+          deck={deck}
+          total={1}
+          step={0}
+        />
+      </JoinProvider>
+    </ScreenLanguage>,
+  );
+
+  await expect(page.getByTestId('join-kicker')).toHaveText('Scan to join Sam');
+  await expect(page.getByTestId('join-code')).toHaveText(join.codeLabel);
 });

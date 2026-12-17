@@ -1,10 +1,14 @@
 import {
   qaPanelActionTestId,
+  qaPanelRowLanguageTestId,
   qaPanelRowMetaTestId,
+  qaPanelRowNotTranslatedTestId,
   qaPanelRowTestId,
   qaPanelRowTextTestId,
+  qaPanelRowTranslatingTestId,
   qaPanelRowVotesTestId,
 } from '../testIds';
+import { LanguageTile } from './LanguageTile';
 import type { QaAction, QaQuestion, QaShowOn } from '../types';
 
 type Props = {
@@ -59,7 +63,13 @@ export function QaPanelRow({ question, showOn, onAction }: Props) {
       data-testid={qaPanelRowTestId(number)}
       data-number={number}
       className={`grid grid-cols-[34px_minmax(0,1fr)] gap-2.5 rounded-[9px] border px-2.5 py-2 ${
-        up ? 'border-[#4ade80] bg-[#16a34a]/10' : 'border-transparent bg-white/[0.04]'
+        up ? 'bg-[#16a34a]/10' : 'bg-white/[0.04]'
+      } ${
+        question.translation === 'failed'
+          ? 'border-[#fbbf24]/35'
+          : up
+            ? 'border-[#4ade80]'
+            : 'border-transparent'
       }`}
     >
       <div
@@ -79,15 +89,43 @@ export function QaPanelRow({ question, showOn, onAction }: Props) {
         >
           {text}
         </p>
-        <p data-testid={qaPanelRowMetaTestId(number)} className="mt-0.5 text-[11px] text-[#94a3b8]">
-          {question.name ?? 'Anonymous'} · {question.age}
-          {up && (
-            <>
-              {' · '}
-              <b className="font-semibold text-[#86efac]">On screen now</b>
-            </>
+        <div className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[11px] text-[#94a3b8]">
+          <p data-testid={qaPanelRowMetaTestId(number)}>
+            {question.name ?? 'Anonymous'} · {question.age}
+            {up && (
+              <>
+                {' · '}
+                <b className="font-semibold text-[#86efac]">On screen now</b>
+              </>
+            )}
+          </p>
+          {question.fromLanguage !== null && (
+            <LanguageTile
+              language={question.fromLanguage}
+              testId={qaPanelRowLanguageTestId(number)}
+            />
           )}
-        </p>
+          {question.translation === 'failed' && (
+            <span
+              data-testid={qaPanelRowNotTranslatedTestId(number)}
+              className="rounded-[4px] bg-[#fbbf24]/[0.18] px-[5px] py-[3px] text-[9.5px] leading-none font-bold tracking-[0.05em] text-[#fde68a] uppercase"
+            >
+              Not translated
+            </span>
+          )}
+          {question.translation === 'pending' && (
+            <span
+              data-testid={qaPanelRowTranslatingTestId(number)}
+              className="inline-flex items-center gap-1.5 text-[#94a3b8]"
+            >
+              <span
+                aria-hidden="true"
+                className="inline-block size-2.5 animate-spin rounded-full border-2 border-[#334155] border-t-[#a78bfa] motion-reduce:animate-none"
+              />
+              Translating…
+            </span>
+          )}
+        </div>
         <div className="mt-1.5 flex flex-wrap gap-1.5">
           {rowActions(question).map((action) => (
             <button

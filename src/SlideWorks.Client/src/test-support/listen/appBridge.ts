@@ -33,3 +33,39 @@ export async function sendListenState(page: Page, status: string): Promise<void>
     );
   }, status);
 }
+
+// Turns the app bridge on or off in the already loaded page, so one test can mount a web state, then an app state. The
+// controller reads the bridge when it mounts, so unmount before the next mount.
+export async function setAppBridge(page: Page, on: boolean): Promise<void> {
+  await page.evaluate((flag) => {
+    const win = window as unknown as Record<string, unknown>;
+    if (flag) {
+      win.slideWorksApp = { bridge: 1 };
+      win.ReactNativeWebView = { postMessage: () => undefined };
+    } else {
+      delete win.slideWorksApp;
+      delete win.ReactNativeWebView;
+    }
+  }, on);
+}
+
+// The app's listenState with the reading position and skip count a test needs.
+export async function sendListenView(
+  page: Page,
+  view: { status: string; readingSeq?: number | null; nextSeq?: number | null; skipped?: number },
+): Promise<void> {
+  await page.evaluate((v) => {
+    window.dispatchEvent(
+      new MessageEvent('message', {
+        data: JSON.stringify({
+          type: 'listenState',
+          readingSeq: null,
+          nextSeq: null,
+          skipped: 0,
+          skippedAt: null,
+          ...v,
+        }),
+      }),
+    );
+  }, view);
+}

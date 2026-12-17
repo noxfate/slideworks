@@ -34,11 +34,12 @@ namespace SlideWorks.WebApi.Realtime;
 // answer takes its seq before it reads the phase. A deck has
 // an entry (its gate and seq) only while its session is open; the entry goes when the session ends.
 //
-// Languages (SW-883 K5, D11): a publish composes one state per effective language in use, plus the primary, all at one seq,
-// each with the slots TranslationMerge gives for that language and routed by its Group to that language's slide-state group.
+// Languages (SW-883 K5, D11, SW-944 D21): a publish composes one state per effective language in use (any catalogue language a
+// guest picked, offered by the deck or not), plus the primary, all at one seq,
+// each with the slots TranslationMerge.ForReader gives for that language and routed by its Group to that language's slide-state group.
 // Before it composes, it places every connection on the deck's roster in the group of its effective language again, so a
 // settings change, a primary change or turning translations off moves connections with the next publish. With translations
-// off that is one composition and one message, as before. The cache holds one state per language, with the settings it
+// off and every guest on the primary that is one composition and one message, as before. The cache holds one state per language, with the settings it
 // was composed under.
 [RegisterSingleton]
 public sealed class AudienceFeed : IDisposable
@@ -283,11 +284,12 @@ public sealed class AudienceFeed : IDisposable
             AudiencePhase.Live,
             current,
             live.Revision,
-            // Null for the primary (and with translations off), so the activity skips its translation reads; once per language.
-            await ActivityAsync(services, deckId, settings.Enabled && language != settings.Primary ? language : null),
+            // Null for the primary, for a language the deck does not offer and with translations off (poll texts fall back to the
+            // primary), so the activity skips its translation reads; once per language.
+            await ActivityAsync(services, deckId, settings.Enabled && settings.Languages.Contains(language, StringComparer.Ordinal) ? language : null),
             live.Room,
             // D24: FallbackLines already leaves out emphasis entries; taken as it is.
-            settings.Enabled ? new AudienceLanguage(language, fallbackLines) : null);
+            language != settings.Primary || settings.Enabled ? new AudienceLanguage(language, fallbackLines) : null);
         return state with { Group = AudienceSlideGroups.Name(deckId, language) };
     }
 
@@ -347,7 +349,7 @@ public sealed class AudienceFeed : IDisposable
         // The surface is the slide's stored one, else the layout's own, found through the deck's template (a custom layout
         // is not in the built-in catalogue).
         var surface = DeckPlaySlide.SurfaceOf(slide, snapshot.Template);
-        var merged = TranslationMerge.For(slide, snapshot.Template, snapshot.Settings, language);
+        var merged = TranslationMerge.ForReader(slide, snapshot.Template, snapshot.Settings, language);
         return (new AudienceSlide(index, slides.Count, slide.Layout, merged.Slots, slide.Steps, step, presentation.Black, surface), merged.FallbackLines);
     }
 

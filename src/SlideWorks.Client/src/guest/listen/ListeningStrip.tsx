@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import type { CaptionFeed } from '../../captions/captionFeed';
+import { useT } from '../../i18n/useT';
 import { languageOf } from '../../translations/languages';
 import { CaptionStatus } from '../captions/CaptionStatus';
 import { LISTEN_TEST_IDS as IDS } from './testIds';
@@ -35,13 +36,12 @@ function useSkipNoteVisible(skipped: number, skippedAt: number | null): boolean 
   return skipped > 0 && skippedAt !== null && !expired && timedOut !== skippedAt;
 }
 
-const skipText = (n: number): string => `Skipped ${n} ${n === 1 ? 'line' : 'lines'} to stay live`;
-
 // The strip body while the guest listens (D21 narrowed by D30): the line being read, clamped to 3 lines with a violet
 // edge, the next one clamped to 1, and a reserved row for the skip note, so lines arriving never move the page. Lines are
 // found by seq in the finals seen so far (up to 20); one older than that shows nothing. While the speaker has subtitles paused it shows the built
 // status line instead. The header carries "Listening · {language}" with Stop, or "Paused · {language}" with Resume.
 export function ListeningStrip({ feed }: { feed: CaptionFeed }): ReactNode {
+  const t = useT();
   const listen = useListen();
   const noteVisible = useSkipNoteVisible(listen.skipped, listen.skippedAt);
   const paused = listen.status === 'paused' || listen.status === 'pausedHeadphones';
@@ -53,14 +53,18 @@ export function ListeningStrip({ feed }: { feed: CaptionFeed }): ReactNode {
   return (
     <div data-testid={IDS.strip} className="flex flex-col gap-1.5">
       <div className="flex items-center gap-2 text-[11px] font-medium text-violet-200">
-        <span data-testid={IDS.stripHeader}>{`${paused ? 'Paused' : 'Listening'} · ${name}`}</span>
+        <span data-testid={IDS.stripHeader}>
+          {paused
+            ? t('Paused · {language}', { language: name })
+            : t('Listening · {language}', { language: name })}
+        </span>
         <button
           type="button"
           data-testid={paused ? IDS.resume : IDS.stop}
           onClick={paused ? listen.resume : listen.stop}
-          className="ml-auto rounded-full bg-white/10 px-2.5 py-0.5 text-[11px] text-(--sw-night-2)"
+          className="ml-auto shrink-0 rounded-full bg-white/10 px-2.5 py-0.5 text-[11px] whitespace-nowrap text-(--sw-night-2)"
         >
-          {paused ? 'Resume' : 'Stop'}
+          {paused ? t('Resume') : t('Stop')}
         </button>
       </div>
       <div className="flex h-[118px] flex-col gap-1 overflow-hidden text-sm leading-[22px]">
@@ -97,7 +101,9 @@ export function ListeningStrip({ feed }: { feed: CaptionFeed }): ReactNode {
         <div className="h-[18px] text-[11px] text-violet-200">
           {noteVisible && (
             <p data-testid={IDS.skipNote} role="status">
-              {skipText(listen.skipped)}
+              {t('Skipped {count, plural, one {# line} other {# lines}} to stay live', {
+                count: listen.skipped,
+              })}
             </p>
           )}
         </div>
@@ -108,24 +114,26 @@ export function ListeningStrip({ feed }: { feed: CaptionFeed }): ReactNode {
 
 // "Resume" in the strip header after a lock, where Listen sits otherwise (D12).
 export function StripResumeButton(): ReactNode {
+  const t = useT();
   const { resume } = useListen();
   return (
     <button
       type="button"
       data-testid={IDS.resume}
       onClick={resume}
-      className="rounded-full bg-violet-500 px-2.5 py-0.5 text-[11px] font-medium text-white"
+      className="shrink-0 rounded-full bg-violet-500 px-2.5 py-0.5 text-[11px] font-medium whitespace-nowrap text-white"
     >
-      Resume
+      {t('Resume')}
     </button>
   );
 }
 
 // What the app does that the page can't, under the lines after a lock.
 export function StripAppNote(): ReactNode {
+  const t = useT();
   return (
     <p className="text-[11px] text-(--sw-night-muted)">
-      The SlideWorks app keeps playing with the screen off.
+      {t('The SlideWorks app keeps playing with the screen off.')}
     </p>
   );
 }

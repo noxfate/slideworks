@@ -277,7 +277,7 @@ test('GuestFollowing_WhenNoTranslationsAndCaptionsOff_ShouldStillShowTwoPanes', 
   await page.setViewportSize(DUO_OPEN);
   await follow(page, mount, { guest: translationsOff(view), captions: false });
 
-  await expect(page.getByTestId(GUEST_TEST_IDS.languageChip)).toHaveCount(0);
+  await expect(page.getByTestId(GUEST_TEST_IDS.languageChip)).toHaveCount(1);
   await expectInside(page.getByTestId(GUEST_TEST_IDS.slide), left(page));
   await expectInside(page.getByTestId(QA_TABS_TEST_IDS.bar), right(page));
   await expectNothingScrolls(page);

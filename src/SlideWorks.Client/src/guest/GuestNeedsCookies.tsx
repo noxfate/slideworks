@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { useT } from '../i18n/useT';
 import { GuestRetryButton } from './GuestRetryButton';
 import { GUEST_TEST_IDS } from './testIds';
 import type { Retry } from './useRetry';
@@ -7,6 +8,7 @@ import type { Retry } from './useRetry';
 // connection), so the page can't follow the talk. It says why and offers a retry, which reads the view again and so asks
 // for the cookie again.
 export function GuestNeedsCookies({ onRetry }: { onRetry: Retry }) {
+  const t = useT();
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => heading.current?.focus(), []);
 
@@ -20,11 +22,12 @@ export function GuestNeedsCookies({ onRetry }: { onRetry: Retry }) {
         tabIndex={-1}
         className="font-head text-[22px] leading-tight font-bold outline-none"
       >
-        This page needs cookies
+        {t('This page needs cookies')}
       </h1>
       <p className="text-base text-(--sw-night-2)">
-        It keeps a random ID in this browser so you count once and can follow the talk. Allow
-        cookies for this site, then try again.
+        {t(
+          'It keeps a random ID in this browser so you count once and can follow the talk. Allow cookies for this site, then try again.',
+        )}
       </p>
       <GuestRetryButton onRetry={onRetry} testId={GUEST_TEST_IDS.needsCookiesRetry} />
     </main>

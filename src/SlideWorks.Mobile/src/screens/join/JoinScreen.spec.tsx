@@ -1,6 +1,10 @@
 import { GUEST_HEADER } from '@slideworks/core/guest';
+import { createI18n } from '@slideworks/core/i18n';
 import type { HubConnectionOptions } from '@slideworks/core/realtime/hub';
 import { act, screen, waitFor } from 'expo-router/testing-library';
+import { Text } from 'react-native';
+import { useAppLanguage } from '../../i18n/AppLanguage';
+import { useT } from '../../i18n/useT';
 import { redirectSystemPath } from '../../../app/+native-intent';
 import { guestKey } from '../../guest/guestStore';
 import { HOSTED_SERVER, links } from '../../links';
@@ -10,7 +14,10 @@ import * as fakeHubModule from '../../test-support/fakeHub';
 import { fakeHub } from '../../test-support/fakeHub';
 import { mockStorage } from '../../test-support/nativeMocks';
 import { renderApp } from '../../test-support/renderApp';
+import { renderScreen } from '../../test-support/renderScreen';
 import { signedInApi } from '../../test-support/signedInApi';
+import { JoinStates } from './JoinScreen';
+import { JOIN_REFUSALS, REFUSAL_ADVICE, refusalAdvice } from './refusals';
 import { joinTestIds } from './testIds';
 
 const code = '123456';
@@ -285,5 +292,64 @@ describe('deep links', () => {
     expect(api.callsTo(joinRoute)[0].origin).toBe(otherServer);
     expect(hub.auth).toMatchObject({ kind: 'guest', origin: otherServer });
     expect(screen.getByTestId(joinTestIds.server)).toHaveTextContent('10.0.2.2:5510');
+  });
+});
+
+function LanguageProbe() {
+  const { language, ui } = useAppLanguage();
+  return <Text testID="language">{`${language}|${ui}`}</Text>;
+}
+
+const refusedNoSession = { status: 'refused', refusal: 'no_session' } as const;
+
+describe('Join in the phone language', () => {
+  it('refusalAdvice_WhenEachRefusalInEnglish_ShouldEqualRefusalAdvice', async () => {
+    function Probe() {
+      const t = useT();
+      return (
+        <Text testID="advice">
+          {JOIN_REFUSALS.map((refusal) => refusalAdvice(refusal, t)).join('|')}
+        </Text>
+      );
+    }
+    await renderScreen(<Probe />);
+
+    expect(screen.getByTestId('advice')).toHaveTextContent(
+      JOIN_REFUSALS.map((refusal) => REFUSAL_ADVICE[refusal]).join('|'),
+    );
+  });
+
+  it('JoinScreen_WhenRefusedNoSession_ShouldShowTheSpacedCodeInsideTheSentence', async () => {
+    await renderScreen(<JoinStates code={code} origin={HOSTED_SERVER} talk={refusedNoSession} />);
+
+    expect(screen.getByTestId(joinTestIds.noSession)).toHaveTextContent(
+      `No live presentation uses 123 456. ${REFUSAL_ADVICE.no_session}`,
+    );
+  });
+
+  it('JoinScreen_WhenPhoneIsThai_ShouldShowTheThaiRefusal', async () => {
+    await renderScreen(<JoinStates code={code} origin={HOSTED_SERVER} talk={refusedNoSession} />, {
+      lang: 'th',
+    });
+
+    const thai = createI18n('th');
+    const lead = thai
+      .t('No live presentation uses <b>{code}</b>.', { code: '123 456' })
+      .replace(/<\/?b>/g, '');
+    const text = `${lead} ${thai.t(REFUSAL_ADVICE.no_session)}`;
+    expect(text).not.toContain('No live presentation');
+    expect(screen.getByTestId(joinTestIds.noSession)).toHaveTextContent(text);
+  });
+
+  it('JoinScreen_WhenPhoneIsYueHK_ShouldUseZhHantUi', async () => {
+    await renderScreen(
+      <>
+        <LanguageProbe />
+        <JoinStates code={code} origin={HOSTED_SERVER} talk={refusedNoSession} />
+      </>,
+      { lang: 'yue-HK' },
+    );
+
+    expect(screen.getByTestId('language')).toHaveTextContent('yue|zh-Hant');
   });
 });

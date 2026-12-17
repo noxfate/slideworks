@@ -1,0 +1,6 @@
+{
+  "ios": {
+    "NSCameraUsageDescription": "SlideWorks scant een code: die op je laptop om in te loggen, of die op het grote scherm om deel te nemen aan een presentatie.",
+    "NSMicrophoneUsageDescription": "SlideWorks gebruikt de microfoon om je spraak om te zetten in ondertitels wanneer je presenteert, op deze telefoon; audio wordt nooit geüpload of bewaard. Als je naar een presentatie luistert, vraagt iOS er ook om om het geluid via de oorspeaker of de luidspreker af te spelen; er wordt dan niets opgenomen."
+  }
+}

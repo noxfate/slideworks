@@ -20,9 +20,9 @@ public class TranslationsRecordShapeTests : ApiTestFixture
         var example = Example("translations.json");
         var view = new TranslationsView(true, "en",
         [
-            new TranslationLanguageView("th", "ไทย", "Thai", 24, 24, 0, 0, [], [], DECK_URL + "?language=th"),
-            new TranslationLanguageView("ja", "日本語", "Japanese", 24, 23, 0, 1, [5], [], DECK_URL + "?language=ja"),
-            new TranslationLanguageView("es", "Español", "Spanish", 24, 23, 1, 0, [], [3], DECK_URL + "?language=es"),
+            new TranslationLanguageView("th", "ไทย", "Thai", 24, 24, 0, 0, [], [], "/th" + DECK_URL),
+            new TranslationLanguageView("ja", "日本語", "Japanese", 24, 23, 0, 1, [5], [], "/ja" + DECK_URL),
+            new TranslationLanguageView("es", "Español", "Spanish", 24, 23, 1, 0, [], [3], "/es" + DECK_URL),
         ]);
 
         var json = JsonSerializer.SerializeToElement(view, Factory.Services.GetRequiredService<IOptions<JsonOptions>>().Value.JsonSerializerOptions);

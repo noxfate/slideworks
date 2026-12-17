@@ -35,8 +35,7 @@ public class TranslationsCard(IDeckAccess access, ICurrentActor actor, Translati
         // Counted as if translations were on, so the numbers are the same while they are off.
         var counted = snapshot with { Settings = snapshot.Settings with { Enabled = true } };
         var slug = await db.Decks.AsNoTracking().Where(d => d.Id == deckId).Select(d => d.Slug).SingleAsync();
-        var player = urls.Deck(deckId, slug);
-        var languages = new List<TranslationLanguageView>(snapshot.Settings.Languages.Count);
+                var languages = new List<TranslationLanguageView>(snapshot.Settings.Languages.Count);
         foreach (var code in snapshot.Settings.Languages)
         {
             var language = LanguageCatalogue.Find(code) ?? throw new InvalidOperationException($"Deck {deckId} offers {code}, which is not in the language catalogue.");
@@ -45,7 +44,7 @@ public class TranslationsCard(IDeckAccess access, ICurrentActor actor, Translati
             languages.Add(new TranslationLanguageView(
                 code, language.Name, language.EnglishName, coverage.Lines, coverage.Current, coverage.Stale, coverage.Missing,
                 TranslationCoverage.SlidesWith(slides, LineState.Missing), TranslationCoverage.SlidesWith(slides, LineState.Stale),
-                $"{player}?language={code}"));
+                LanguagePaths.Player(urls.Base, deckId, slug, code)));
         }
 
         return new TranslationsView(snapshot.Settings.Enabled, snapshot.Settings.Primary, languages);

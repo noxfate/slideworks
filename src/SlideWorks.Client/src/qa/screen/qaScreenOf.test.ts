@@ -8,6 +8,8 @@ const open = (number: number, votes: number, overrides: Partial<QaQuestion> = {}
   text: `Question ${number}`,
   name: null,
   age: 'now',
+  fromLanguage: null,
+  translation: 'none',
   state: 'open',
   hidden: false,
   onScreen: false,

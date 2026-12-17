@@ -141,7 +141,7 @@ test('a waiting question shows only its tag, with no upvote and no count', async
   await expect(page.getByTestId(questionVotesTestId(4))).toHaveCount(0);
   await expect(page.getByTestId(questionTextTestId(4))).toHaveText('Who reviews the slices?');
   await expect(page.getByTestId(questionYouTestId(4))).toHaveText('You');
-  await expect(page.getByTestId(questionMetaTestId(4))).toHaveText('Anonymous · 2 min');
+  await expect(page.getByTestId(questionMetaTestId(4))).toHaveText('Anonymous · 2 min. ago');
   await expect(page.getByTestId(questionWaitingTestId(4))).toHaveText('Waiting for Sam');
   await expect(page.getByTestId(questionHiddenTestId(4))).toHaveCount(0);
   await expect(page.getByTestId(questionOnScreenTestId(4))).toHaveCount(0);
@@ -193,7 +193,7 @@ test('answered questions sit in their own section by votes, with a tick and no u
   await expect(section.getByRole('button')).toHaveCount(0);
   await expect(upvote(page, 3)).toHaveCount(0);
   await expect(page.getByTestId(questionAnsweredTestId(3))).toHaveText('✓');
-  await expect(page.getByTestId(questionMetaTestId(3))).toHaveText('Sam K · 8 min');
+  await expect(page.getByTestId(questionMetaTestId(3))).toHaveText('Sam K · 8 min. ago');
   await expect(page.getByTestId(questionVotesTestId(3))).toHaveText(' · 6 votes');
   await expect(
     page.getByTestId(QA_LIST_TEST_IDS.rows).getByTestId(questionRowTestId(3)),
@@ -408,4 +408,41 @@ test('screenshot no questions yet', async ({ mount, page }) => {
 test('screenshot failed', async ({ mount, page }) => {
   await mount(list({ state: 'failed', questions: [], error: QA_NETWORK_ERROR }));
   await expect(page).toHaveScreenshot('qa-list-failed.png');
+});
+
+test('QuestionList_WhenReaderIsJapanese_ShouldShowSortAndCountsWithoutKeys', async ({
+  mount,
+  page,
+}) => {
+  await mount(list(), { hooksConfig: { lang: 'ja' } });
+
+  const count = page.getByTestId(QA_LIST_TEST_IDS.openCount);
+  await expect(count).toContainText('3');
+  await expect(count).not.toContainText(/[{}]|plural/);
+  for (const id of [QA_LIST_TEST_IDS.sortTop, QA_LIST_TEST_IDS.sortNew]) {
+    await expect(page.getByTestId(id)).not.toContainText(/_|question sort/);
+  }
+  await expect(page.getByTestId(QA_LIST_TEST_IDS.answeredHeading)).toContainText('1');
+});
+
+test('QuestionList_WhenOneOpenQuestion_ShouldAnnounceOneOpenQuestion', async ({ mount, page }) => {
+  await mount(list({ questions: VIEW.questions.filter((q) => q.number === 1) }));
+
+  await expect(announced(page)).toHaveText('1 open question');
+});
+
+test('QuestionList_WhenTwoReadersInEnglishAndThai_ShouldShowSameRowsOrderAndCounts', async ({
+  mount,
+  page,
+}) => {
+  const english = await mount(list(), { hooksConfig: { lang: 'en' } });
+  const englishRows = await rowIds(page, QA_LIST_TEST_IDS.rows);
+  const englishCount = await page.getByTestId(QA_LIST_TEST_IDS.openCount).innerText();
+  await english.unmount();
+
+  await mount(list(), { hooksConfig: { lang: 'th' } });
+
+  expect(await rowIds(page, QA_LIST_TEST_IDS.rows)).toEqual(englishRows);
+  const thaiCount = await page.getByTestId(QA_LIST_TEST_IDS.openCount).innerText();
+  expect(thaiCount.replace(/\D/g, '')).toBe(englishCount.replace(/\D/g, ''));
 });

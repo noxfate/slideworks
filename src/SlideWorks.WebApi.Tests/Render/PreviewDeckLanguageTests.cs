@@ -24,7 +24,7 @@ public class PreviewDeckLanguageTests : ApiTestFixture
     }
 
     [Test]
-    public async Task PreviewDeck_WhenALanguageIsGiven_ShouldPutLangAfterTheTokenInTheFragment()
+    public async Task PreviewDeck_WhenALanguageIsGiven_ShouldPutTheLanguageInThePathNotTheFragment()
     {
         await using var agent = await McpTestClient.ConnectAsAsync(Factory, TestUser.Sam);
         var deck = await TranslatedDeckAsync(agent);
@@ -33,8 +33,8 @@ public class PreviewDeckLanguageTests : ApiTestFixture
 
         isError.ShouldBeFalse(json.GetRawText());
         var template = json.GetProperty("render_url").GetString()!;
-        template.ShouldStartWith($"{TestAppFactory.PUBLIC_URL}/render/{deck}/{{slide}}#token=");
-        template.ShouldEndWith("&lang=th");
+        template.ShouldStartWith($"{TestAppFactory.PUBLIC_URL}/th/render/{deck}/{{slide}}#token=");
+        template.ShouldNotContain("lang=");
         template.Split("#token=").Length.ShouldBe(2);
     }
 
@@ -80,14 +80,16 @@ public class PreviewDeckLanguageTests : ApiTestFixture
     }
 
     [Test]
-    public async Task PreviewDeck_WhenALanguageIsGiven_ShouldLinkThePlayerInThatLanguage()
+    public async Task PreviewDeck_WhenLanguageAsked_ShouldReturnPrefixedPlayerAndRenderUrls()
     {
         await using var agent = await McpTestClient.ConnectAsAsync(Factory, TestUser.Sam);
         var deck = await TranslatedDeckAsync(agent);
 
         var (_, json) = await agent.CallToolAsync("preview_deck", new { deck, language = "th" });
 
-        json.GetProperty("player_url").GetString().ShouldBe($"{TestAppFactory.PUBLIC_URL}/d/{deck}/ship-smaller?language=th");
+        json.GetProperty("player_url").GetString().ShouldBe($"{TestAppFactory.PUBLIC_URL}/th/d/{deck}/ship-smaller");
+        json.GetProperty("render_url").GetString()!.ShouldStartWith($"{TestAppFactory.PUBLIC_URL}/th/render/{deck}/{{slide}}#token=");
+        json.GetProperty("render_url").GetString()!.ShouldNotContain("lang=");
     }
 
     [Test]
@@ -148,7 +150,7 @@ public class PreviewDeckLanguageTests : ApiTestFixture
         var url = new Uri(json.GetProperty("render_url").GetString()!.Replace("{slide}", "1"));
         url.Query.ShouldBeEmpty();
         url.Fragment.ShouldStartWith("#token=");
-        url.Fragment.ShouldEndWith("&lang=th");
+        url.Fragment.ShouldNotContain("lang=");
         json.GetProperty("player_url").GetString()!.ShouldNotContain("token");
     }
 

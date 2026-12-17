@@ -63,6 +63,8 @@ const question = (number: number, overrides: Partial<QaQuestion> = {}): QaQuesti
   text: `Question number ${number}?`,
   name: null,
   age: '1 min',
+  fromLanguage: null,
+  translation: 'none',
   state: 'open',
   hidden: false,
   onScreen: false,
@@ -505,3 +507,17 @@ for (const [name, control] of SCREENSHOTS) {
     await expect(page.getByTestId('slide-frame')).toHaveScreenshot(`qa-slide-${name}.png`);
   });
 }
+
+test('QaLayout_WhenOneQuestion_ShouldSayOneQuestion', async ({ mount, page }) => {
+  await mount(qaSlide({ control: viewOf([question(1)]) }));
+
+  await expect(page.getByTestId(IDS.total)).toHaveText('1 question');
+  await expect(page.getByTestId(IDS.total).locator('b')).toHaveText('1');
+});
+
+test('QaLayout_WhenSeven_ShouldSaySevenQuestions', async ({ mount, page }) => {
+  await mount(qaSlide({ control: viewOf(seven()) }));
+
+  await expect(page.getByTestId(IDS.total)).toHaveText('7 questions');
+  await expect(page.getByTestId(IDS.total).locator('b')).toHaveText('7');
+});

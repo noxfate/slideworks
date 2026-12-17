@@ -88,7 +88,7 @@ public sealed class Voter(LoadOptions options, Uri hubBase, HttpClient http, Run
         HttpResponseMessage response;
         try
         {
-            using var request = new HttpRequestMessage(HttpMethod.Put, $"/api/join/{options.Code}/poll/answer{GuestLanguage.Query(language)}")
+            using var request = new HttpRequestMessage(HttpMethod.Put, $"{GuestLanguage.Prefix(language)}/api/join/{options.Code}/poll/answer")
             {
                 Content = JsonContent.Create(new { round, picks, revision = _revision }),
             };
@@ -134,7 +134,7 @@ public sealed class Voter(LoadOptions options, Uri hubBase, HttpClient http, Run
 
     private async Task<PollWire.View?> ReadViewAsync(CancellationToken ct)
     {
-        using var request = new HttpRequestMessage(HttpMethod.Get, $"/api/join/{options.Code}/poll{GuestLanguage.Query(language)}");
+        using var request = new HttpRequestMessage(HttpMethod.Get, $"{GuestLanguage.Prefix(language)}/api/join/{options.Code}/poll");
         request.Headers.Add("Cookie", _cookie);
         using var response = await http.SendAsync(request, ct);
         if (response.StatusCode != HttpStatusCode.OK)

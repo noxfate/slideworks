@@ -10,6 +10,7 @@ import { stubApi } from '../../test-support/stubApi';
 import { stubDeckHub } from '../../test-support/stubDeckHub';
 import { LISTEN_TEST_IDS as IDS } from './testIds';
 import type { WebVoice } from './types';
+import { createI18n } from '@slideworks/core/i18n';
 
 const kanya: WebVoice = { id: 'kanya', name: 'Kanya', lang: 'th-TH', local: true };
 const sinji: WebVoice = { id: 'sinji', name: 'Sin-ji', lang: 'zh-HK', local: true };
@@ -45,7 +46,7 @@ test('ListenButton_WhenGuestReadsTranslation_ShouldShowBeforeHide', async ({ mou
   hub.pushAudienceEvent(captionLine('finalTranslated'));
   const listen = page.getByTestId(IDS.listenButton);
   await expect(listen).toBeVisible();
-  await expect(listen).toHaveText('Listen');
+  await expect(listen).toHaveText(createI18n('th').t('Listen'));
   const before = await listen.evaluate(
     (el, id) => el.compareDocumentPosition(document.querySelector(`[data-testid="${id}"]`)!),
     CAPTIONS.guestHide,

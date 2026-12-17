@@ -551,7 +551,7 @@ describe('useAudience', () => {
 });
 
 // SW-883 K5: the phone's language. The first join is JoinAudience, then SetLanguage when the phone wants another language
-// than the primary (en in the sample), and both again after a reconnect. Every re-read carries ?language=.
+// than the primary (en in the sample), and both again after a reconnect. Every re-read carries the language as the path prefix.
 describe('useAudience language', () => {
   const thai = audienceState({ seq: 51, language: { code: 'th', fallbackLines: 2 } });
   const english = audienceState({ seq: 50, language: { code: 'en', fallbackLines: 0 } });
@@ -659,7 +659,7 @@ describe('useAudience language', () => {
     expect(latest.state.language?.code).toBe('th');
 
     await push(audienceState({ seq: 52, revision: 9 }));
-    expect(fake.get).toHaveBeenLastCalledWith('/api/join/482913?language=th');
+    expect(fake.get).toHaveBeenLastCalledWith('/th/api/join/482913');
   });
 
   it('setLanguage rejects when the hub refuses and keeps the state', async () => {

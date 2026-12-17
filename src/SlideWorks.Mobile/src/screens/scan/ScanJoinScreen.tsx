@@ -2,6 +2,7 @@ import { CameraView, useCameraPermissions } from 'expo-camera';
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Linking, StyleSheet, Text, View } from 'react-native';
+import { useT } from '../../i18n/useT';
 import { joinHrefFor } from '../../joinLinks';
 import { useTheme, type Theme } from '../../theme';
 import { Button, Screen } from '../../ui';
@@ -11,6 +12,7 @@ import { scanTestIds } from './testIds';
 // system's join links. TODO: the mockup's "The code opens <title> by <speaker>" line needs a lookup the app lacks.
 export function ScanJoinScreen() {
   const theme = useTheme();
+  const t = useT();
   const styles = stylesFor(theme);
   const [permission, requestPermission] = useCameraPermissions();
   const [notATalk, setNotATalk] = useState(false);
@@ -63,29 +65,29 @@ export function ScanJoinScreen() {
             onBarcodeScanned={({ data }) => onScanned(data)}
           />
           <View pointerEvents="none" style={styles.frame} />
-          <Text style={styles.caption}>Point at the QR code on the big screen</Text>
+          <Text style={styles.caption}>{t('Point at the QR code on the big screen')}</Text>
         </View>
       ) : requestFailed ? (
         <Text testID={scanTestIds.requestFailed} style={styles.message}>
-          SlideWorks couldn't ask for the camera.
+          {t("SlideWorks couldn't ask for the camera.")}
         </Text>
       ) : !permission || undetermined ? (
         <ActivityIndicator testID={scanTestIds.loading} color={theme.colors.accent} />
       ) : (
         <View style={styles.denied}>
           <Text testID={scanTestIds.denied} style={styles.message}>
-            SlideWorks needs the camera to scan the code.
+            {t('SlideWorks needs the camera to scan the code.')}
           </Text>
           <Button
             testID={scanTestIds.askAgain}
-            label={permission.canAskAgain ? 'Allow the camera' : 'Open Settings'}
+            label={permission.canAskAgain ? t('Allow the camera') : t('Open Settings')}
             onPress={askAgain}
           />
         </View>
       )}
       {notATalk ? (
         <Text testID={scanTestIds.notATalk} accessibilityLiveRegion="polite" style={styles.bad}>
-          That QR code isn't a SlideWorks talk.
+          {t("That QR code isn't a SlideWorks talk.")}
         </Text>
       ) : null}
     </Screen>

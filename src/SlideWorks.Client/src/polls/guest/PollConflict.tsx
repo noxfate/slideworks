@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { useT } from '../../i18n/useT';
 import type { PollActivity } from '../types';
 import { POLL_CARD_TEST_IDS } from '../testIds';
 
@@ -19,6 +20,7 @@ const BUTTON =
 // moves to the message when the card appears, so a screen reader reads it once, on focus (no alert role on top). The
 // props don't say which round the pick was sent against, so it says only that the poll changed.
 export function PollConflict({ activity, presenter, onSend, onClear }: PollConflictProps) {
+  const t = useT();
   const message = useRef<HTMLParagraphElement>(null);
   useEffect(() => {
     message.current?.focus();
@@ -35,26 +37,26 @@ export function PollConflict({ activity, presenter, onSend, onClear }: PollConfl
         data-testid={POLL_CARD_TEST_IDS.conflictMessage}
         className="text-[13px] leading-snug font-semibold outline-none"
       >
-        {`${presenter} changed the poll. Send this pick again?`}
+        {t('{presenter} changed the poll. Send this pick again?', { presenter })}
       </p>
       <div className="flex gap-2">
         <button
           type="button"
           data-testid={POLL_CARD_TEST_IDS.conflictSend}
-          aria-label={`Send it: ${activity.question}`}
+          aria-label={t('Send it: {question}', { question: activity.question })}
           onClick={onSend}
           className={`${BUTTON} bg-(--sw-accent) text-(--sw-on-accent)`}
         >
-          Send it
+          {t('Send it')}
         </button>
         <button
           type="button"
           data-testid={POLL_CARD_TEST_IDS.conflictClear}
-          aria-label={`Clear: ${activity.question}`}
+          aria-label={t('Clear: {question}', { question: activity.question })}
           onClick={onClear}
           className={`${BUTTON} border-[1.5px] border-(--sw-grid) bg-(--sw-paper) text-(--sw-ink)`}
         >
-          Clear
+          {t('Clear')}
         </button>
       </div>
     </div>

@@ -1377,6 +1377,10 @@ namespace SlideWorks.WebApi.Migrations
                     b.Property<long?>("HiddenAt")
                         .HasColumnType("INTEGER");
 
+                    b.Property<string>("Language")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("Name")
                         .HasMaxLength(30)
                         .HasColumnType("TEXT");
@@ -1387,6 +1391,9 @@ namespace SlideWorks.WebApi.Migrations
                     b.Property<string>("State")
                         .IsRequired()
                         .HasColumnType("TEXT");
+
+                    b.Property<long?>("WithdrawnAt")
+                        .HasColumnType("INTEGER");
 
                     b.HasKey("RoundId", "Position");
 
@@ -1402,6 +1409,43 @@ namespace SlideWorks.WebApi.Migrations
                             t.HasCheckConstraint("CK_Questions_OnScreen", "\"OnScreen\" = 0 OR (\"State\" = 'Open' AND \"HiddenAt\" IS NULL)");
 
                             t.HasCheckConstraint("CK_Questions_State", "\"State\" IN ('Waiting', 'Open', 'Answered')");
+                        });
+                });
+
+            modelBuilder.Entity("SlideWorks.WebApi.Features.Qa.Data.QuestionTranslation", b =>
+                {
+                    b.Property<Guid>("RoundId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Language")
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("CreatedAt")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("ModelId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("Ms")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Outcome")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Text")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("RoundId", "Position", "Language");
+
+                    b.ToTable("QuestionTranslations", t =>
+                        {
+                            t.HasCheckConstraint("CK_QuestionTranslations_Outcome", "\"Outcome\" IN ('Translated', 'Failed')");
+
+                            t.HasCheckConstraint("CK_QuestionTranslations_Text", "(\"Outcome\" = 'Translated' AND \"Text\" IS NOT NULL) OR (\"Outcome\" <> 'Translated' AND \"Text\" IS NULL)");
                         });
                 });
 
@@ -2197,6 +2241,15 @@ namespace SlideWorks.WebApi.Migrations
                     b.HasOne("SlideWorks.WebApi.Features.Polls.Data.PollOption", null)
                         .WithOne()
                         .HasForeignKey("SlideWorks.WebApi.Features.Qa.Data.Question", "RoundId", "Position")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("SlideWorks.WebApi.Features.Qa.Data.QuestionTranslation", b =>
+                {
+                    b.HasOne("SlideWorks.WebApi.Features.Qa.Data.Question", null)
+                        .WithMany()
+                        .HasForeignKey("RoundId", "Position")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });

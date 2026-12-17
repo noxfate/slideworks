@@ -22,6 +22,7 @@ export function matchLanguage(offered: readonly string[], tag: string): string |
   return find(parts[0]);
 }
 
+// Phone tags are matched by pickPhoneLanguage (the app language); callers pass the app language as the one tag.
 // A pick kept for this session, else the first of the phone's languages the deck offers, else the primary.
 export function startLanguage(
   translations: GuestTranslations,

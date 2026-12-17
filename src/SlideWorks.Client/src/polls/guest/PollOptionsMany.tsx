@@ -1,4 +1,5 @@
 import { useId } from 'react';
+import { useT } from '../../i18n/useT';
 import { POLL_CARD_TEST_IDS } from '../testIds';
 import { PollCheckbox } from './PollCheckbox';
 import type { PollBars, PollOptionsProps } from './PollOptions';
@@ -22,6 +23,7 @@ export function PollOptionsMany({
   bars,
   onToggle,
 }: PollOptionsManyProps) {
+  const t = useT();
   const limitNoteId = useId();
   const max = activity.max ?? activity.options.length;
   const atLimit = !disabled && picks.length >= max;
@@ -35,7 +37,7 @@ export function PollOptionsMany({
     >
       {atLimit && (
         <p id={limitNoteId} className="sr-only">
-          {`You have picked ${max}, the most you can. Untick one to pick another.`}
+          {t('You have picked {max}, the most you can. Untick one to pick another.', { max })}
         </p>
       )}
       {activity.options.map((text, position) => {

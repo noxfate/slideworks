@@ -15,7 +15,7 @@ import {
   type AudienceState,
 } from './audienceEvents';
 import { NO_SESSION, TOO_MANY_ATTEMPTS, type GuestView } from './guestView';
-import { languageQuery } from './language/GuestLanguageContext';
+import { languagePath } from './language/GuestLanguageContext';
 
 // needs_cookies: the hub refused with no_guest, so the browser isn't keeping the guest cookie.
 export type AudienceStatus = 'connecting' | 'live' | 'reconnecting' | 'offline' | 'needs_cookies';
@@ -280,7 +280,7 @@ export function useAudience(
         () =>
           void api
             .get<GuestView>(
-              `/api/join/${encodeURIComponent(code)}${languageQuery(languageRef.current)}`,
+              `${languagePath(languageRef.current)}/api/join/${encodeURIComponent(code)}`,
             )
             .then(
               (next) => {

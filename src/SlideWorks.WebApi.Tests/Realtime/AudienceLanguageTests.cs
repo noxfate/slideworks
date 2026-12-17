@@ -78,7 +78,7 @@ public class AudienceLanguageTests : ApiTestFixture
     }
 
     [Test]
-    public async Task SetLanguage_WhenNotOffered_ShouldReturnPrimary()
+    public async Task SetLanguage_WhenNotOffered_ShouldPlaceInThatLanguageWithThePrimarySlots()
     {
         var (deck, code) = await GoLiveAsync(await TranslatedDeckAsync());
         await using var guest = await GuestClient.ConnectAsync(Factory);
@@ -89,9 +89,10 @@ public class AudienceLanguageTests : ApiTestFixture
         var pushed = await NextStateAsync(guest);
 
         state.GetProperty("current").GetProperty("slots").GetProperty("quote").GetString().ShouldBe(QUOTE);
-        state.GetProperty("language").GetProperty("code").GetString().ShouldBe("en");
-        state.GetProperty("language").GetProperty("fallbackLines").GetInt32().ShouldBe(0);
+        state.GetProperty("language").GetProperty("code").GetString().ShouldBe("ko");
+        state.GetProperty("language").GetProperty("fallbackLines").GetInt32().ShouldBe(3);
         pushed.GetProperty("current").GetProperty("slots").GetProperty("quote").GetString().ShouldBe(QUOTE);
+        pushed.GetProperty("language").GetProperty("code").GetString().ShouldBe("ko");
     }
 
     [Test]
@@ -167,8 +168,7 @@ public class AudienceLanguageTests : ApiTestFixture
         var deck = await DeckAsync();
         var (_, code) = await GoLiveAsync(deck);
         await using var guest = await GuestClient.ConnectAsync(Factory);
-        await guest.Connection.InvokeAsync<JsonElement>("JoinAudience", code);
-        var state = await guest.Connection.InvokeAsync<JsonElement>("SetLanguage", code, "th");
+        var state = await guest.Connection.InvokeAsync<JsonElement>("JoinAudience", code);
         var published = Listen(deck);
 
         await MoveAsync(deck, slide: 1, step: 0);
@@ -186,7 +186,30 @@ public class AudienceLanguageTests : ApiTestFixture
     }
 
     [Test]
-    public async Task Compose_WhenTranslationsTurnedOff_ShouldMoveEveryoneToPrimary()
+    public async Task Move_WhenTranslationsOffAndGuestReadsTh_ShouldSendThStateWithThePrimarySlots()
+    {
+        var deck = await DeckAsync();
+        var (_, code) = await GoLiveAsync(deck);
+        await using var guest = await GuestClient.ConnectAsync(Factory);
+        await guest.Connection.InvokeAsync<JsonElement>("JoinAudience", code);
+        var picked = await guest.Connection.InvokeAsync<JsonElement>("SetLanguage", code, "th");
+        var published = Listen(deck);
+
+        await MoveAsync(deck, slide: 1, step: 0);
+        var frame = await NextStateAsync(guest);
+        var states = await StatesUpToAsync(published.Reader, frame.GetProperty("seq").GetInt64());
+        published.Writer.TryComplete();
+
+        picked.GetProperty("language").GetProperty("code").GetString().ShouldBe("th");
+        frame.GetProperty("language").GetProperty("code").GetString().ShouldBe("th");
+        frame.GetProperty("language").GetProperty("fallbackLines").GetInt32().ShouldBe(3);
+        frame.GetProperty("current").GetProperty("slots").GetProperty("quote").GetString().ShouldBe(QUOTE);
+        states.Where(s => s.Seq == frame.GetProperty("seq").GetInt64()).Select(s => s.Group)
+            .ShouldBe([AudienceSlideGroups.Name(deck, "en"), AudienceSlideGroups.Name(deck, "th")], ignoreOrder: true);
+    }
+
+    [Test]
+    public async Task Compose_WhenTranslationsTurnedOff_ShouldKeepTheThaiGuestInThaiWithThePrimarySlots()
     {
         var (deck, code) = await GoLiveAsync(await TranslatedDeckAsync());
         await using var guest = await GuestClient.ConnectAsync(Factory);
@@ -203,10 +226,11 @@ public class AudienceLanguageTests : ApiTestFixture
         var afterMove = await NextStateAsync(guest);
 
         picked.GetProperty("language").GetProperty("code").GetString().ShouldBe("th");
-        afterEdit.GetProperty("language").ValueKind.ShouldBe(JsonValueKind.Null);
+        afterEdit.GetProperty("language").GetProperty("code").GetString().ShouldBe("th");
+        afterEdit.GetProperty("language").GetProperty("fallbackLines").GetInt32().ShouldBe(3);
         afterEdit.GetProperty("current").GetProperty("slots").GetProperty("quote").GetString().ShouldBe(QUOTE);
         afterEdit.GetProperty("current").GetProperty("count").GetInt32().ShouldBe(3);
-        afterMove.GetProperty("language").ValueKind.ShouldBe(JsonValueKind.Null);
+        afterMove.GetProperty("language").GetProperty("code").GetString().ShouldBe("th");
         afterMove.GetProperty("seq").GetInt64().ShouldBeGreaterThan(afterEdit.GetProperty("seq").GetInt64());
     }
 

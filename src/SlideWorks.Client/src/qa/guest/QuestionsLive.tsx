@@ -20,7 +20,7 @@ import type {
   QuestionTally,
 } from '../types';
 import { useAudienceQuestions } from './AudienceQuestionsContext';
-import { getQuestions, postQuestion, putVotes } from './questionsApi';
+import { getQuestions, postQuestion, putVotes, withdrawQuestion } from './questionsApi';
 import {
   QuestionsContext,
   type AskingState,
@@ -30,8 +30,11 @@ import {
 } from './useQuestions';
 
 export type QuestionsLiveProps = {
-  // The join code the page is on, for the questions' GET, POST and PUT.
+  // The join code the page is on, for the questions' GET, POST, PUT and DELETE.
   code: string;
+  // The guest's catalogue language (yue kept): the questions are read, asked and voted on in it. A change reads the list
+  // again at once. Null is the unprefixed routes.
+  language: string | null;
   // The audience state's room: a new round or a higher listRevision means the list is read again.
   room: QaRoom | null;
   // The audience connection's status, so a question or an upvote waits while it is reconnecting or offline, and the list
@@ -63,13 +66,15 @@ const REFUSAL_OF: Record<Exclude<QaRoom['questions'], 'open'>, AskRefusalCode> =
   off: 'questions_off',
 };
 
-type ErrorFrom = 'read' | 'ask' | 'vote';
+type ErrorFrom = 'read' | 'ask' | 'vote' | 'withdraw';
 
 type Revision = { round: string | null; revision: number };
 
 type Held = {
   // The room the list was read with; null before the first read.
   room: QaRoom | null;
+  // The language the speaker reads in, from the last read; null before the first.
+  speakerLanguage: string | null;
   // The questions as the server last said, each one's votes consistent with `stored`.
   base: GuestQuestion[];
   // The guest's upvotes as the server holds them.
@@ -118,7 +123,7 @@ function backoffAfter(error: unknown, random: () => number): number | null {
 // One guest's questions in one round, kept outside React so its rules read top to bottom. QuestionsLive starts it,
 // tells it each room, status and whether the tab is showing, and renders its snapshot.
 //
-// - Reads (GET): on start, when room.round changes, when the room or a questionTally carries a listRevision higher than
+// - Reads (GET): on start, when the language changes, when room.round changes, when the room or a questionTally carries a listRevision higher than
 //   the one a read has landed or is in flight for, after a reconnect, once a minute while the tab is showing, and on
 //   retry(). Never while the room is null or its questions are off. Only the newest read is applied; within a round
 //   mine never moves back. After a failed read no tally or room starts a read (it notes the revision it carries); one
@@ -136,6 +141,7 @@ function backoffAfter(error: unknown, random: () => number): number | null {
 class QuestionsSession {
   private held: Held = {
     room: null,
+    speakerLanguage: null,
     base: [],
     stored: NO_VOTES,
     toggles: [],
@@ -175,6 +181,7 @@ class QuestionsSession {
     private room: QaRoom | null,
     private status: AudienceStatus,
     private showing: boolean,
+    private language: string | null,
   ) {}
 
   readonly subscribe = (listener: () => void) => {
@@ -211,14 +218,24 @@ class QuestionsSession {
     };
   }
 
-  follow(room: QaRoom | null, status: AudienceStatus, showing: boolean) {
+  follow(room: QaRoom | null, status: AudienceStatus, showing: boolean, language: string | null) {
     const was = this.status;
+    const changed = this.language !== language;
     this.room = room;
     this.status = status;
     this.showing = showing;
+    this.language = language;
     if (!this.active) return;
     this.keepAgesMoving();
     if (!roomOn(room)) return;
+    if (changed) {
+      // The list the phone holds is in the old language: read at once. It stays ready, so the rows change in place, and
+      // the read that was out for the old language is dropped (read() moves the counter on).
+      this.landedFor = { round: null, revision: 0 };
+      this.inFlight = null;
+      this.read();
+      return;
+    }
     const waiting = this.queuedAsk !== null || this.held.toggles.length > 0;
     const back = status === 'live' && was !== 'live' && (was !== 'connecting' || waiting);
     if (back || this.wants(room.round, room.listRevision)) this.read();
@@ -242,6 +259,23 @@ class QuestionsSession {
       return;
     }
     await this.post(request);
+  };
+
+  readonly withdraw = async (number: number): Promise<void> => {
+    if (!this.active) return;
+    if (this.status !== 'live') {
+      this.set({ error: QA_NETWORK_ERROR, errorFrom: 'withdraw' });
+      return;
+    }
+    try {
+      const outcome = await withdrawQuestion(this.code, number);
+      if (!this.active) return;
+      if (outcome.type === 'withdrawn') this.withdrawn(number);
+      else this.set({ error: outcome.error, errorFrom: 'withdraw' });
+    } catch (error) {
+      if (!this.active) return;
+      this.set({ error: messageOf(error), errorFrom: 'withdraw' });
+    }
   };
 
   readonly toggleVote = (number: number) => {
@@ -332,13 +366,14 @@ class QuestionsSession {
     // A read now takes over from any wait after a failed one.
     clearTimeout(this.retryTimer);
     this.failedFor = null;
+    const language = this.language;
     const asked = this.inFlight?.round === room.round ? this.inFlight.revision : 0;
     const wanted = {
       round: room.round,
       revision: Math.max(asked, room.listRevision, revision ?? 0),
     };
     this.inFlight = wanted;
-    getQuestions(this.code).then(
+    getQuestions(this.code, language).then(
       (view) => {
         if (!this.active || read !== this.reads) return;
         this.inFlight = null;
@@ -386,7 +421,11 @@ class QuestionsSession {
         this.set({ asking: 'failed', error: NEW_ROUND, errorFrom: 'ask' });
       }
     }
-    this.set({ state: 'ready', ...this.cleared('read') });
+    this.set({
+      state: 'ready',
+      speakerLanguage: view.speakerLanguage,
+      ...this.cleared('read'),
+    });
 
     if (this.status !== 'live') return;
     this.flushAsk(view.room);
@@ -403,14 +442,23 @@ class QuestionsSession {
 
   private async post(request: AskRequest) {
     const round = this.held.room?.round ?? null;
+    const language = this.language;
     this.set({ asking: 'sending', ...this.cleared('ask') });
     try {
-      const outcome = await postQuestion(this.code, request);
+      const outcome = await postQuestion(this.code, request, language);
       if (!this.active) return;
       // A 201 for a round the phone no longer holds belongs to that round's list, not this one.
       if (outcome.type === 'asked' && this.held.room?.round !== round)
         this.set({ asking: 'idle', ...this.cleared('ask') });
-      else if (outcome.type === 'asked') this.asked(outcome.asked);
+      else if (outcome.type === 'asked' && this.language !== language) {
+        // The question was written for the old language's list: its text view is dropped and the list is read again in
+        // the current language (C9). The pick stays in `mine`, which doesn't depend on the language.
+        const { mine } = outcome.asked;
+        const held = this.held;
+        const stored = mine.revision < held.stored.revision ? held.stored : mine;
+        this.set({ stored, asking: 'idle', ...this.cleared('ask') });
+        this.read();
+      } else if (outcome.type === 'asked') this.asked(outcome.asked);
       else if (outcome.type === 'refused')
         this.set({ asking: 'failed', error: outcome.error, errorFrom: 'ask' });
       else this.limit(outcome.retryAfter);
@@ -436,6 +484,23 @@ class QuestionsSession {
     );
     const toggles = this.stillToggled(wanted, stored.picks, base);
     this.set({ base, stored, toggles, asking: 'idle', ...this.cleared('ask') });
+  }
+
+  // The guest's own question is gone from every view: drop it, its upvote and any toggle of it.
+  private withdrawn(number: number) {
+    const { base, stored, toggles } = this.held;
+    // A PUT out may carry this question's pick, and a GET out may still list it: the PUT's answer is ignored, and the
+    // read below (which moves the counter on) drops the GET's, so neither brings the question or its pick back.
+    this.voteOut = null;
+    this.sent = null;
+    this.tallyTouched = false;
+    this.set({
+      base: base.filter((q) => q.number !== number),
+      stored: { ...stored, picks: stored.picks.filter((n) => n !== number) },
+      toggles: toggles.filter((n) => n !== number),
+      ...this.cleared('withdraw'),
+    });
+    this.read();
   }
 
   private limit(retryAfter: number) {
@@ -472,11 +537,16 @@ class QuestionsSession {
     this.voteOut = token;
     this.sent = picks;
     this.tallyTouched = false;
-    putVotes(this.code, { round, picks, revision: stored.revision }).then(
+    const language = this.language;
+    putVotes(this.code, { round, picks, revision: stored.revision }, language).then(
       (outcome) => {
         if (!this.active || this.voteOut !== token) return;
         this.voteOut = null;
         const touched = this.tallyTouched;
+        if (this.language !== language) {
+          this.otherLanguage(outcome);
+          return;
+        }
         if (outcome.type === 'accepted') this.accepted(outcome.mine);
         else if (outcome.type === 'stale') this.stale(outcome.current);
         else this.dropToggles('too_many_votes');
@@ -493,6 +563,22 @@ class QuestionsSession {
         if (touched) this.read();
       },
     );
+  }
+
+  // A PUT answered after the language changed: its questions are the old language's, so only what doesn't depend on the
+  // language is kept (the accepted picks) and the list is read again in the current one. Toggles still wanted go after.
+  private otherLanguage(outcome: Awaited<ReturnType<typeof putVotes>>) {
+    const held = this.held;
+    this.sent = null;
+    if (outcome.type === 'accepted') {
+      const stored = outcome.mine.revision < held.stored.revision ? held.stored : outcome.mine;
+      this.set({
+        stored,
+        toggles: this.stillToggled(this.mine(), stored.picks, held.base),
+        ...this.cleared('vote'),
+      });
+    } else if (outcome.type !== 'stale') this.dropToggles('too_many_votes');
+    this.read();
   }
 
   private dropToggles(error: string) {
@@ -535,6 +621,7 @@ class QuestionsSession {
     this.sent = null;
     this.set({
       room: current.room,
+      speakerLanguage: current.speakerLanguage,
       base: current.questions,
       stored: current.mine,
       toggles,
@@ -569,22 +656,33 @@ function roomShown(read: QaRoom | null, live: QaRoom | null): QaRoom | null {
 
 // The phone's questions from the server (Q8), given to the parts through useQuestions. The questions channel is
 // useAudienceQuestions(): subscribed to before the first GET.
-export function QuestionsLive({ code, room, status, showing, children }: QuestionsLiveProps) {
+export function QuestionsLive({
+  code,
+  language,
+  room,
+  status,
+  showing,
+  children,
+}: QuestionsLiveProps) {
   const channel = useAudienceQuestions();
   const [session, setSession] = useState(
-    () => new QuestionsSession(code, channel, room, status, showing),
+    () => new QuestionsSession(code, channel, room, status, showing, language),
   );
   if (session.code !== code || session.channel !== channel)
-    setSession(new QuestionsSession(code, channel, room, status, showing));
+    setSession(new QuestionsSession(code, channel, room, status, showing, language));
 
   useEffect(() => session.start(), [session]);
-  useEffect(() => session.follow(room, status, showing), [session, room, status, showing]);
+  useEffect(
+    () => session.follow(room, status, showing, language),
+    [session, room, status, showing, language],
+  );
 
   const held = useSyncExternalStore(session.subscribe, session.snapshot);
   const value = useMemo<Questions>(() => {
     const picks = flip(held.stored.picks, held.toggles);
     return {
       room: roomShown(held.room, room),
+      speakerLanguage: held.speakerLanguage,
       // Each question's votes with this guest's unsent toggles applied (Q8).
       questions: moved(held.base, held.stored.picks, picks),
       mine: { picks, revision: held.stored.revision },
@@ -594,6 +692,7 @@ export function QuestionsLive({ code, room, status, showing, children }: Questio
       retryIn: held.retryIn,
       error: held.error,
       errorFrom: held.errorFrom,
+      withdraw: session.withdraw,
       toggleVote: session.toggleVote,
       retry: session.retry,
       sort: held.sort,

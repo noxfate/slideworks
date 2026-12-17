@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { ScreenLanguage } from '../../i18n/ScreenLanguage';
 import { AUDIENCE_EVENT_METHOD, isAudienceEvent } from '../../guest/audienceEvents';
 import { useLiveSessionContext } from '../../live/LiveSessionProvider';
 import { useDeckConnection } from '../../realtime/useDeckConnection';
@@ -94,5 +95,11 @@ export function QaScreenLive({ deckId, owner, children }: QaScreenLiveProps) {
     if (!active) return { kind: 'none' };
     return control === null ? QA_SCREEN_PENDING : qaScreenStateOf(control);
   }, [active, control]);
-  return <QaScreenProvider state={state}>{children}</QaScreenProvider>;
+  // The big screen's own words follow the speaker's language; not active (the presenter window, RenderPage, a deck
+  // that isn't live) it stays English. A held control keeps its language across a reconnect.
+  return (
+    <ScreenLanguage language={active ? (control?.speakerLanguage ?? null) : null}>
+      <QaScreenProvider state={state}>{children}</QaScreenProvider>
+    </ScreenLanguage>
+  );
 }

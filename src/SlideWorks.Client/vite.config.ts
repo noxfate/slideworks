@@ -13,7 +13,9 @@ const coreDir = decodeURIComponent(new URL('../SlideWorks.Core.Client', import.m
 // Kestrel's port, from src/SlideWorks.WebApi/Properties/launchSettings.json.
 const API_PROXY = { target: 'http://localhost:5510', changeOrigin: true };
 
-export default defineConfig({
+export default defineConfig(({ command }) => ({
+  // The dev-only pseudo-language (x-pseudo, D15) is on for the dev server and Vitest, off in a build (src/i18n/pseudoLanguage.ts).
+  define: { __PSEUDO_LANGUAGE__: command !== 'build' },
   plugins: [react(), tailwindcss()],
   resolve: { alias: { '@contracts': contractsDir } },
   server: {
@@ -51,4 +53,4 @@ export default defineConfig({
     // *.spec.tsx are Playwright component tests (pnpm run test-ct), not vitest.
     include: ['src/**/*.test.{ts,tsx}'],
   },
-});
+}));

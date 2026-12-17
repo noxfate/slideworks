@@ -127,8 +127,50 @@ public class ProxySignInHandlerTests : ApiTestFixture
         response.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
     }
 
+    // D28, C10: a language-prefixed anonymous guest read is an API read like the unprefixed one: the proxy identity is not
+    // read, so it neither redirects to sign-in nor adopts an account nor sets a session cookie.
+    [TestCase("/api/join/ABC123")]
+    [TestCase("/th/api/join/ABC123")]
+    [TestCase("/ZH-HANT/api/join/ABC123")]
+    public async Task Paths_WhenGuestReadIsUnderApiWithOrWithoutLanguage_ShouldNotReadProxyIdentityOrSetCookie(string path)
+    {
+        var email = NewEmail();
+        using var client = ProxyClient(email);
+
+        using var response = await client.GetAsync(path);
+
+        Factory.Services.GetRequiredService<IProxyIdentityReader>().ShouldBeOfType<RecordingProxyIdentityReader>().WasRead.ShouldBeFalse();
+        ((int)response.StatusCode).ShouldNotBeInRange(300, 399);
+        response.Headers.Contains("Set-Cookie").ShouldBeFalse();
+        (await CountUsersAsync(email)).ShouldBe(0);
+    }
+
+    // C10: a guest page under a language prefix keeps the exclusions of its unprefixed twin; an unknown prefix is no language, so
+    // the path is an ordinary page and the proxy identity is read.
+    [TestCase("/j/482913", false)]
+    [TestCase("/th/j/482913", false)]
+    [TestCase("/zh-Hant/j/482913", false)]
+    [TestCase("/ZH-HANT/d/abc/slug", false)]
+    [TestCase("/xx/j/482913", true)]
+    public async Task Paths_WhenGuestPageHasLanguagePrefix_ShouldSkipProxyIdentityOnlyForCatalogueLanguages(string path, bool read)
+    {
+        var email = NewEmail();
+        using var client = ProxyClient(email);
+
+        using var response = await client.GetAsync(path);
+
+        Factory.Services.GetRequiredService<IProxyIdentityReader>().ShouldBeOfType<RecordingProxyIdentityReader>().WasRead.ShouldBe(read);
+        if (!read)
+        {
+            response.Headers.Contains("Set-Cookie").ShouldBeFalse();
+            (await CountUsersAsync(email)).ShouldBe(0);
+        }
+    }
+
     private HttpClient ProxyClient(string email, string? name = null)
     {
+        // The reader is one instance for the fixture, so each test starts with a clean record of what it read.
+        Factory.Services.GetRequiredService<IProxyIdentityReader>().ShouldBeOfType<RecordingProxyIdentityReader>().Reset();
         var client = Factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
         client.DefaultRequestHeaders.Add("Origin", PublicUrl);
         client.DefaultRequestHeaders.Add(ProxyEmailHeader, email);
@@ -168,6 +210,8 @@ public class ProxySignInHandlerTests : ApiTestFixture
     private sealed class RecordingProxyIdentityReader : IProxyIdentityReader
     {
         public bool WasRead { get; private set; }
+
+        public void Reset() => WasRead = false;
 
         public Task<ProxyIdentity?> ReadAsync(HttpRequest request, CancellationToken cancellationToken)
         {

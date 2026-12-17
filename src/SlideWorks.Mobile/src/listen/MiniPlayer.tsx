@@ -4,6 +4,8 @@ import type { PlaysOn } from '@slideworks/core/liveSpeech/listenChoices';
 import { GUEST_RIGHT_PANE_WIDTH } from '@slideworks/core/layout/foldLayout';
 import { useLayoutSize } from '../layout/useLayoutSize';
 import { useGuestPageLayout } from '../screens/guest/GuestLayoutContext';
+import type { TFunction } from '@slideworks/core/i18n';
+import { useT } from '../i18n/useT';
 import { useTheme } from '../theme';
 import type { AudioOutput } from '../../modules/live-speech/src/LiveSpeech.types';
 import { listenLanguageName } from './listenLanguageName';
@@ -18,16 +20,17 @@ export const miniPlayerTestIds = {
 
 // The output the voice is playing on, named as C12 names the Plays on choices. Automatic follows the headphones when
 // they are in.
-export function outputName(playsOn: PlaysOn, outputs: AudioOutput[]): string {
+// Only a headphone shows the name the device gave it; the loudspeaker and earpiece are worded here, by kind.
+export function outputName(playsOn: PlaysOn, outputs: AudioOutput[], t: TFunction): string {
   switch (playsOn.kind) {
     case 'headphones':
       return playsOn.name;
     case 'earpiece':
-      return 'Earpiece';
+      return t('Earpiece');
     case 'loudspeaker':
-      return 'Loudspeaker';
+      return t('Loudspeaker');
     case 'automatic':
-      return outputs.find((o) => o.kind === 'headphones')?.name ?? 'Loudspeaker';
+      return outputs.find((o) => o.kind === 'headphones')?.name ?? t('Loudspeaker');
   }
 }
 
@@ -37,6 +40,7 @@ export function MiniPlayer() {
   const listen = useAppListen();
   const { colors, space, radius, type } = useTheme();
   const insets = useSafeAreaInsets();
+  const t = useT();
   const { wide } = useLayoutSize();
   const pageLayout = useGuestPageLayout();
   const rightPane = wide && pageLayout === 'two';
@@ -48,10 +52,16 @@ export function MiniPlayer() {
   const paused = status !== 'listening';
   const label =
     status === 'pausedHeadphones'
-      ? `Paused: ${listen.lastOutput ?? outputName(listen.playsOn, listen.outputs)} disconnected`
+      ? t('Paused: {output} disconnected', {
+          output: listen.lastOutput ?? outputName(listen.playsOn, listen.outputs, t),
+        })
       : status === 'paused'
-        ? `Paused · ${language}`
-        : `${language} · ${listen.voice?.name ?? ''} · ${outputName(listen.playsOn, listen.outputs)}`;
+        ? t('Paused · {language}', { language })
+        : t('{language} · {voice} · {output}', {
+            language,
+            voice: listen.voice?.name ?? '',
+            output: outputName(listen.playsOn, listen.outputs, t),
+          });
   const tint = paused ? colors.paused : colors.live;
 
   return (
@@ -82,18 +92,18 @@ export function MiniPlayer() {
           testID={miniPlayerTestIds.live}
           style={[type.small, { fontWeight: '700', color: tint }]}
         >
-          LIVE
+          {t('LIVE')}
         </Text>
       )}
       <Pressable
         testID={miniPlayerTestIds.toggle}
         accessibilityRole="button"
-        accessibilityLabel={paused ? 'Resume' : 'Pause'}
+        accessibilityLabel={paused ? t('Resume') : t('Pause')}
         onPress={paused ? listen.resume : listen.pause}
         style={[styles.toggle, { borderColor: tint, borderRadius: radius.pill }]}
       >
         <Text style={[type.small, { fontWeight: '600', color: tint }]}>
-          {paused ? 'Resume' : 'Pause'}
+          {paused ? t('Resume') : t('Pause')}
         </Text>
       </Pressable>
     </View>

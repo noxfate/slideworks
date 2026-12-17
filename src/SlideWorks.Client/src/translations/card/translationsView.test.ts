@@ -31,6 +31,11 @@ test('translations.json parses as TranslationsView', () => {
       'stale',
       'staleSlides',
     ]);
-    expect(language.previewUrl).toBe(`/d/7Kq2xYp9LmQa/ship-smaller?language=${language.code}`);
+  }
+});
+
+test('PreviewUrl_WhenLanguageListed_ShouldBePrefixed', () => {
+  for (const language of translationsSample.languages) {
+    expect(language.previewUrl).toBe(`/${language.code.toLowerCase()}/d/7Kq2xYp9LmQa/ship-smaller`);
   }
 });

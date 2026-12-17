@@ -74,7 +74,7 @@ public class JoinGetTests : JoinFixture
         body.GetProperty("look").GetProperty("joinBar").GetBoolean().ShouldBeFalse();
     }
 
-    // SW-883 K5: ?language= is bound and handed to the relay; the stand-in answers the primary state, translations off.
+    // SW-883 K5: the language segment is bound and handed to the relay; the stand-in answers the primary state, translations off.
     [Test]
     public async Task JoinGet_WhenLanguageGiven_ShouldMatchGuestShape()
     {
@@ -83,13 +83,16 @@ public class JoinGetTests : JoinFixture
         Open(CODE, deck);
         using var anonymous = ClientFor(TestUser.Anonymous);
 
-        using var response = await anonymous.GetAsync($"/api/join/{CODE}?language=th");
+        using var response = await anonymous.GetAsync($"/th/api/join/{CODE}");
 
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
         var body = JsonDocument.Parse(await response.Content.ReadAsStringAsync()).RootElement;
         using var sample = JsonDocument.Parse(await File.ReadAllTextAsync(Path.Combine(JsonShape.ScreensDirectory(), "guest.json")));
         JsonShape.AssertMatches(body, sample.RootElement.GetProperty("live"), "guest.json", ScreenShapes.Guest);
-        body.GetProperty("translations").ValueKind.ShouldBe(JsonValueKind.Null);
+        var languages = body.GetProperty("translations").GetProperty("languages").EnumerateArray().ToList();
+        languages.Count.ShouldBe(16);
+        body.GetProperty("translations").GetProperty("primary").GetString().ShouldBe("en");
+        languages[0].GetProperty("code").GetString().ShouldBe("en");
         body.GetProperty("state").GetProperty("language").ValueKind.ShouldBe(JsonValueKind.Null);
         Relay.LanguagesReadFor(deck).ShouldBe(["th"]);
     }
@@ -97,7 +100,7 @@ public class JoinGetTests : JoinFixture
     [Test]
     public async Task Get_WhenLobby_ShouldHaveNoCurrentSlide()
     {
-        var (status, state) = await GetStateAsync(AudiencePhase.Lobby, "lobby");
+        var (status, state, _) = await GetStateAsync(AudiencePhase.Lobby, "lobby");
 
         status.ShouldBe(HttpStatusCode.OK);
         state.GetProperty("phase").GetString().ShouldBe("lobby");
@@ -109,7 +112,7 @@ public class JoinGetTests : JoinFixture
     [Test]
     public async Task Get_WhenEnded_ShouldHaveNoCurrentSlide()
     {
-        var (status, state) = await GetStateAsync(AudiencePhase.Ended, "ended");
+        var (status, state, _) = await GetStateAsync(AudiencePhase.Ended, "ended");
 
         status.ShouldBe(HttpStatusCode.OK);
         state.GetProperty("phase").GetString().ShouldBe("ended");
@@ -118,8 +121,24 @@ public class JoinGetTests : JoinFixture
         state.GetProperty("activity").ValueKind.ShouldBe(JsonValueKind.Null);
     }
 
+    [Test]
+    public async Task Get_WhenLobby_ShouldHaveNullTranslations()
+    {
+        var (_, _, body) = await GetStateAsync(AudiencePhase.Lobby, "lobby");
+
+        body.GetProperty("translations").ValueKind.ShouldBe(JsonValueKind.Null);
+    }
+
+    [Test]
+    public async Task Get_WhenEnded_ShouldHaveNullTranslations()
+    {
+        var (_, _, body) = await GetStateAsync(AudiencePhase.Ended, "ended");
+
+        body.GetProperty("translations").ValueKind.ShouldBe(JsonValueKind.Null);
+    }
+
     // Reads the guest view in a phase and checks its key set against that phase's sample in guest.json.
-    private async Task<(HttpStatusCode Status, JsonElement State)> GetStateAsync(AudiencePhase phase, string phaseName)
+    private async Task<(HttpStatusCode Status, JsonElement State, JsonElement Body)> GetStateAsync(AudiencePhase phase, string phaseName)
     {
         await using var agent = await McpTestClient.ConnectAsAsync(Factory, TestUser.Sam);
         var deck = await DeckSeed.CreateDeckAsync(agent);
@@ -133,7 +152,7 @@ public class JoinGetTests : JoinFixture
         var body = JsonDocument.Parse(await response.Content.ReadAsStringAsync()).RootElement;
         using var sample = JsonDocument.Parse(await File.ReadAllTextAsync(Path.Combine(JsonShape.ScreensDirectory(), "guest.json")));
         JsonShape.AssertMatches(body, sample.RootElement.GetProperty(phaseName), "guest.json", ScreenShapes.Guest);
-        return (response.StatusCode, body.GetProperty("state"));
+        return (response.StatusCode, body.GetProperty("state"), body);
     }
 
     [Test]

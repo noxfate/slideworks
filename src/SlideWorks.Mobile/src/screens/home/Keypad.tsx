@@ -1,5 +1,6 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { KEYPAD_KEY_COMPACT } from '@slideworks/core/layout/foldLayout';
+import { useT } from '../../i18n/useT';
 import { useLayoutSize } from '../../layout/useLayoutSize';
 import { useTheme, type Theme } from '../../theme';
 import { joinCardTestIds } from './joinTestIds';
@@ -19,6 +20,7 @@ type KeypadProps = { onDigit: (digit: number) => void; onDelete: () => void };
 // Short phones and covers (not unfolded screens) get compact keys so Presenting? stays on screen (D7).
 export function Keypad({ onDigit, onDelete }: KeypadProps) {
   const { short, unfolded } = useLayoutSize();
+  const t = useT();
   const styles = stylesFor(useTheme(), short && !unfolded ? KEYPAD_KEY_COMPACT : KEY_HEIGHT);
   return (
     <View style={styles.pad}>
@@ -32,7 +34,7 @@ export function Keypad({ onDigit, onDelete }: KeypadProps) {
                 key={key}
                 testID={key === 'delete' ? joinCardTestIds.delete : joinCardTestIds.key(key)}
                 accessibilityRole="button"
-                accessibilityLabel={key === 'delete' ? 'Delete' : String(key)}
+                accessibilityLabel={key === 'delete' ? t('Delete') : String(key)}
                 onPress={key === 'delete' ? onDelete : () => onDigit(key)}
                 style={({ pressed }) => [styles.key, styles.solid, pressed && styles.pressed]}
               >

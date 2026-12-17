@@ -381,3 +381,17 @@ test('ListeningStrip_WhenTheSpeakerPauses_ShouldKeepItsHeight', async ({ mount, 
   await expect(page.getByTestId(CAPTIONS_TEST_IDS.guestPaused)).toBeVisible();
   expect((await strip.boundingBox())?.height).toBe(before?.height);
 });
+
+test('ListeningStrip_WhenSkippedInJapanese_ShouldStillCountLines', async ({ mount, page }) => {
+  await page.setViewportSize(PORTRAIT);
+  await page.clock.install({ time: 0 });
+  await mount(
+    <FakeListenProvider
+      overrides={{ ...listening, readingSeq: 1, nextSeq: null, skipped: 2, skippedAt: 0 }}
+    >
+      <ListeningStrip feed={feedOf(line(1, 'อ่านอยู่'))} />
+    </FakeListenProvider>,
+    { hooksConfig: { lang: 'ja' } },
+  );
+  await expect(page.getByTestId(IDS.skipNote)).toContainText('2');
+});

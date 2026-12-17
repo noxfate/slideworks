@@ -10,6 +10,7 @@ import {
 import { ApiError, api } from '../../api/client';
 import { AUDIENCE_EVENT_METHOD, isAudienceEvent } from '../../guest/audienceEvents';
 import { useDeckConnection } from '../../realtime/useDeckConnection';
+import { englishT } from '@slideworks/core/i18n';
 import { openResponseErrorSentence } from '../errors';
 import type { OpenResponseControlView } from '../types';
 
@@ -42,7 +43,10 @@ function responsePath(deckId: string, slide: number): string {
 }
 
 function sentenceFor(failure: unknown): string {
-  return openResponseErrorSentence(failure instanceof ApiError ? failure.code : undefined);
+  return openResponseErrorSentence(
+    failure instanceof ApiError ? failure.code : undefined,
+    englishT,
+  );
 }
 
 // The presenter's open-response controls for one deck. From the moment it is used it watches the deck's audience

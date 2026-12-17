@@ -1,5 +1,6 @@
 import type { RelayedCaption } from '@slideworks/core/realtime/relayedEvent';
 import { beforeEach, describe, expect, it } from 'vitest';
+import { englishT } from '@slideworks/core/i18n';
 import type { AppToGuest } from '@slideworks/core/liveSpeech/guestBridge';
 import type { NativeVoice } from '../../modules/live-speech/src/LiveSpeech.types';
 import { createFakeLiveSpeech, type FakeLiveSpeech } from '../test-support/listen/FakeLiveSpeech';
@@ -50,6 +51,7 @@ async function make(language: string | null = 'th') {
     kv: kv(),
     post: (m) => posts.push(m),
     now: () => (clock += 1000),
+    t: englishT,
   });
   await settle();
   c.setLanguage(language);
@@ -138,6 +140,20 @@ describe('appListenController', () => {
       outputs: [loud],
     });
     expect(setListeningCalls().at(-1)).toBe(false);
+  });
+
+  it('appListenController_WhenHeadphonesOutWhilePausedByHand_ShouldMoveToPausedHeadphonesWithTheDeviceName', async () => {
+    await listening();
+    c.pause();
+    expect(c.getState().status).toBe('paused');
+    fake.__test.emit('headphonesOut', { output: 'Buds', outputsLeft: [loud] });
+    expect(c.getState()).toMatchObject({
+      status: 'pausedHeadphones',
+      lastOutput: 'Buds',
+      outputs: [loud],
+    });
+    // Already off the hub when the guest paused: no second SetListening(false).
+    expect(setListeningCalls().filter((on) => on === false)).toHaveLength(1);
   });
 
   it('appListenController_WhenLoudspeakerChosen_ShouldNeverPauseOnHeadphonesOut', async () => {
@@ -439,5 +455,33 @@ describe('appListenController', () => {
     await c.start();
     expect(c.getState().error).toBe('couldntStart');
     expect(fake.__test.state.calls).not.toContain('startSession');
+  });
+
+  it('appListenController_WhenRefreshNowPlayingAfterTChanged_ShouldRewordTheLineWithoutEndingTheSession', async () => {
+    let current: typeof englishT = englishT;
+    const wrapped = ((...args: Parameters<typeof englishT>) => current(...args)) as typeof englishT;
+    c.dispose();
+    c = createAppListenController({
+      connection: conn,
+      liveSpeech: fake,
+      kv: kv(),
+      post: (m) => posts.push(m),
+      now: () => (clock += 1000),
+      t: wrapped,
+    });
+    await settle();
+    c.setLanguage('th');
+    await listening();
+    expect(fake.__test.state.nowPlaying?.artist).toBe('Sam · ไทย · LIVE');
+    current = ((...args: Parameters<typeof englishT>) =>
+      `«${englishT(...args)}»`) as unknown as typeof englishT;
+    c.refreshNowPlaying();
+    expect(fake.__test.state.nowPlaying?.artist).toBe('«Sam · ไทย · LIVE»');
+    expect(c.getState().status).toBe('listening');
+  });
+
+  it('nowPlaying_WhenListening_ShouldBuildTheArtistLineFromOneSentence', async () => {
+    await listening();
+    expect(fake.__test.state.nowPlaying?.artist).toBe('Sam · ไทย · LIVE');
   });
 });

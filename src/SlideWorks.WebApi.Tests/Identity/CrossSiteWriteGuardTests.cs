@@ -154,6 +154,27 @@ public class CrossSiteWriteGuardTests : ApiTestFixture
         response.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
     }
 
+    // D31: the same holds under a language prefix. Nothing routes it yet, so a passing write reaches the /api fallback's 404.
+    [TestCase("/th/api/render/dk_NOPE0001/session")]
+    [TestCase("/ZH-HANT/api/render/dk_NOPE0001/session")]
+    public async Task Post_WhenForeignOriginOnPrefixedRenderPathWithRenderToken_ShouldPassTheGuard(string path)
+    {
+        var request = Write(HttpMethod.Post, origin: FOREIGN_ORIGIN, path: path);
+        request.Headers.Add(RenderSessions.HEADER, "not-a-token");
+
+        var response = await Client.SendAsync(request);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.NotFound);
+    }
+
+    [Test]
+    public async Task Post_WhenForeignOriginOnPrefixedRenderPathWithoutRenderToken_ShouldReturn403()
+    {
+        var response = await Client.SendAsync(Write(HttpMethod.Post, origin: FOREIGN_ORIGIN, path: "/th/api/render/dk_NOPE0001/session"));
+
+        response.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+    }
+
     // The header buys nothing outside /api/render.
     [Test]
     public async Task Post_WhenForeignOriginWithRenderTokenOutsideRenderPath_ShouldReturn403()
@@ -164,6 +185,32 @@ public class CrossSiteWriteGuardTests : ApiTestFixture
         var response = await Client.SendAsync(request);
 
         response.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+    }
+
+    // D28: /{catalogue language}/api is an API path like /api, in any case of the language.
+    [TestCase("POST", "/api/join/ABC123/questions")]
+    [TestCase("POST", "/th/api/join/ABC123/questions")]
+    [TestCase("PUT", "/th/api/join/ABC123/questions/votes")]
+    [TestCase("DELETE", "/th/api/join/ABC123/questions/1")]
+    [TestCase("POST", "/ZH-HANT/api/join/ABC123/questions")]
+    public async Task Write_WhenForeignOriginOnQuestionsRoute_ShouldReturn403(string method, string path)
+    {
+        using var anonymous = ClientFor(TestUser.Anonymous);
+
+        var response = await anonymous.SendAsync(Write(new HttpMethod(method), origin: FOREIGN_ORIGIN, path: path));
+
+        response.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+    }
+
+    // An unknown first segment is not a language, so it is no API path: nothing routes it, and the guard stays out of it.
+    [Test]
+    public async Task Post_WhenUnknownLanguageSegmentBeforeApi_ShouldReturn404()
+    {
+        using var anonymous = ClientFor(TestUser.Anonymous);
+
+        var response = await anonymous.SendAsync(Write(HttpMethod.Post, origin: FOREIGN_ORIGIN, path: "/xx/api/join/ABC123/questions"));
+
+        response.StatusCode.ShouldBe(HttpStatusCode.NotFound);
     }
 
     [Test]

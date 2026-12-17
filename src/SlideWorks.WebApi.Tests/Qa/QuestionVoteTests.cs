@@ -139,7 +139,7 @@ public class QuestionVoteTests : QaTestFixture
 
         response.StatusCode.ShouldBe(HttpStatusCode.Conflict);
         body.GetProperty("error").GetString().ShouldBe(GuestQaErrors.STALE);
-        JsonShape.AssertMatches(body, Example("question-votes.json").GetProperty("stale"), "question-votes.json stale", "current.room.round", "current.questions[].name");
+        JsonShape.AssertMatches(body, Example("question-votes.json").GetProperty("stale"), "question-votes.json stale", ScreenShapes.QuestionVotesStale);
         Picks(body.GetProperty("current").GetProperty("mine")).ShouldBe([1]);
         body.GetProperty("current").GetProperty("mine").GetProperty("revision").GetInt32().ShouldBe(1);
         Votes(body.GetProperty("current")).ShouldBe([(1, 1), (2, 0)]);

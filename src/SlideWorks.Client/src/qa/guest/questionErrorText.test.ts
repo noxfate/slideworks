@@ -1,8 +1,10 @@
+import { englishT } from '@slideworks/core/i18n/i18n';
+import type { TFunction } from 'i18next';
 import { describe, expect, it } from 'vitest';
 import { questionErrorText } from './questionErrorText';
 import { QA_NETWORK_ERROR } from './QuestionsLive';
 
-const SAM = { presenter: 'Sam' };
+const SAM = { presenter: 'Sam', t: englishT };
 const UNKNOWN = 'Something went wrong on our side. Try again in a moment.';
 
 describe('questionErrorText', () => {
@@ -47,19 +49,49 @@ describe('questionErrorText', () => {
   });
 
   it('names the presenter it is given', () => {
-    expect(questionErrorText('questions_closed', { presenter: 'Ana' })).toBe(
+    expect(questionErrorText('questions_closed', { presenter: 'Ana', t: englishT })).toBe(
       'Ana has closed questions. You can still upvote.',
     );
   });
 
   it('counts down too_many_questions while retryIn is above 0', () => {
-    expect(questionErrorText('too_many_questions', { presenter: 'Sam', retryIn: 42 })).toBe(
-      'You can ask again in 42 s',
+    expect(
+      questionErrorText('too_many_questions', { presenter: 'Sam', retryIn: 42, t: englishT }),
+    ).toBe('You can ask again in 42 s');
+  });
+
+  it('questionErrorText_WhenWithdrawRefused_ShouldGiveTheC8Sentence', () => {
+    expect(questionErrorText('no_question', SAM)).toBe(
+      "This question isn't yours to withdraw, or it's gone.",
+    );
+    expect(questionErrorText('answered', SAM)).toBe('Sam has already answered this question.');
+    expect(questionErrorText('on_screen', SAM)).toBe(
+      "Sam is showing this question. You can withdraw it once it's off the screen.",
     );
   });
 
-  it('passes the client’s own network sentence through as it is', () => {
-    expect(questionErrorText(QA_NETWORK_ERROR, SAM)).toBe(QA_NETWORK_ERROR);
+  it('questionErrorText_WhenNetworkError_ShouldWordItThroughT', () => {
+    const asked: string[] = [];
+    const t = ((key: string) => {
+      asked.push(key);
+      return `T(${key})`;
+    }) as unknown as TFunction;
+    expect(questionErrorText(QA_NETWORK_ERROR, { presenter: 'Sam', t })).toBe(
+      `T(${QA_NETWORK_ERROR})`,
+    );
+    expect(asked).toEqual([QA_NETWORK_ERROR]);
+  });
+
+  it('questionErrorText_WhenAnyCodeInEnglish_ShouldNeverReturnTheCode', () => {
+    const codes = [
+      'questions_closed',
+      'no_question',
+      'answered',
+      'on_screen',
+      'text: required',
+      'stale',
+    ];
+    for (const code of codes) expect(questionErrorText(code, SAM)).toMatch(/ .*[.!?]$/);
   });
 
   it.each([

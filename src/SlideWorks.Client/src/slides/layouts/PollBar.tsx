@@ -1,3 +1,4 @@
+import { useT } from '../../i18n/useT';
 import {
   pollSlideBarTestId,
   pollSlideCorrectTestId,
@@ -23,6 +24,7 @@ export type PollBarProps = {
 
 // One option of the poll slide: its label, its track with a bar sized by the share, and the percentage.
 export function PollBar({ position, label, percent, hatched, correct, faded }: PollBarProps) {
+  const t = useT();
   const rowClass = [styles.row, correct ? styles.correct : '', faded ? styles.faded : '']
     .filter(Boolean)
     .join(' ');
@@ -33,7 +35,7 @@ export function PollBar({ position, label, percent, hatched, correct, faded }: P
           <span
             data-testid={pollSlideCorrectTestId(position)}
             role="img"
-            aria-label="Correct answer"
+            aria-label={t('Correct answer')}
             className={styles.tick}
           >
             <svg viewBox="0 0 16 16" aria-hidden="true">

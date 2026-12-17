@@ -51,17 +51,35 @@ export type QaRoom = {
 // get_questions) also waiting or hidden. Hidden wins over the state under it.
 export type QuestionStatus = 'open' | 'answered' | 'waiting' | 'hidden';
 
-// One question in a guest's list (Q4). `name` is null for an anonymous question. `age` is a label the server makes
-// ("now", "2 min", "1 h"), so the phone never reads a clock. `yours` is true only on the asker's own question.
+// How a question reads for this reader: `none` (asked in the reader's language, or the reader's own), `translated`,
+// `pending` (the translation is not stored yet) or `failed` (it could not be translated).
+export type QuestionTranslation = 'none' | 'translated' | 'pending' | 'failed';
+
+// A translated question's original, for "Show original".
+export type QuestionOriginal = { text: string; language: string };
+
+// The asker's own question as the speaker reads it. `text` is null until the translation is stored, and when it failed.
+export type QuestionSentAs = {
+  text: string | null;
+  language: string;
+  state: 'translated' | 'pending' | 'failed';
+};
+
+// One question in a guest's list (Q4). `name` is null for an anonymous question. `ageMinutes` is whole minutes since it
+// was asked; the phone words it with relativeMinutes, so it never reads a clock. `yours` is true only on the asker's
+// own question. `original` is set only when `translation` is "translated"; `sentAs` only on the asker's own question.
 export type GuestQuestion = {
   number: number;
   text: string;
   name: string | null;
-  age: string;
+  ageMinutes: number;
   state: QuestionStatus;
   votes: number;
   onScreen: boolean;
   yours: boolean;
+  translation: QuestionTranslation;
+  original: QuestionOriginal | null;
+  sentAs: QuestionSentAs | null;
 };
 
 // A guest's own upvotes in the round: question numbers, and the revision of its answer (0 before its first).
@@ -73,6 +91,8 @@ export type GuestQuestionsView = {
   room: QaRoom;
   questions: GuestQuestion[];
   mine: MyVotes;
+  // The language the speaker reads questions in (a catalogue code).
+  speakerLanguage: string;
 };
 
 // POST /api/join/{code}/questions. `name` is null for an anonymous question.
@@ -85,6 +105,11 @@ export type AskedQuestion = { question: GuestQuestion; mine: MyVotes };
 export const ASK_REFUSALS = ['questions_closed', 'questions_off', 'questions_off_here'] as const;
 
 export type AskRefusalCode = (typeof ASK_REFUSALS)[number];
+
+// Why withdrawing was refused (DELETE /api/join/{code}/questions/{number}, 404 or 409 { error }). Nothing changed.
+export const WITHDRAW_REFUSALS = ['no_question', 'answered', 'on_screen'] as const;
+
+export type WithdrawRefusalCode = (typeof WITHDRAW_REFUSALS)[number];
 
 // The error body of the guest's Q&A and reaction routes (Q4, Q7; GuestQaErrors.cs), by route:
 // - every route: 400 no_guest, 404 no_session, 429 too_many_attempts (SW-6's guest rules), 413 a body over its limit.
@@ -122,6 +147,9 @@ export type QaQuestion = {
   text: string;
   name: string | null;
   age: string;
+  // The language it was asked in when that is not the speaker's, else null.
+  fromLanguage: string | null;
+  translation: QuestionTranslation;
   state: QuestionState;
   hidden: boolean;
   onScreen: boolean;
@@ -149,6 +177,8 @@ export type QaControlView = {
   onScreen: number | null;
   questions: QaQuestion[];
   reactions: ReactionCounts;
+  // The language the speaker reads questions in.
+  speakerLanguage: string;
 };
 
 // Why a presenter route refused (409 { error }). An unknown question number is 404. A refused call changes nothing.
@@ -178,6 +208,10 @@ export type QuestionsReportQuestion = {
   state: QuestionStatus;
   votes: number;
   askedAt: string;
+  // What the guest typed, the language it was detected in, and whether the guest withdrew it.
+  original: string;
+  language: string;
+  withdrawn: boolean;
 };
 
 export type QuestionsReportSession = {

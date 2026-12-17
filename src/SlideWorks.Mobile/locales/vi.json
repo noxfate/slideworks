@@ -1,0 +1,6 @@
+{
+  "ios": {
+    "NSCameraUsageDescription": "SlideWorks quét một mã: mã trên máy tính xách tay để đăng nhập, hoặc mã trên màn hình lớn để tham gia buổi thuyết trình.",
+    "NSMicrophoneUsageDescription": "SlideWorks dùng micrô để chuyển giọng nói của bạn thành phụ đề khi bạn thuyết trình, ngay trên điện thoại này; âm thanh không bao giờ được tải lên hay lưu lại. Khi bạn nghe một bài thuyết trình, iOS cũng yêu cầu quyền này để phát âm thanh qua loa thoại hoặc loa ngoài; lúc đó không có gì được ghi âm."
+  }
+}

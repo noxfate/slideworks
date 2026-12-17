@@ -24,13 +24,14 @@ public static class VoteRules
     }
 
     // The positions to store, ascending: the guest's stored picks on questions that can't take a vote now (waiting, hidden or
-    // answered), kept whatever was asked, plus the asked numbers on questions that can (open and not hidden).
+    // answered; one that was withdrawn is dropped, never re-saved), kept whatever was asked, plus the asked numbers on questions that can (open and not hidden).
     public static IReadOnlyList<int> Stored(IReadOnlyList<int> storedPositions, IReadOnlyList<int> numbers, IReadOnlyList<Question> questions)
     {
         var votable = questions.Where(Votable).Select(q => q.Position).ToHashSet();
+        var listed = questions.Select(q => q.Position).ToHashSet();
         return
         [
-            .. storedPositions.Where(position => !votable.Contains(position))
+            .. storedPositions.Where(position => listed.Contains(position) && !votable.Contains(position))
                 .Concat(numbers.Select(number => number - 1).Where(votable.Contains))
                 .Order(),
         ];

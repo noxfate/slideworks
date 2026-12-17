@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.SignalR;
+using SlideWorks.WebApi.Features.Qa;
 using SlideWorks.WebApi.Features.Join;
 using SlideWorks.WebApi.Features.Polls;
 using SlideWorks.WebApi.Features.Sharing;
@@ -59,7 +60,8 @@ public sealed class DeckHub(
     ICaptionsDeckGate captionsGate,
     ICaptionHistory captionHistory,
     CaptionsReconnectSweep sweep,
-    GroupPlacement placement) : Hub
+    GroupPlacement placement,
+    IQuestionLanguageEvents questionLanguages) : Hub
 {
     // The caller is the hub connection's own principal, not the request's: under long polling a hub call runs after the
     // request that opened it has finished, so IHttpContextAccessor is empty by then.
@@ -416,8 +418,9 @@ public sealed class DeckHub(
 
     // The guest picked a language to read the slides in (SW-883 K5). The same checks as JoinAudience, in the same order,
     // then not_joined when this connection isn't on the code's deck's roster. Then the pick is kept, the connection moves to
-    // its effective language's slide-state group (D11), and the state composed in the language is returned; a language the
-    // deck doesn't offer gives the primary state, with no error.
+    // its effective language's slide-state group (D11), and the state composed in the language is returned; any catalogue
+    // language is a group (D21), with the primary's slides and the fallback note where the deck has none; a code that is not in
+    // the catalogue gives the primary state, with no error.
     public async Task<AudienceState> SetLanguage(string code, string language)
     {
         _ = GuestCookie.IdOf(Context.GetHttpContext()) ?? throw new HubException(NO_GUEST);
@@ -431,6 +434,7 @@ public sealed class DeckHub(
         await roster.ChooseAsync(Context.ConnectionId, language);
         var effective = AudienceSlideGroups.Effective(await translations.ForDeckAsync(found.DeckId), language);
         await placement.PlaceLeasedAsync(roster, Groups, found.DeckId, Context.ConnectionId, effective);
+        await questionLanguages.ReaderLanguageAsync(found.DeckId, effective, Context.ConnectionAborted);
         readingIn.Changed(found.DeckId);
         await using (await captionsGate.LockAsync(found.DeckId))
         {

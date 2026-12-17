@@ -176,6 +176,54 @@ public class RequestLimitTests : ApiTestFixture
         seen.ShouldBe(MCP_LIMIT);
     }
 
+    // D28: a language-prefixed API route takes the same limit as its unprefixed twin; an unknown first segment is no API path.
+    [TestCase("/th/api/join/ABC123/questions", true)]
+    [TestCase("/ZH-HANT/api/join/ABC123/questions", true)]
+    [TestCase("/api/join/ABC123/questions", true)]
+    [TestCase("/xx/api/join/ABC123/questions", false)]
+    public async Task Middleware_WhenBodyIsOverTheLimit_ShouldRefuseOnlyApiPaths(string path, bool refused)
+    {
+        var context = new DefaultHttpContext();
+        context.Request.Method = "POST";
+        context.Request.Path = path;
+        context.Request.Body = new MemoryStream(new byte[MCP_LIMIT + 1]);
+        context.Response.Body = new MemoryStream();
+        var reachedNext = false;
+        var middleware = new RequestBodyLimitMiddleware(_ =>
+        {
+            reachedNext = true;
+            return Task.CompletedTask;
+        });
+
+        await middleware.InvokeAsync(context);
+
+        reachedNext.ShouldBe(!refused);
+        context.Response.StatusCode.ShouldBe(refused ? StatusCodes.Status413PayloadTooLarge : StatusCodes.Status200OK);
+    }
+
+    [Test]
+    public async Task PrefixedQuestionsRoute_WhenContentLengthIsOverTheLimit_ShouldAnswer413()
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Post, "/th/api/join/ABC123/questions") { Content = ContentOf(new string('a', MCP_LIMIT + 1), chunked: false) };
+
+        using var response = await Client.SendAsync(request);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.RequestEntityTooLarge);
+    }
+
+    // The real open-text and words writes, prefixed (D28): limited alike before routing, whichever controller owns them.
+    [TestCase("/th/api/join/ABC123/slides/2/answer")]
+    [TestCase("/th/api/join/ABC123/slides/2/words")]
+    [TestCase("/ZH-HANT/api/join/ABC123/slides/2/words")]
+    public async Task PrefixedGuestPut_WhenContentLengthIsOverTheLimit_ShouldAnswer413(string path)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Put, path) { Content = ContentOf(new string('a', MCP_LIMIT + 1), chunked: false) };
+
+        using var response = await Client.SendAsync(request);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.RequestEntityTooLarge);
+    }
+
     private static string AddQuote(string deck, string quote)
         => """{"jsonrpc":"2.0","id":7,"method":"tools/call","params":{"name":"add_slide","arguments":{"deck":"DECK","layout":"quote","slots":{"quote":"QUOTE","attribution":"Sam"}}}}"""
             .Replace("DECK", deck, StringComparison.Ordinal).Replace("QUOTE", quote, StringComparison.Ordinal);

@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using SlideWorks.Core.Translations;
 using SlideWorks.WebApi.Data;
 using SlideWorks.WebApi.Features.Activity;
+using SlideWorks.WebApi.Features.Qa;
 using SlideWorks.WebApi.Features.Translations.Data;
 using SlideWorks.WebApi.Features.Translations.Mcp;
 using SlideWorks.WebApi.Infrastructure.Database;
@@ -29,7 +30,8 @@ public class TranslationSettingsCommands(
     IDeckEvents events,
     IAudienceRelay relay,
     ICurrentActor actor,
-    TimeProvider clock)
+    TimeProvider clock,
+    IQuestionLanguageEvents questionLanguages)
 {
     // The MCP tool an agent changes these through, named in its activity entries.
     public const string TOOL = "set_translations";
@@ -83,6 +85,7 @@ public class TranslationSettingsCommands(
 
         await events.PublishAsync(new DeckChanged(deckId));
         await relay.RefreshAsync(deckId);
+        await questionLanguages.SpeakerLanguageChangedAsync(deckId, CancellationToken.None);
     }
 
     private static void CheckSupported(string code)

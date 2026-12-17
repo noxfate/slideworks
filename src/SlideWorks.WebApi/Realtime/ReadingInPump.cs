@@ -1,4 +1,5 @@
 using Agoda.IoC.Core;
+using SlideWorks.Core.Translations;
 using SlideWorks.WebApi.Features.Translations;
 
 namespace SlideWorks.WebApi.Realtime;
@@ -85,8 +86,7 @@ public sealed class ReadingInPump(IServiceScopeFactory scopes, IAudienceEvents e
     }
 
     // Null while translations are off. Otherwise the primary first, even at 0, then each language of the deck's list in its
-    // order, left out at 0. A connection still placed in a language the settings no longer offer is regrouped by the next
-    // publish of the feed, which marks the deck again; until then it is not counted.
+    // order, then any other placed language in catalogue order, all left out at 0.
     private static async Task<IReadOnlyList<ReadingInCount>?> CurrentAsync(IServiceProvider services, string deckId)
     {
         var settings = await services.GetRequiredService<IDeckTranslations>().ForDeckAsync(deckId);
@@ -97,7 +97,9 @@ public sealed class ReadingInPump(IServiceScopeFactory scopes, IAudienceEvents e
         var counts = (await services.GetRequiredService<IAudienceRoster>().ReadingAsync(deckId))
             .ToDictionary(count => count.Code, StringComparer.Ordinal);
         var reading = new List<ReadingInCount> { counts.GetValueOrDefault(settings.Primary) ?? new(settings.Primary, 0) };
-        foreach (var language in settings.Languages.Where(language => language != settings.Primary))
+        // The deck's list in its order, then any other placed language in catalogue order (D21).
+        var order = settings.Languages.Concat(LanguageCatalogue.All.Select(l => l.Code)).Where(code => code != settings.Primary).Distinct(StringComparer.Ordinal);
+        foreach (var language in order)
         {
             if (counts.GetValueOrDefault(language) is { Count: > 0 } count)
             {

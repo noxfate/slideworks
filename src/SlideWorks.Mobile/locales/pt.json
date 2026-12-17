@@ -1,0 +1,6 @@
+{
+  "ios": {
+    "NSCameraUsageDescription": "O SlideWorks lê um código: o do seu notebook para entrar na conta, ou o do telão para participar de uma palestra.",
+    "NSMicrophoneUsageDescription": "O SlideWorks usa o microfone para transformar a sua fala em legendas quando você apresenta, neste telefone; o áudio nunca é enviado nem guardado. Quando você assiste a uma palestra, o iOS também pede o microfone para reproduzir o som pelo auricular ou pelo alto-falante; nada é gravado nesse caso."
+  }
+}

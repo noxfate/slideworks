@@ -1,3 +1,4 @@
+import { useT } from '../i18n/useT';
 import { PollAnswerLive } from '../polls/guest/PollAnswerLive';
 import { PollCard } from '../polls/guest/PollCard';
 import type { PollActivity } from '../polls/types';
@@ -22,6 +23,7 @@ export type ActivitySlotProps = {
 // card (SW-6 V6), which gets the audience connection's poll channel from GuestLive; any other slide shows SW-5's
 // waiting card.
 export function ActivitySlot({ code, activity, status, presenter }: ActivitySlotProps) {
+  const t = useT();
   const polls = useAudiencePolls();
   if (activity?.type === 'poll') {
     if (polls === null)
@@ -29,7 +31,7 @@ export function ActivitySlot({ code, activity, status, presenter }: ActivitySlot
     return (
       <section
         data-testid={GUEST_TEST_IDS.activity}
-        aria-label="Poll"
+        aria-label={t('Poll')}
         className="flex min-h-0 flex-1 flex-col"
       >
         <PollAnswerLive code={code} activity={activity} status={status} polls={polls}>
@@ -41,7 +43,7 @@ export function ActivitySlot({ code, activity, status, presenter }: ActivitySlot
   return (
     <section
       data-testid={GUEST_TEST_IDS.activity}
-      aria-label="Activity"
+      aria-label={t('Activity')}
       className="flex min-h-24 flex-1 flex-col items-center justify-center gap-2.5 rounded-[14px] border border-dashed border-white/15 px-4 py-4 text-center"
     >
       <div aria-hidden className="flex gap-1.5">
@@ -53,10 +55,10 @@ export function ActivitySlot({ code, activity, status, presenter }: ActivitySlot
         ))}
       </div>
       <p data-testid={GUEST_TEST_IDS.activityWaiting} className="font-head text-[15px] font-bold">
-        Nothing to answer yet
+        {t('Nothing to answer yet')}
       </p>
       <p className="text-[13px] leading-snug text-(--sw-night-2)">
-        Polls and questions appear here when the presenter gets to them. Keep this page open.
+        {t('Polls and questions appear here when the presenter gets to them. Keep this page open.')}
       </p>
     </section>
   );

@@ -1,0 +1,35 @@
+{
+  "lint": true,
+  "globs": [
+    "src/SlideWorks.Mobile/src/screens/home/{HomeScreen,JoinCard,CodeBoxes,Keypad}.tsx",
+    "src/SlideWorks.Mobile/src/screens/join/*.{ts,tsx}",
+    "src/SlideWorks.Mobile/src/screens/scan/*.tsx",
+    "src/SlideWorks.Mobile/src/screens/guest/GuestScreen.tsx",
+    "src/SlideWorks.Mobile/src/ui/Sheet.tsx",
+    "src/SlideWorks.Mobile/src/screenTitles.ts",
+    "src/SlideWorks.Mobile/app/_layout.tsx"
+  ],
+  "keys": {
+    "Allow the camera": "Button on the scan screen after the camera was refused once; asks the phone for the camera again. About 20 characters of room.",
+    "Can’t reach the talk right now.": "Message on the guest screen when the talk's page fails to load, above a Try again button. Keep the curly apostrophe. One line, about 40 characters of room.",
+    "Check the code on the screen. Did you swap two digits?": "Advice on the join screen when no live talk uses the typed code. Same words as the web join page. About 2 lines of room.",
+    "Delete": "Spoken label of the keypad's delete key (the key shows a glyph). Heard by a screen reader only.",
+    "Join a talk": "Heading of the card on the signed-out home screen. Short, about 20 characters of room.",
+    "Join code, empty, 0 of {total, plural, one {# digit} other {# digits}}": "Spoken label of the six code boxes when nothing is typed yet. Heard by a screen reader only. {total} is 6.",
+    "Join code, {digits}, {count} of {total, plural, one {# digit} other {# digits}}": "Spoken label of the six code boxes once digits are typed, for example \"Join code, 4 8 2, 3 of 6 digits\". {digits} is the digits separated by spaces. Heard by a screen reader only.",
+    "Live talk": "Header title of the guest screen's native frame. Short, about 20 characters of room.",
+    "No live presentation uses <b>{code}</b>.": "First half of the join screen's refusal when no live talk has the code; <b> wraps the code, shown in bold, so keep the tag. Same words as the web join page.",
+    "Point at the QR code on the big screen": "Caption over the camera view on the scan screen. One line, about 40 characters of room.",
+    "Presenting?": "Row title at the foot of the signed-out home screen that leads to sign in. Short, about 20 characters of room.",
+    "Scan the code": "Button on the home card that opens the scanner, and the header title of the scan screen. Short, about 20 characters of room.",
+    "Sign in to run your own talks from this phone": "Detail line under the Presenting? row on the home screen. About 2 lines of room.",
+    "Slide {index} of {count}": "Join screen line showing the live slide number, for example Slide 3 of 12. About 24 characters of room.",
+    "SlideWorks couldn't ask for the camera.": "Scan screen message when the phone would not even show the camera prompt. Keep the product name SlideWorks. About 2 lines of room.",
+    "SlideWorks needs the camera to scan the code.": "Scan screen message when the camera is refused, above a button. Keep the product name SlideWorks. About 2 lines of room.",
+    "That QR code isn't a SlideWorks talk.": "Scan screen message when the scanned QR code is not a talk link. Keep the product name SlideWorks. About 2 lines of room.",
+    "The talk has ended.": "Join screen line once the talk is over. One line, about 30 characters of room.",
+    "Too many tries. Wait a minute and try again.": "Advice on the join screen after too many wrong codes. Same words as the web join page. About 2 lines of room.",
+    "Type the code on the big screen, or scan its QR code. No account needed.": "Body of the Join a talk card on the home screen. About 3 lines of room.",
+    "Waiting for the talk to start.": "Join screen line while the talk has not started. One line, about 30 characters of room."
+  }
+}

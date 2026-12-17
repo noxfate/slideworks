@@ -1,4 +1,6 @@
+import { relativeMinutes } from '@slideworks/core/i18n/i18n';
 import { useState } from 'react';
+import { useAppLanguage } from '../i18n/AppLanguage';
 import { useQuestions } from '../qa/guest/useQuestions';
 import { usePhoneReactions } from '../qa/guest/usePhoneReactions';
 import { REACTION_EMOJI } from '../qa/emoji';
@@ -8,6 +10,7 @@ import { REACTION_EMOJI } from '../qa/emoji';
 // values (an empty name box is anonymous); probe-vote-{n} toggles question n's upvote; probe-tap-{emoji} taps it.
 export function QuestionsProbe({ numbers = [1, 2, 3, 4, 5, 6] }: { numbers?: number[] }) {
   const questions = useQuestions();
+  const { ui } = useAppLanguage();
   const reactions = usePhoneReactions();
   const [text, setText] = useState('');
   const [name, setName] = useState('');
@@ -18,7 +21,7 @@ export function QuestionsProbe({ numbers = [1, 2, 3, 4, 5, 6] }: { numbers?: num
       <ol data-testid="probe-questions">
         {questions.questions.map((q) => (
           <li key={q.number} data-testid={`probe-question-${q.number}`}>
-            {`${q.number} ${q.state} ${q.votes} ${q.yours ? 'yours' : 'theirs'} ${q.onScreen ? 'onScreen' : '-'} ${q.name ?? 'anonymous'} ${q.age} ${q.text}`}
+            {`${q.number} ${q.state} ${q.votes} ${q.yours ? 'yours' : 'theirs'} ${q.onScreen ? 'onScreen' : '-'} ${q.name ?? 'anonymous'} ${relativeMinutes(q.ageMinutes, ui)} ${q.text}`}
           </li>
         ))}
       </ol>

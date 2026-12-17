@@ -9,7 +9,7 @@ using SlideWorks.WebApi.Tests.Support;
 
 namespace SlideWorks.WebApi.Tests.Render;
 
-// SW-886 K9: GET /api/render/{id}?language= returns the play view merged in that language, behind the same Preview token. The
+// SW-886 K9: GET /{lang}/api/render/{id} returns the play view merged in that language, behind the same Preview token. The
 // language never stands in for the token.
 [TestFixture]
 [CancelAfter(60000)]
@@ -25,12 +25,12 @@ public class RenderLanguageTests : ApiTestFixture
     };
 
     [Test]
-    public async Task Render_WhenLanguageIsOffered_ShouldReturnTheTranslatedSlots()
+    public async Task Get_WhenLanguageSegmentGiven_ShouldReturnMergedPlayView()
     {
         var deck = await SeedAsync();
         using var browser = Browser(Factory.Services.GetRequiredService<IRenderTokens>().Issue(deck, RenderPurpose.Preview));
 
-        var response = await browser.GetAsync($"/api/render/{deck}?language=th");
+        var response = await browser.GetAsync($"/th/api/render/{deck}");
 
         response.StatusCode.ShouldBe(HttpStatusCode.OK, await response.Content.ReadAsStringAsync());
         var play = await response.Content.ReadFromJsonAsync<JsonElement>();
@@ -39,12 +39,12 @@ public class RenderLanguageTests : ApiTestFixture
     }
 
     [Test]
-    public async Task Render_WhenLanguageIsGivenWithoutAToken_ShouldReturn404()
+    public async Task Get_WhenTokenMissing_ShouldBeNotFoundWithSegment()
     {
         var deck = await SeedAsync();
         using var browser = Browser(token: null);
 
-        var response = await browser.GetAsync($"/api/render/{deck}?language=th");
+        var response = await browser.GetAsync($"/th/api/render/{deck}");
 
         response.StatusCode.ShouldBe(HttpStatusCode.NotFound);
         var body = await response.Content.ReadAsStringAsync();

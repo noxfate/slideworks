@@ -239,3 +239,50 @@ test('nothing scrolls sideways at 360 px', async ({ mount, page }) => {
   expect(box!.height).toBeGreaterThanOrEqual(48);
   expect(box!.width).toBeGreaterThanOrEqual(40);
 });
+
+test('typing a code on /th/join goes to /th/j/{code}', async ({ mount, page }) => {
+  await stubDeckHub(page, { audience: { state: guestView('lobby').state } });
+  await stubApi(page, { '/api/join/482913': { json: guestView('lobby') } });
+  await mount(
+    <LocationProbe>
+      <AppRoutes />
+    </LocationProbe>,
+    { hooksConfig: { route: '/th/join' } },
+  );
+  await expect(page.getByTestId(joinCodeBoxTestId(1))).toBeFocused();
+  await page.keyboard.type('482913');
+  await expect(page.getByTestId('location')).toHaveText('/th/j/482913');
+});
+
+test('retyping the same code after a miss on /th keeps /th', async ({ mount, page }) => {
+  let reads = 0;
+  await page.route('**/api/join/482931', (route) => {
+    reads++;
+    return route.fulfill({ status: 404, json: { error: 'no_session' } });
+  });
+  await mount(
+    <LocationProbe>
+      <AppRoutes />
+    </LocationProbe>,
+    { hooksConfig: { route: '/th/j/482931' } },
+  );
+  await expect(page.getByTestId(JOIN_CODE_TEST_IDS.error)).toBeVisible();
+  await page.getByTestId(joinCodeBoxTestId(6)).press('Backspace');
+  await page.keyboard.type('1');
+  await expect.poll(() => reads).toBe(2);
+  await expect(page.getByTestId('location')).toHaveText('/th/j/482931');
+});
+
+test('JoinCodePage_WhenNoSession_ShouldKeepTheCodeBoldInsideOneSentence', async ({
+  mount,
+  page,
+}) => {
+  await stubApi(page, { '/api/join/482913': miss });
+  await mount(<AppRoutes />, { hooksConfig: { route: '/j/482913' } });
+  const error = page.getByTestId(JOIN_CODE_TEST_IDS.error);
+  await expect(error.locator('b')).toHaveCount(1);
+  await expect(error.locator('b')).toHaveText('482 913');
+  await expect(error).toHaveText(
+    'No live presentation uses 482 913. Check the code on the screen. Did you swap two digits?',
+  );
+});

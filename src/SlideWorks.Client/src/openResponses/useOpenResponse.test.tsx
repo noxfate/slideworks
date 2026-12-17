@@ -35,9 +35,7 @@ describe('useOpenResponse language', () => {
       root.render(createElement(GuestLanguageContext, { value: 'th' }, createElement(Probe))),
     );
 
-    expect(api.get).toHaveBeenCalledExactlyOnceWith(
-      '/api/join/482913/slides/3/response?language=th',
-    );
+    expect(api.get).toHaveBeenCalledExactlyOnceWith('/th/api/join/482913/slides/3/response');
   });
 
   it('reads the response view without a query when the phone has no language', async () => {
