@@ -410,3 +410,10 @@ test('screenshot: poll slide with 8 options in midnight', async ({ mount, page }
   );
   await expect(page.getByTestId('slide-frame')).toHaveScreenshot('poll-slide-eight-midnight.png');
 });
+
+test('PollLayout_WhenOneAnswer_ShouldSayOneAnswer', async ({ mount, page }) => {
+  await mount(pollSlide({ control: openLive({ answered: 1, counts: [0, 1, 0, 0] }) }));
+
+  await expect(page.getByTestId(IDS.answered)).toHaveText('1 answer');
+  await expect(page.getByTestId(IDS.answered).locator('b')).toHaveText('1');
+});

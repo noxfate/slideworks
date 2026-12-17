@@ -494,3 +494,21 @@ test('screenshot: content and title chrome', async ({ mount, page }) => {
   await expect(frames.nth(0)).toHaveScreenshot('slide-frame-content.png');
   await expect(frames.nth(1)).toHaveScreenshot('slide-frame-title.png');
 });
+
+test('SlideFrame_WhenDeepDiveOnAPseudoScreen_ShouldUseTheScreensT', async ({ mount, page }) => {
+  await mount(slide({ deepDive: true }), { hooksConfig: { lang: 'x-pseudo' } });
+
+  const pill = page.getByTestId('deep-dive-pill');
+  await expect(pill).toBeVisible();
+  await expect(pill).not.toHaveText('Deep dive');
+});
+
+test('SlideFooter_WhenDraftOnAPseudoScreen_ShouldUseTheScreensT', async ({ mount, page }) => {
+  await mount(slide({ look: talkWith({}, { draft: true }) }), {
+    hooksConfig: { lang: 'x-pseudo' },
+  });
+
+  const chip = page.getByTestId('draft-chip');
+  await expect(chip).toBeVisible();
+  await expect(chip).not.toHaveText('Draft');
+});

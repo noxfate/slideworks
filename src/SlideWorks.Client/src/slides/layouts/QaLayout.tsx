@@ -1,3 +1,6 @@
+import { T } from '../../i18n/T';
+import type { TFunction } from 'i18next';
+import { useT } from '../../i18n/useT';
 import {
   QA_SLIDE_TEST_IDS as IDS,
   qaSlideRowTestId,
@@ -13,14 +16,14 @@ import headingStyles from '../blocks/SlideHeading.module.css';
 import { Kicker } from '../blocks/Kicker';
 import { useJoin } from '../JoinContext';
 import type { LayoutProps } from '../slots';
-import { DEFAULT_QA_TITLE } from './qaTitle';
 import styles from './QaLayout.module.css';
 
 // What the empty state says, by phase.
-const EMPTY = {
-  open: ['No questions yet', 'Ask on your phone. The most upvoted questions show here.'],
-  closed: ['Questions are closed', 'Thanks for asking.'],
-} as const;
+function emptyOf(phase: 'open' | 'closed', t: TFunction): readonly [string, string] {
+  return phase === 'open'
+    ? [t('No questions yet'), t('Ask on your phone. The most upvoted questions show here.')]
+    : [t('Questions are closed'), t('Thanks for asking.')];
+}
 
 // The one-up question's size step by length: 80px for a normal question, smaller as the text grows (CSS).
 function sizeOf(length: number): 'xl' | 'l' | 'm' | 's' {
@@ -31,19 +34,20 @@ function sizeOf(length: number): 'xl' | 'l' | 'm' | 's' {
 }
 
 function Body({ state }: { state: QaScreenState }) {
+  const t = useT();
   if (state.kind === 'pending') return null;
   if (state.kind === 'off') {
     return (
       <div data-testid={IDS.off} className={styles.empty}>
-        <b>Questions are off</b>
+        <b>{t('Questions are off')}</b>
       </div>
     );
   }
   if (state.kind === 'none') {
     return (
       <div data-testid={IDS.notLive} className={styles.empty}>
-        <b>Questions from the room appear here</b>
-        <span>While the deck is live, the audience asks and upvotes on their phones.</span>
+        <b>{t('Questions from the room appear here')}</b>
+        <span>{t('While the deck is live, the audience asks and upvotes on their phones.')}</span>
       </div>
     );
   }
@@ -53,7 +57,7 @@ function Body({ state }: { state: QaScreenState }) {
       <div data-testid={IDS.oneUp} className={styles.oneUp}>
         <p className={styles.oneUpLabel}>
           <em data-testid={IDS.oneUpVotes}>▲ {onScreen.votes}</em>
-          <span data-testid={IDS.oneUpName}>{onScreen.name ?? 'Anonymous'}</span>
+          <span data-testid={IDS.oneUpName}>{onScreen.name ?? t('Anonymous')}</span>
         </p>
         <p
           data-testid={IDS.oneUpText}
@@ -66,7 +70,7 @@ function Body({ state }: { state: QaScreenState }) {
     );
   }
   if (top.length === 0) {
-    const [title, text] = EMPTY[phase];
+    const [title, text] = emptyOf(phase, t);
     return (
       <div data-testid={phase === 'closed' ? IDS.closed : IDS.empty} className={styles.empty}>
         <b>{title}</b>
@@ -94,12 +98,12 @@ function Body({ state }: { state: QaScreenState }) {
   );
 }
 
-function footerNote(screen: QaScreen): string | null {
+function footerNote(screen: QaScreen, t: TFunction): string | null {
   if (screen.onScreen !== null)
-    return `On screen now · ${Math.max(screen.total - 1, 0)} more waiting`;
-  if (screen.total > 5) return `Top 5 of ${screen.total}, by upvotes`;
+    return t('On screen now · {count} more waiting', { count: Math.max(screen.total - 1, 0) });
+  if (screen.total > 5) return t('Top 5 of {total}, by upvotes', { total: screen.total });
   // Closed, nobody can ask, so the footer has no invitation to.
-  return screen.phase === 'open' ? 'Ask and upvote on your phone' : null;
+  return screen.phase === 'open' ? t('Ask and upvote on your phone') : null;
 }
 
 // The Q&A slide (light, SW-9 Q1, Q9): its title over the room's top five open questions, from useQaScreen(), or one
@@ -109,10 +113,11 @@ function footerNote(screen: QaScreen): string | null {
 // "Questions are off") and "pending" (not read yet, or a phone: the title and a blank body). The join pill shows while
 // the deck is live.
 export function QaLayout({ slots }: LayoutProps<'qa'>) {
+  const t = useT();
   const state = useQaScreenState();
   const joined = useJoin();
   const screen = state.kind === 'on' ? state.screen : null;
-  const note = screen === null ? null : footerNote(screen);
+  const note = screen === null ? null : footerNote(screen, t);
 
   return (
     <div data-testid="layout-qa" className={`sw-layout ${styles.qa}`}>
@@ -122,9 +127,9 @@ export function QaLayout({ slots }: LayoutProps<'qa'>) {
             {joined.join.hostLabel} · <b>{joined.join.codeLabel}</b>
           </p>
         ) : null}
-        <Kicker testId={IDS.kicker} text="Q&A" />
+        <Kicker testId={IDS.kicker} text={t('Q&A')} />
         <h2 data-testid={IDS.title} className={headingStyles.headline}>
-          {slots.title ?? DEFAULT_QA_TITLE}
+          {slots.title ?? t('Questions from the room')}
         </h2>
         <div className={`sw-body ${styles.body}`}>
           <Body state={state} />
@@ -133,16 +138,22 @@ export function QaLayout({ slots }: LayoutProps<'qa'>) {
           {screen === null ? (
             state.kind === 'none' ? (
               <span data-testid={IDS.notLivePill} className={styles.state} data-phase="notLive">
-                Not live
+                {t('Not live')}
               </span>
             ) : null
           ) : (
             <>
               <span data-testid={IDS.phase} className={styles.state} data-phase={screen.phase}>
-                {screen.phase === 'open' ? 'Open' : 'Closed'}
+                {screen.phase === 'open'
+                  ? t('Open', { context: 'state' })
+                  : t('Closed', { context: 'state' })}
               </span>
               <span data-testid={IDS.total} className={styles.total}>
-                <b>{screen.total}</b> {screen.total === 1 ? 'question' : 'questions'}
+                <T
+                  text="{count, plural, one {<b>#</b> question} other {<b>#</b> questions}}"
+                  values={{ count: screen.total }}
+                  components={{ b: <b /> }}
+                />
               </span>
               {note === null ? null : (
                 <span data-testid={IDS.footerNote} className={styles.note}>

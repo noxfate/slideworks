@@ -1,3 +1,4 @@
+import { useT } from '../../i18n/useT';
 import { QA_CARD_TEST_IDS } from '../testIds';
 import { useQaScreen } from './QaScreenContext';
 import styles from './QuestionCardLayer.module.css';
@@ -9,6 +10,7 @@ import styles from './QuestionCardLayer.module.css';
 // the text and the name are dir="auto" so a right-to-left question reads right.
 export function QuestionCardLayer({ onQaSlide }: { onQaSlide: boolean }) {
   const screen = useQaScreen();
+  const t = useT();
   if (screen === null) return null;
   const question = screen.onScreen;
   const shown = question !== null && screen.showOn === 'anySlide' && !onQaSlide;
@@ -23,12 +25,12 @@ export function QuestionCardLayer({ onQaSlide }: { onQaSlide: boolean }) {
           <div data-testid={QA_CARD_TEST_IDS.dim} className={styles.dim} aria-hidden="true" />
           <section data-testid={QA_CARD_TEST_IDS.card} className={styles.card}>
             <p className={styles.head}>
-              <span data-testid={QA_CARD_TEST_IDS.label}>Question from the room</span>
+              <span data-testid={QA_CARD_TEST_IDS.label}>{t('Question from the room')}</span>
               <span data-testid={QA_CARD_TEST_IDS.votes} className={styles.votes}>
                 {`▲ ${question.votes}`}
               </span>
               <span data-testid={QA_CARD_TEST_IDS.name} dir="auto" className={styles.name}>
-                {question.name ?? 'Anonymous'}
+                {question.name ?? t('Anonymous')}
               </span>
             </p>
             <p data-testid={QA_CARD_TEST_IDS.text} dir="auto" className={styles.text}>

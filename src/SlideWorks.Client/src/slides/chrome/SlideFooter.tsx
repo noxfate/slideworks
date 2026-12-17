@@ -1,3 +1,4 @@
+import { useT } from '../../i18n/useT';
 import { useSlideLook } from './lookContext';
 import { hasTemplateLogoPair } from './templateLogos';
 import { TemplateLogo } from './layers/TemplateLogo';
@@ -24,6 +25,7 @@ type SlideFooterProps = {
 // and no logo; the template's logo layer sits in it, after the deck's logo (which a
 // template logo pair replaces).
 export function SlideFooter({ number, total, deckTitle, meta, logoUrl, draft }: SlideFooterProps) {
+  const t = useT();
   // A template's light/dark pair wins over the deck's own logo (SW-554).
   const templateWins = hasTemplateLogoPair(useSlideLook().logos);
   return (
@@ -35,7 +37,7 @@ export function SlideFooter({ number, total, deckTitle, meta, logoUrl, draft }: 
       <span className="sw-footer-end" data-testid="slide-footer-end">
         {draft ? (
           <span className="sw-draft-chip" data-testid="draft-chip">
-            Draft
+            {t('Draft', { context: 'stamp' })}
           </span>
         ) : null}
         {logoUrl !== null && !templateWins ? (

@@ -1,7 +1,7 @@
+import { useT } from '../../i18n/useT';
 import { QrCode } from '../../qr/QrCode';
 import { useJoin } from '../JoinContext';
 import type { LayoutProps } from '../slots';
-import { DEFAULT_JOIN_KICKER } from './joinKicker';
 import styles from './JoinLayout.module.css';
 
 // The join slide (dark): the deck's join code and address, read from JoinContext, never from the slots (SW-5 J6).
@@ -10,6 +10,7 @@ import styles from './JoinLayout.module.css';
 // hides it. A count that isn't known (anyone but the owner) is hidden, not shown as 0.
 export function JoinLayout({ slots }: LayoutProps<'join'>) {
   const joined = useJoin();
+  const t = useT();
   return (
     <div data-testid="layout-join" className="sw-layout">
       <div className={styles.join}>
@@ -17,13 +18,16 @@ export function JoinLayout({ slots }: LayoutProps<'join'>) {
           {joined === null ? null : (
             <QrCode
               text={joined.join.joinUrl}
-              label={`QR code to join at ${joined.join.hostLabel} with code ${joined.join.codeLabel}`}
+              label={t('QR code to join at {host} with code {code}', {
+                host: joined.join.hostLabel,
+                code: joined.join.codeLabel,
+              })}
             />
           )}
         </div>
         <div className={styles.text}>
           <p data-testid="join-kicker" className={styles.kicker}>
-            {slots.kicker ?? DEFAULT_JOIN_KICKER}
+            {slots.kicker ?? t('Join on your phone')}
           </p>
           <p data-testid="join-code" className={styles.code}>
             {joined?.join.codeLabel}
@@ -35,13 +39,13 @@ export function JoinLayout({ slots }: LayoutProps<'join'>) {
             slots.count === 'hidden' || joined.joinedCount === null ? null : (
               <p data-testid="join-count" className={styles.count}>
                 <i aria-hidden="true" />
-                {joined.joinedCount} joined
+                {t('{count, plural, other {# joined}}', { count: joined.joinedCount })}
               </p>
             )
           ) : (
             <p data-testid="join-not-live" className={styles.notLive}>
               <i aria-hidden="true" />
-              Not live yet: early joiners wait in the lobby
+              {t('Not live yet: early joiners wait in the lobby')}
             </p>
           )}
         </div>
