@@ -11,7 +11,7 @@ import { mockStorage } from './nativeMocks';
 import { useContext } from 'react';
 import { SafeAreaInsetsContext, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { DEVICE_SIZES, type DeviceName } from './deviceSizes';
-import { setWindowTo } from './renderScreen';
+import { setPhoneLanguage, setWindowTo } from './renderScreen';
 
 // Renders the real app/ routes (root layout, gate and all) at a URL, after seeding the storage the app reads at start:
 // the device session (K9) and a guest id (K7). Await it.
@@ -23,6 +23,8 @@ export type RenderAppOptions = {
   liveSpeech?: LiveSpeechOverrides;
   // Sizes the window and the safe area like this device; the default is the phone every spec has always used.
   device?: DeviceName;
+  // The phone's language (a catalogue code or tag); the app follows it. Default en.
+  lang?: string;
 };
 
 const appDir = resolve(__dirname, '../../app');
@@ -34,8 +36,10 @@ export async function renderApp({
   guest,
   liveSpeech,
   device = 'phone',
+  lang = 'en',
 }: RenderAppOptions) {
   setWindowTo(device);
+  setPhoneLanguage(lang);
   // The router root has its own safe-area provider with zero insets (in tests), so the device's insets reach
   // useSafeAreaInsets through the mock. The phone keeps what the mock read before: the provider's insets.
   jest.mocked(useSafeAreaInsets).mockImplementation(() => {

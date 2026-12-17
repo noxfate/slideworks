@@ -29,7 +29,7 @@ type PageHooks = {
 const webview = (jest.requireMock('react-native-webview') as { __test: PageHooks }).__test;
 
 const code = '123456';
-const pageUrl = `${HOSTED_SERVER}/${code}`;
+const pageUrl = `${HOSTED_SERVER}/en/${code}`;
 const live = anAudienceState({ phase: 'live', seq: 3, current: { index: 3, count: 12 } });
 const fromPage = (message: object) =>
   act(async () =>

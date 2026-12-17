@@ -2,6 +2,7 @@ import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState, useSyncExternalStore } from 'react';
+import { AppLanguageProvider } from '../src/i18n/AppLanguage';
 import { useLayoutSize } from '../src/layout/useLayoutSize';
 import { useLiveSpeechServices } from '../src/liveSpeech/services';
 import { AppRuntimeContext, startAppRuntime } from '../src/platform/appRuntime';
@@ -16,8 +17,6 @@ import { useTheme } from '../src/theme';
 export default function RootLayout() {
   const [runtime] = useState(startAppRuntime);
   const { signedIn } = useSyncExternalStore(runtime.session.subscribe, runtime.session.snapshot);
-  const { colors } = useTheme();
-  const { unfolded } = useLayoutSize();
   const { modelStore } = useLiveSpeechServices();
   // Once per signed-in app run (D12): read the speech-model manifest and pick up downloads that were waiting for Wi-Fi.
   useEffect(() => {
@@ -31,32 +30,40 @@ export default function RootLayout() {
         persistOptions={{ persister: runtime.persister, maxAge: PERSIST_MAX_AGE_MS }}
       >
         <StatusBar style="light" />
-        <Stack
-          screenOptions={{
-            headerStyle: { backgroundColor: colors.background },
-            headerTintColor: colors.text,
-            headerShadowVisible: false,
-            contentStyle: { backgroundColor: colors.background },
-            // On an unfolded screen every screen follows the device (D5). Phones and cover screens stay upright, except
-            // the guest screen, which unlocks rotation itself (D26).
-            orientation: unfolded ? 'default' : 'portrait_up',
-          }}
-        >
-          <Stack.Screen name="index" options={{ headerShown: false }} />
-          {/* The guest page fills the screen (the WebView is the whole design), so no native header here. */}
-          <Stack.Screen
-            name="join/[code]"
-            options={{ title: screenTitles.join, headerShown: false }}
-          />
-          <Stack.Screen name="scan" options={{ title: screenTitles.scanJoin }} />
-          <Stack.Protected guard={!signedIn}>
-            <Stack.Screen name="sign-in" options={{ title: screenTitles.signIn }} />
-          </Stack.Protected>
-          <Stack.Protected guard={signedIn}>
-            <Stack.Screen name="(signed-in)" options={{ headerShown: false }} />
-          </Stack.Protected>
-        </Stack>
+        <AppLanguageProvider>
+          <RootStack signedIn={signedIn} />
+        </AppLanguageProvider>
       </PersistQueryClientProvider>
     </AppRuntimeContext.Provider>
+  );
+}
+
+// The screens' stack. It sits under the language provider so a header title can call useT().
+function RootStack({ signedIn }: { signedIn: boolean }) {
+  const { colors } = useTheme();
+  const { unfolded } = useLayoutSize();
+  return (
+    <Stack
+      screenOptions={{
+        headerStyle: { backgroundColor: colors.background },
+        headerTintColor: colors.text,
+        headerShadowVisible: false,
+        contentStyle: { backgroundColor: colors.background },
+        // On an unfolded screen every screen follows the device (D5). Phones and cover screens stay upright, except
+        // the guest screen, which unlocks rotation itself (D26).
+        orientation: unfolded ? 'default' : 'portrait_up',
+      }}
+    >
+      <Stack.Screen name="index" options={{ headerShown: false }} />
+      {/* The guest page fills the screen (the WebView is the whole design), so no native header here. */}
+      <Stack.Screen name="join/[code]" options={{ title: screenTitles.join, headerShown: false }} />
+      <Stack.Screen name="scan" options={{ title: screenTitles.scanJoin }} />
+      <Stack.Protected guard={!signedIn}>
+        <Stack.Screen name="sign-in" options={{ title: screenTitles.signIn }} />
+      </Stack.Protected>
+      <Stack.Protected guard={signedIn}>
+        <Stack.Screen name="(signed-in)" options={{ headerShown: false }} />
+      </Stack.Protected>
+    </Stack>
   );
 }

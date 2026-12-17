@@ -137,7 +137,7 @@ describe('GuestScreen', () => {
     expect(hub.builds).toBe(0);
   });
 
-  const pageUrl = `${HOSTED_SERVER}/${code}`;
+  const pageUrl = `${HOSTED_SERVER}/en/${code}`;
   const webViewProps = () => webview.propsOf(guestScreenTestIds.pageHost);
   const pageCalls = () => webview.callsFor(guestScreenTestIds.pageHost);
   const fromPage = (message: object, url = pageUrl) =>
@@ -148,6 +148,22 @@ describe('GuestScreen', () => {
     fakeApi({ [joinRoute]: aJoinSummary({ deckTitle: 'Ship smaller', state: live }) });
     return hub;
   };
+
+  it('GuestPageView_WhenPhoneIsZhTw_ShouldOpenZhHantPath', async () => {
+    joinLive();
+    await renderScreen(screenFor(), { lang: 'zh-TW' });
+
+    expect(await screen.findByTestId(guestScreenTestIds.pageHost)).toBeOnTheScreen();
+    expect(webViewProps().source).toMatchObject({ uri: `${HOSTED_SERVER}/zh-hant/${code}` });
+  });
+
+  it('GuestPageView_WhenPhoneIsThai_ShouldOpenThPath', async () => {
+    joinLive();
+    await renderScreen(screenFor(), { lang: 'th-TH' });
+
+    expect(await screen.findByTestId(guestScreenTestIds.pageHost)).toBeOnTheScreen();
+    expect(webViewProps().source).toMatchObject({ uri: `${HOSTED_SERVER}/th/${code}` });
+  });
 
   it('GuestScreen_WhenJoined_ShouldLoadGuestPageWithGuestHeaders', async () => {
     const guestId = '0123456789abcdef0123456789abcdef';

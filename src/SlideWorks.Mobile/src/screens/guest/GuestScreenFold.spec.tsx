@@ -18,7 +18,7 @@ import { guestScreenTestIds } from './testIds';
 // the voice carry on. GuestScreen.spec.tsx has the immersion cases; they are not repeated here.
 const code = '123456';
 const live = anAudienceState({ phase: 'live', seq: 3, current: { index: 3, count: 12 } });
-const pageUrl = `${HOSTED_SERVER}/${code}`;
+const pageUrl = `${HOSTED_SERVER}/en/${code}`;
 
 jest.mock('../../guest/hubRelay', () => {
   const actual = jest.requireActual('../../guest/hubRelay');

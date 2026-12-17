@@ -1,8 +1,10 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, render } from '@testing-library/react-native';
+import * as Localization from 'expo-localization';
 import type { ReactElement } from 'react';
 import { Dimensions } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { AppLanguageProvider } from '../i18n/AppLanguage';
 import { AppRuntimeContext, createAppRuntime } from '../platform/appRuntime';
 import { LiveSpeechProviders } from '../liveSpeech/LiveSpeechProviders';
 import { liveSpeechServices, type LiveSpeechOverrides } from './liveSpeech/services';
@@ -26,13 +28,22 @@ export function setWindowSize(width: number, height: number) {
   Dimensions.set({ window: size, screen: size });
 }
 
+// Sets the phone's language tags in the expo-localization fake (jest.setup.ts).
+export function setPhoneLanguage(...tags: string[]) {
+  (Localization as unknown as { __test: { setTags(tags: string[]): void } }).__test.setTags(tags);
+}
+
 export function testQueryClient(): QueryClient {
   return new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity } } });
 }
 
 export async function renderScreen(
   ui: ReactElement,
-  { liveSpeech, device = 'phone' }: { liveSpeech?: LiveSpeechOverrides; device?: DeviceName } = {},
+  {
+    liveSpeech,
+    device = 'phone',
+    lang = 'en',
+  }: { liveSpeech?: LiveSpeechOverrides; device?: DeviceName; lang?: string } = {},
 ) {
   const queryClient = testQueryClient();
   const runtime = createAppRuntime({
@@ -47,12 +58,16 @@ export async function renderScreen(
     queryClient,
     goHome: () => undefined,
   });
+  // The phone's language, as the app reads it; the provider above follows it like it does on a device.
+  setPhoneLanguage(lang);
   const services = liveSpeechServices(liveSpeech);
   const tree = (at: DeviceName) => (
     <SafeAreaProvider initialMetrics={DEVICE_SIZES[at]}>
       <AppRuntimeContext.Provider value={runtime}>
         <QueryClientProvider client={queryClient}>
-          <LiveSpeechProviders services={services}>{ui}</LiveSpeechProviders>
+          <AppLanguageProvider>
+            <LiveSpeechProviders services={services}>{ui}</LiveSpeechProviders>
+          </AppLanguageProvider>
         </QueryClientProvider>
       </AppRuntimeContext.Provider>
     </SafeAreaProvider>

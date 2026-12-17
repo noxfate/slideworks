@@ -31,7 +31,7 @@ function liveTalk() {
 
 async function expectTheTalkFullScreen() {
   expect(await screen.findByTestId(guestScreenTestIds.pageHost)).toBeOnTheScreen();
-  expect(page().source.uri).toBe(`${HOSTED_SERVER}/${code}`);
+  expect(page().source.uri).toBe(`${HOSTED_SERVER}/en/${code}`);
   await act(async () => page().onLoadEnd());
 
   // The native stand-in (title, "Slide 3 of 12") gives way to the page, which covers the whole screen.
