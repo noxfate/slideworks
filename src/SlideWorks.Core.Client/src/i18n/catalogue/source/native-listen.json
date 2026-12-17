@@ -51,7 +51,9 @@
     "iOS doesn't let apps download voices, so this opens Settings.": "First line of the better-voice sheet. One or two lines.",
     "{language} · {voice} · {output}": "Mini player label while listening. {language} is the language's own name, {voice} a voice name, {output} the output name. Keep the · separators. One line, shortened with an ellipsis if too long.",
     "{native} Cantonese": "Choice chip for Cantonese. {native} is 粵語, already in Cantonese: keep it as given. Word only Cantonese. About 24 characters of room.",
+    "{native} Cantonese ({voice} · {locale})": "Choice chip for Cantonese when the phone has a voice for it. {native} is 粵語, already in Cantonese: keep it as given. {voice} is a voice name and {locale} a locale code such as zh-HK: keep both as given. Word only Cantonese. Keep the · separator inside the brackets. About 40 characters of room.",
     "{native} Mandarin": "Choice chip for Mandarin. {native} is 國語, already in Mandarin: keep it as given. Word only Mandarin. About 24 characters of room.",
+    "{native} Mandarin ({voice} · {locale})": "Choice chip for Mandarin when the phone has a voice for it. {native} is 國語, already in Mandarin: keep it as given. {voice} is a voice name and {locale} a locale code such as zh-TW: keep both as given. Word only Mandarin. Keep the · separator inside the brackets. About 40 characters of room.",
     "{presenter} · {language} · LIVE": "Lock-screen now-playing artist line. {presenter} is the presenter's name, {language} the language's own name. Keep the · separators and LIVE short.",
     "{voice} (Enhanced)": "A voice name with its quality tag in the Listen sheet. {voice} is a voice name: keep it as given. Word only Enhanced."
   }

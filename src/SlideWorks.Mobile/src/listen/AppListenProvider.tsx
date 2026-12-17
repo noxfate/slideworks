@@ -54,6 +54,8 @@ export function AppListenProvider({
     [connection, liveSpeech, kv],
   );
   useEffect(() => () => controller.dispose(), [controller]);
+  // A phone-language change re-words the lock-screen line; the session goes on.
+  useEffect(() => controller.refreshNowPlaying(), [controller, t]);
   useEffect(() => controller.setLanguage(language), [controller, language]);
   useEffect(
     () =>

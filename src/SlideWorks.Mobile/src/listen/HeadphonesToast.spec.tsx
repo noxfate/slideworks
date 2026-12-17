@@ -1,7 +1,12 @@
 import { useState } from 'react';
 import { space } from '../theme';
 import { StyleSheet } from 'react-native';
-import { fireEvent, screen } from '@testing-library/react-native';
+import { act, fireEvent, screen } from '@testing-library/react-native';
+import { fakeLiveSpeech } from '../test-support/listen/FakeLiveSpeech';
+import { fakeGuestConnection } from '../test-support/listen/FakeGuestConnection';
+import { AppListenProvider } from './AppListenProvider';
+import { createPageInbox } from './pageInbox';
+import { useAppListen } from './useAppListen';
 import { fakeAppListen, FakeAppListenProvider } from '../test-support/listen/fakeAppListen';
 import { GUEST_RIGHT_PANE_WIDTH } from '@slideworks/core/layout/foldLayout';
 import type { GuestPageLayout } from '@slideworks/core/liveSpeech/guestBridge';
@@ -107,6 +112,62 @@ describe('HeadphonesToast', () => {
     const calls = await tapWith('refused', ids.loudspeaker);
     expect(calls).toEqual(['choose:loudspeaker']);
     expect(screen.getByTestId(listenTestIds.headphonesToast)).toBeOnTheScreen();
+  });
+});
+
+describe('HeadphonesToast with the controller', () => {
+  it('HeadphonesToast_WhenHeadphonesOutWhilePausedByHand_ShouldShowTheDeviceNameToast', async () => {
+    fakeLiveSpeech.__test.state.voices = [
+      {
+        id: 'th1',
+        name: 'Kanya',
+        locale: 'th-TH',
+        quality: 'default',
+        needsDownload: false,
+        requiresNetwork: false,
+      },
+    ];
+    const connection = fakeGuestConnection();
+    connection.setView({ deckTitle: 'Deck', presenterName: 'Sam' } as never);
+    let listen!: AppListen;
+    function Grab() {
+      listen = useAppListen();
+      return null;
+    }
+    await renderScreen(
+      <AppListenProvider
+        connection={connection}
+        language="th"
+        liveSpeech={fakeLiveSpeech}
+        kv={{ getItem: () => null, setItem: () => undefined, removeItem: () => undefined }}
+        postToPage={() => undefined}
+        inbox={createPageInbox()}
+      >
+        <Grab />
+        <HeadphonesToast />
+      </AppListenProvider>,
+    );
+    await act(async () => {
+      connection.emit({
+        type: 'captionsState',
+        state: 'live',
+        pausedBy: null,
+        listening: ['en'],
+        speakerName: 'Sam',
+      });
+    });
+    await act(async () => {
+      await listen.start();
+    });
+    await act(async () => {
+      listen.pause();
+    });
+    expect(screen.queryByTestId(ids.message)).toBeNull();
+    await act(async () => {
+      fakeLiveSpeech.__test.emit('headphonesOut', { output: 'Buds', outputsLeft: [left[0]] });
+    });
+    expect(screen.getByTestId(ids.message)).toHaveTextContent('Paused: Buds disconnected.');
+    expect(screen.getByTestId(ids.loudspeaker)).toBeOnTheScreen();
   });
 });
 

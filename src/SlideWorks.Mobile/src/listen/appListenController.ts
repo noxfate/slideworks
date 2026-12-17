@@ -68,6 +68,8 @@ export type AppListenController = AppListenActions & {
   subscribe(cb: () => void): () => void;
   // The language the page last reported (C7).
   setLanguage(language: string | null): void;
+  // Words the lock-screen line again, for a phone-language change while a session plays (C4).
+  refreshNowPlaying(): void;
   dispose(): void;
 };
 
@@ -446,14 +448,16 @@ export function createAppListenController(deps: AppListenDeps): AppListenControl
   }
 
   function onHeadphonesOut(payload: { output: string; outputsLeft: AudioOutput[] }) {
-    if (state.status !== 'listening') return;
+    // A guest who paused by hand is told too: the device that was playing is gone (D46).
+    if (state.status !== 'listening' && state.status !== 'paused') return;
+    const wasListening = state.status === 'listening';
     // D46: native paused already; a chosen Loudspeaker or Earpiece never pauses.
     if (state.playsOn.kind === 'loudspeaker' || state.playsOn.kind === 'earpiece') {
       set({ outputs: payload.outputsLeft });
       return;
     }
     set({ status: 'pausedHeadphones', lastOutput: payload.output, outputs: payload.outputsLeft });
-    hubListening(false);
+    if (wasListening) hubListening(false);
   }
 
   function onSessionEnded() {
@@ -557,6 +561,7 @@ export function createAppListenController(deps: AppListenDeps): AppListenControl
       if (wasActive) stop();
       refreshIdle();
     },
+    refreshNowPlaying: syncNowPlaying,
     open() {
       set({ sheetOpen: true });
       void loadVoices();

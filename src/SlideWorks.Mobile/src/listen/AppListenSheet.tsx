@@ -24,6 +24,30 @@ function voicesFor(voices: NativeVoice[], language: string, zhHant: ZhHantChoice
   return voices.filter((v) => pickVoice([{ lang: v.locale }], targets) !== null);
 }
 
+// One whole sentence per variant (C1): the voice and locale ride inside the translated text, never joined outside it.
+function zhHantLabel(
+  t: ReturnType<typeof useT>,
+  variant: ZhHantChoice,
+  voice: { name: string; locale: string } | null,
+) {
+  if (variant === 'zh-HK') {
+    return voice
+      ? t('{native} Cantonese ({voice} · {locale})', {
+          native: '粵語',
+          voice: voice.name,
+          locale: voice.locale,
+        })
+      : t('{native} Cantonese', { native: '粵語' });
+  }
+  return voice
+    ? t('{native} Mandarin ({voice} · {locale})', {
+        native: '國語',
+        voice: voice.name,
+        locale: voice.locale,
+      })
+    : t('{native} Mandarin', { native: '國語' });
+}
+
 // The app's Listen sheet (D32, AC5, AC11): voices with Try, Compact or Enhanced with Get, speed, Plays on, Start. With
 // no voice for the language it says so and keeps Start off. Plays on is T11b's PlaysOnChips.
 export function AppListenSheet() {
@@ -72,19 +96,16 @@ export function AppListenSheet() {
                 <SectionLabel>{t('Spoken as')}</SectionLabel>
                 <View style={[styles.row, { gap: space.xs }]}>
                   {ZH_HANT_VARIANTS.map((variant) => {
-                    const label =
-                      variant === 'zh-HK'
-                        ? t('{native} Cantonese', { native: '粵語' })
-                        : t('{native} Mandarin', { native: '國語' });
                     const voice = pickVoice(
                       listen.voices.map((v) => ({ ...v, lang: v.locale })),
                       voiceTargets(language, variant),
                     );
+                    const label = zhHantLabel(t, variant, voice);
                     return (
                       <Chip
                         key={variant}
                         testID={listenSheetTestIds.zhHant(variant)}
-                        label={voice ? `${label} (${voice.name} · ${voice.locale})` : label}
+                        label={label}
                         on={listen.zhHant === variant}
                         onPress={() => void listen.choose({ zhHant: variant })}
                       />
