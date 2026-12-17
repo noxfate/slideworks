@@ -10,8 +10,8 @@ export function PollQueued() {
   const t = useT();
   const [announced, setAnnounced] = useState(false);
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- filling after mount is what makes it announce
-    setAnnounced(true);
+    const timer = setTimeout(() => setAnnounced(true), 0);
+    return () => clearTimeout(timer);
   }, []);
   return (
     <div data-testid={POLL_CARD_TEST_IDS.queued} className="grid gap-2">

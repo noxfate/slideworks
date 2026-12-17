@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useGuestLanguageCode } from '../../guest/language/GuestLanguageContext';
 import { useT } from '../../i18n/useT';
 import type { PollActivity } from '../types';
 import { POLL_CARD_TEST_IDS } from '../testIds';
@@ -17,6 +18,7 @@ export function OpenAnswerCard({
   code: string;
 }) {
   const t = useT();
+  const language = useGuestLanguageCode();
   const [text, setText] = useState('');
   const [revision, setRevision] = useState(0);
   const [sent, setSent] = useState(false);
@@ -30,12 +32,11 @@ export function OpenAnswerCard({
     setBusy(true);
     setError(false);
     try {
-      const outcome = await putPollAnswer(code, {
-        round: activity.round,
-        picks: [],
-        revision,
-        text: answer,
-      });
+      const outcome = await putPollAnswer(
+        code,
+        { round: activity.round, picks: [], revision, text: answer },
+        language,
+      );
       if (outcome.type === 'accepted') {
         setRevision(outcome.answer.revision);
         setSent(true);
