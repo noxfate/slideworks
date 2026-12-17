@@ -263,8 +263,12 @@ test('screenshot: SubtitleStrip_WhenRolledUp_ShouldMatchScreenshot', async ({ mo
   await page.setViewportSize(PORTRAIT);
   const { hub } = await openGuest(page, mount);
   hub.pushAudienceEvent(captionsState('pausedLeftApp', LIVE));
-  hub.pushAudienceEvent(captionLine('finalNotTranslated', { lang: 'en', seq: 1, text: SHORT }));
-  hub.pushAudienceEvent(captionLine('finalNotTranslated', { lang: 'en', seq: 2, text: LONG }));
+  hub.pushAudienceEvent(
+    captionLine('finalNotTranslated', { lang: 'en', seq: 1, text: SHORT, translated: true }),
+  );
+  hub.pushAudienceEvent(
+    captionLine('finalNotTranslated', { lang: 'en', seq: 2, text: LONG, translated: true }),
+  );
   hub.pushAudienceEvent(captionLine('partial', { seq: 3 }));
   await expect(page.getByTestId(IDS.guestPartial)).toBeVisible();
   await expect(rows(page)).toHaveCount(2);
