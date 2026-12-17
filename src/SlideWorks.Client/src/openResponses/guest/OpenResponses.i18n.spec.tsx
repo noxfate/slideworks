@@ -153,6 +153,8 @@ async function mountRoom(
   mount: Parameters<typeof mountScene>[2],
   page: Page,
 ) {
+  // The whole page, tab bar included, whatever the language's banners add to its height.
+  await page.setViewportSize({ width: 390, height: 1100 });
   const guest = guestView('live');
   const live = { ...guest, state: { ...guest.state, current: on(kind) } };
   const hub = await stubDeckHub(page, { audience: { state: live.state } });
