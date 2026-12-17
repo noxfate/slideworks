@@ -4,7 +4,7 @@ import { deckPlay } from '../../test-support/fixtures/screens';
 import { guestView } from '../../test-support/fixtures/guestStates';
 import { qaControlView } from '../../test-support/fixtures/qaStates';
 import { QaScreenProbe } from '../../test-support/QaScreenProbe';
-import { ScreenLanguageProbe } from '../../test-support/ScreenLanguageProbe';
+import { ScreenLanguageProbe } from './ScreenLanguageProbe';
 import { pushQaControl, stubQaControlApi } from '../../test-support/stubQaControlApi';
 import { stubDeckHub } from '../../test-support/stubDeckHub';
 import { JoinProvider } from '../../slides/JoinContext';
@@ -440,7 +440,8 @@ test('QaScreenLive_WhenReconnected_ShouldKeepTheLanguageUntilTheNextRead', async
 
 test('QaScreenLive_WhenViewerCannotPresent_ShouldStayEnglish', async ({ mount, page }) => {
   await stubLive(page, view({ speakerLanguage: 'th' }));
-  await mount(screenWithLanguage(false));
+  // The app itself is in pseudo: only a screen language of its own can make this `en`.
+  await mount(screenWithLanguage(false), { hooksConfig: { lang: 'x-pseudo' } });
   await settle(page, 300);
 
   await expect(languageOf(page)).toHaveText('en');

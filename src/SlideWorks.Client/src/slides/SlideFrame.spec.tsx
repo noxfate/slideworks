@@ -3,6 +3,8 @@ import type { Page } from 'playwright/test';
 import type { LookView, TemplateChrome } from '../api/types';
 import { lookStyle } from '../look/lookStyle';
 import { FOOTER_DATE_LABEL, lookViewOf } from '../test-support/fixtures/lookViewOf';
+import { ScreenLanguage } from '../i18n/ScreenLanguage';
+import { ScreenLanguageProbe } from '../qa/screen/ScreenLanguageProbe';
 import { Stamp } from './blocks/Stamp';
 import { SlideFrame, type SlideFrameProps } from './SlideFrame';
 
@@ -511,4 +513,31 @@ test('SlideFooter_WhenDraftOnAPseudoScreen_ShouldUseTheScreensT', async ({ mount
   const chip = page.getByTestId('draft-chip');
   await expect(chip).toBeVisible();
   await expect(chip).not.toHaveText('Draft');
+});
+
+// The screen's own language wins over the app's (C4/D23). th.json is still empty, so the words fall back to English:
+// they must not be the outer pseudo words, and the probe says which language the chrome sits in.
+function onAThaiScreen(chrome: ReturnType<typeof slide>) {
+  return (
+    <ScreenLanguage language="th">
+      {chrome}
+      <ScreenLanguageProbe />
+    </ScreenLanguage>
+  );
+}
+
+test('SlideFrame_WhenDeepDiveOnAThaiScreen_ShouldUseTheScreensT', async ({ mount, page }) => {
+  await mount(onAThaiScreen(slide({ deepDive: true })), { hooksConfig: { lang: 'x-pseudo' } });
+
+  await expect(page.getByTestId('probe-screen-language')).toHaveText('th');
+  await expect(page.getByTestId('deep-dive-pill')).toHaveText('Deep dive');
+});
+
+test('SlideFooter_WhenDraftOnAThaiScreen_ShouldUseTheScreensT', async ({ mount, page }) => {
+  await mount(onAThaiScreen(slide({ look: talkWith({}, { draft: true }) })), {
+    hooksConfig: { lang: 'x-pseudo' },
+  });
+
+  await expect(page.getByTestId('probe-screen-language')).toHaveText('th');
+  await expect(page.getByTestId('draft-chip')).toHaveText('Draft');
 });
