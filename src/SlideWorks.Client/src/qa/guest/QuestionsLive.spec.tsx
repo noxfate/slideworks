@@ -30,7 +30,7 @@ test('a question asked is listed with the asker’s upvote, and mine has it', as
   const { api, live } = await guestWithQuestions(page, room);
   await mount(
     <AudienceHarness code="482913" view={live}>
-      <QuestionsLive code="482913" room={room} status="live" showing={false}>
+      <QuestionsLive code="482913" language="en" room={room} status="live" showing={false}>
         <ReactionsLive code="482913" room={room} status="live">
           <QuestionsProbe />
         </ReactionsLive>
@@ -58,7 +58,7 @@ test('an upvote counts at once and is sent, and taking it back sends that', asyn
   const { api, live } = await guestWithQuestions(page, room);
   await mount(
     <AudienceHarness code="482913" view={live}>
-      <QuestionsLive code="482913" room={room} status="live" showing={false}>
+      <QuestionsLive code="482913" language="en" room={room} status="live" showing={false}>
         <ReactionsLive code="482913" room={room} status="live">
           <QuestionsProbe />
         </ReactionsLive>
@@ -97,7 +97,7 @@ test('a questionTally on the audience connection moves the votes of its round', 
   const { hub, live } = await guestWithQuestions(page, room);
   await mount(
     <AudienceHarness code="482913" view={live}>
-      <QuestionsLive code="482913" room={room} status="live" showing={false}>
+      <QuestionsLive code="482913" language="en" room={room} status="live" showing={false}>
         <ReactionsLive code="482913" room={room} status="live">
           <QuestionsProbe />
         </ReactionsLive>
@@ -125,7 +125,7 @@ test('asking in a closed room is failed with the code, and nothing is listed', a
   const { api, live } = await guestWithQuestions(page, room);
   await mount(
     <AudienceHarness code="482913" view={live}>
-      <QuestionsLive code="482913" room={room} status="live" showing={false}>
+      <QuestionsLive code="482913" language="en" room={room} status="live" showing={false}>
         <ReactionsLive code="482913" room={room} status="live">
           <QuestionsProbe />
         </ReactionsLive>
@@ -152,7 +152,7 @@ test('a limited ask counts retryIn down by whole seconds, then is idle again', a
   api.queueAsk({ status: 429, json: { error: 'too_many_questions', retryAfter: 2 } });
   await mount(
     <AudienceHarness code="482913" view={live}>
-      <QuestionsLive code="482913" room={room} status="live" showing={false}>
+      <QuestionsLive code="482913" language="en" room={room} status="live" showing={false}>
         <ReactionsLive code="482913" room={room} status="live">
           <QuestionsProbe />
         </ReactionsLive>
@@ -179,7 +179,7 @@ test('a tap past the limit cools the reactions, and a tap while cooling is not s
   const { api, live } = await guestWithQuestions(page, room);
   await mount(
     <AudienceHarness code="482913" view={live}>
-      <QuestionsLive code="482913" room={room} status="live" showing={false}>
+      <QuestionsLive code="482913" language="en" room={room} status="live" showing={false}>
         <ReactionsLive code="482913" room={room} status="live">
           <QuestionsProbe />
         </ReactionsLive>

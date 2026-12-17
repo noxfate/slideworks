@@ -7,6 +7,7 @@ import {
   type KeyboardEvent,
   type RefObject,
 } from 'react';
+import { useT } from '../../i18n/useT';
 import { useCalmAnnouncement } from '../../polls/guest/useCalmAnnouncement';
 import {
   QA_ASK_SHEET_TEST_IDS,
@@ -129,6 +130,7 @@ function AskSheetDialog({
   sentRef,
 }: DialogProps) {
   const { close, pollJustOpened } = useAskSheet();
+  const t = useT();
   const { room, questions, asking, error, errorFrom, retryIn } = useQuestions();
   const dialog = useRef<HTMLDialogElement>(null);
   const field = useRef<HTMLInputElement>(null);
@@ -191,7 +193,7 @@ function AskSheetDialog({
   const canSend = count > 0 && count <= MAX_TEXT && !busy && refusal === null;
 
   const limitedText =
-    asking === 'limited' ? questionErrorText('too_many_questions', { presenter, retryIn }) : '';
+    asking === 'limited' ? questionErrorText('too_many_questions', { presenter, retryIn, t }) : '';
   const queuedText =
     asking === 'queued'
       ? 'Not sent yet. Your question is kept on this phone and sends by itself when the connection is back.'
@@ -377,7 +379,7 @@ function AskSheetDialog({
             role="alert"
             className="rounded-[10px] bg-[rgb(252_165_165/0.14)] px-3 py-2.5 text-[12.5px] leading-[1.4] text-[#fecaca]"
           >
-            {questionErrorText(refusal, { presenter })}
+            {questionErrorText(refusal, { presenter, t })}
           </p>
         ) : asking === 'failed' && errorFrom === 'ask' ? (
           <p
@@ -385,7 +387,7 @@ function AskSheetDialog({
             role="alert"
             className="rounded-[10px] bg-[rgb(252_165_165/0.14)] px-3 py-2.5 text-[12.5px] leading-[1.4] text-[#fecaca]"
           >
-            {questionErrorText(error ?? '', { presenter })}
+            {questionErrorText(error ?? '', { presenter, t })}
           </p>
         ) : null}
         <p aria-live="polite" role="status" className="sr-only">

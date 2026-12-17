@@ -1,3 +1,4 @@
+import type { TFunction } from 'i18next';
 import { QA_NETWORK_ERROR } from './QuestionsLive';
 
 export type QuestionErrorTextOptions = {
@@ -5,6 +6,9 @@ export type QuestionErrorTextOptions = {
   presenter: string;
   // While asking is limited: the whole seconds left, from useQuestions().retryIn. 0 or left out otherwise.
   retryIn?: number;
+  // The guest's `t`. Not used yet.
+  // TODO: word these through t, one literal call per sentence.
+  t: TFunction;
 };
 
 // A rule the server names that isn't listed below, a code it doesn't know, or a 400 with no error in its body: the

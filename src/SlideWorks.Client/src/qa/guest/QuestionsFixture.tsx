@@ -1,4 +1,5 @@
 import { useMemo, useState, type ReactNode } from 'react';
+import { guestQuestions } from '../../test-support/fixtures/qaStates';
 import type { GuestQuestion, MyVotes, QaRoom } from '../types';
 import {
   QuestionsContext,
@@ -12,6 +13,8 @@ import {
 export type QuestionsFixtureProps = {
   // Every state of Q8 is one prop away. Defaults: ready, the open room, no questions, no upvotes, idle, no error.
   room?: QaRoom | null;
+  // The language the speaker reads in. Defaults to the sample's.
+  speakerLanguage?: string | null;
   questions?: GuestQuestion[];
   mine?: MyVotes;
   state?: QuestionsState;
@@ -21,9 +24,10 @@ export type QuestionsFixtureProps = {
   // The call error came from. Defaults to null; a spec that sets error says which call failed.
   errorFrom?: QuestionErrorFrom | null;
   sort?: QuestionSort;
-  // Called with each ask, toggleVote, retry and setSort, so a spec sees what the parts asked for.
+  // Called with each ask, toggleVote, withdraw, retry and setSort, so a spec sees what the parts asked for.
   onAsk?: (text: string, name: string | null) => void;
   onToggleVote?: (number: number) => void;
+  onWithdraw?: (number: number) => void;
   onRetry?: () => void;
   onSort?: (sort: QuestionSort) => void;
   children: ReactNode;
@@ -37,14 +41,17 @@ const OPEN_ROOM: QaRoom = {
   listRevision: 1,
 };
 
+const SPEAKER_LANGUAGE = guestQuestions().speakerLanguage;
+
 const NO_VOTES: MyVotes = { picks: [], revision: 0 };
 
 // Component tests only: gives the parts a Questions value in whatever state the spec names, with no network. toggleVote
 // adds or takes back the pick on an open question, and its votes by one, and setSort changes the sort, the way the real
 // hook does, so a button and its count follow a tap; nothing else moves unless the spec mounts it again with other
-// props. ask resolves at once and changes nothing.
+// props. ask and withdraw resolve at once and change nothing.
 export function QuestionsFixture({
   room = OPEN_ROOM,
+  speakerLanguage = SPEAKER_LANGUAGE,
   questions = [],
   mine = NO_VOTES,
   state = 'ready',
@@ -55,6 +62,7 @@ export function QuestionsFixture({
   sort = 'top',
   onAsk,
   onToggleVote,
+  onWithdraw,
   onRetry,
   onSort,
   children,
@@ -65,6 +73,7 @@ export function QuestionsFixture({
   const value = useMemo<Questions>(
     () => ({
       room,
+      speakerLanguage,
       // The given count, moved by one where the guest's pick on the phone differs from the given mine.
       questions: questions.map((q) => {
         const now = picks.includes(q.number);
@@ -79,6 +88,7 @@ export function QuestionsFixture({
       errorFrom,
       sort: heldSort,
       ask: async (text, name) => onAsk?.(text, name),
+      withdraw: async (number) => onWithdraw?.(number),
       toggleVote: (number) => {
         // Only an open question's upvote moves; any other keeps its pick and count, as the server does.
         if (questions.find((q) => q.number === number)?.state === 'open')
@@ -97,6 +107,7 @@ export function QuestionsFixture({
     }),
     [
       room,
+      speakerLanguage,
       questions,
       picks,
       mine.picks,
@@ -109,6 +120,7 @@ export function QuestionsFixture({
       heldSort,
       onAsk,
       onToggleVote,
+      onWithdraw,
       onRetry,
       onSort,
     ],

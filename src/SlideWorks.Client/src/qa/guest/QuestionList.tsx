@@ -1,3 +1,4 @@
+import { useT } from '../../i18n/useT';
 import { useCalmAnnouncement } from '../../polls/guest/useCalmAnnouncement';
 import { QA_LIST_TEST_IDS } from '../testIds';
 import type { GuestQuestion } from '../types';
@@ -29,6 +30,7 @@ const SORTS: { sort: QuestionSort; label: string; testId: string }[] = [
 // questions pinned on top, the open ones, the answered section, and the loading, failed, empty, closed and off-here
 // states. It renders QuestionRow and QuestionsEmpty; AskBar sits under it.
 export function QuestionList({ presenter }: QuestionListProps) {
+  const t = useT();
   const { room, questions, state, error, errorFrom, retry, sort, setSort } = useQuestions();
 
   const open = questions.filter((q) => q.state === 'open');
@@ -70,7 +72,7 @@ export function QuestionList({ presenter }: QuestionListProps) {
           </p>
           {shownError !== null && (
             <p className="text-[12.5px] leading-[1.45] text-(--sw-muted)">
-              {questionErrorText(shownError, { presenter })}
+              {questionErrorText(shownError, { presenter, t })}
             </p>
           )}
           <button
@@ -170,7 +172,7 @@ export function QuestionList({ presenter }: QuestionListProps) {
           role="alert"
           className="shrink-0 rounded-lg bg-(--sw-bad-soft) px-2.5 py-2 text-[12px] leading-[1.4] text-(--sw-bad-ink)"
         >
-          {questionErrorText(shownError, { presenter })}
+          {questionErrorText(shownError, { presenter, t })}
         </p>
       )}
       {room?.questions === 'closed' && (

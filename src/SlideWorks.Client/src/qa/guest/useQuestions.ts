@@ -15,9 +15,9 @@ export type QuestionsState = 'loading' | 'ready' | 'failed';
 // - failed: a refusal (409 questions_closed, a 400 rule) or a failure; `error` says which, and the draft stays.
 export type AskingState = 'idle' | 'sending' | 'queued' | 'limited' | 'failed';
 
-// Which call the current error came from: the list's read, an ask or an upvote. The list shows a read's or an upvote's
+// Which call the current error came from: the list's read, an ask, an upvote or a withdraw. The list shows a read's or an upvote's
 // error; the ask sheet shows an ask's.
-export type QuestionErrorFrom = 'read' | 'ask' | 'vote';
+export type QuestionErrorFrom = 'read' | 'ask' | 'vote' | 'withdraw';
 
 // How the list is ordered: top by votes (ties to the older question), new with the newest first.
 export type QuestionSort = 'top' | 'new';
@@ -27,6 +27,8 @@ export type QuestionSort = 'top' | 'new';
 export type Questions = {
   // The room the list was read with, or the newer one from the audience state. Null before the first read.
   room: QaRoom | null;
+  // The language the speaker reads questions in, from the last read. Null before the first read.
+  speakerLanguage: string | null;
   // In `number` order, as the server sends them; the list sorts. Each question's `votes` is the server's last count with
   // this guest's upvotes as `mine` shows them, toggles not yet sent applied, so a part shows it as is.
   questions: GuestQuestion[];
@@ -44,6 +46,9 @@ export type Questions = {
   error: string | null;
   // The call `error` came from (Q8, amended in wave 1): null exactly when error is null.
   errorFrom: QuestionErrorFrom | null;
+  // Withdraws this guest's own question `number` (D7). Resolves when the call has ended: on a refusal `error` is its code
+  // and errorFrom is "withdraw".
+  withdraw(number: number): Promise<void>;
   // Adds or takes back this guest's upvote on question `number`.
   toggleVote(number: number): void;
   // Reads the list again: the failed state's "Try again".

@@ -13,7 +13,7 @@ import {
 import { guestQuestions, qaRoom } from '../../test-support/fixtures/qaStates';
 import type { GuestQuestionsView, QaRoom, QuestionTally, VoteRequest } from '../types';
 import { AudienceQuestionsContext } from './AudienceQuestionsContext';
-import { QuestionsLive } from './QuestionsLive';
+import { QA_NETWORK_ERROR, QuestionsLive } from './QuestionsLive';
 import type { AskOutcome, VoteOutcome } from './questionsApi';
 import { useQuestions, type Questions } from './useQuestions';
 
@@ -21,6 +21,7 @@ const api = vi.hoisted(() => ({
   getQuestions: vi.fn(),
   postQuestion: vi.fn(),
   putVotes: vi.fn(),
+  withdrawQuestion: vi.fn(),
   postReaction: vi.fn(),
 }));
 vi.mock('./questionsApi', () => api);
@@ -68,6 +69,7 @@ const render = (
   status: AudienceStatus = 'live',
   showing = false,
   mode: 'visible' | 'hidden' = 'visible',
+  language: string | null = 'en',
 ) =>
   act(async () =>
     root.render(
@@ -77,6 +79,7 @@ const render = (
           value: hub.channel,
           children: createElement(QuestionsLive, {
             code: CODE,
+            language,
             room,
             status,
             showing,
@@ -130,7 +133,7 @@ describe('QuestionsLive reads', () => {
     expect(latest().questions.map((q) => q.number)).toEqual([1, 2, 3, 4, 6]);
     expect(latest().mine).toEqual(view.mine);
     expect(latest().room).toEqual(view.room);
-    expect(api.getQuestions).toHaveBeenCalledWith(CODE);
+    expect(api.getQuestions).toHaveBeenCalledWith(CODE, 'en');
   });
 
   it('does not read while the room is null or its questions are off', async () => {
@@ -258,7 +261,7 @@ describe('QuestionsLive asks', () => {
 
     await act(() => latest().ask('Why?', null));
 
-    expect(api.postQuestion).toHaveBeenCalledWith(CODE, { text: 'Why?', name: null });
+    expect(api.postQuestion).toHaveBeenCalledWith(CODE, { text: 'Why?', name: null }, 'en');
     expect(latest().asking).toBe('idle');
     expect(latest().questions.map((q) => q.number)).toEqual([1, 2, 3, 4, 6, 7]);
     expect(latest().mine).toEqual({ picks: [1, 4, 7], revision: 4 });
@@ -883,5 +886,124 @@ describe('QuestionsLive after review round 2', () => {
 
     expect(api.postQuestion).not.toHaveBeenCalled();
     expect(votes()).toHaveLength(1);
+  });
+});
+
+describe('QuestionsLive languages', () => {
+  const stale = (language: string): GuestQuestionsView => ({
+    ...guestQuestions('view'),
+    speakerLanguage: language,
+  });
+
+  it('read_WhenLanguageGiven_ShouldUsePrefix', async () => {
+    await render(view.room, 'live', false, 'visible', 'th');
+
+    expect(api.getQuestions).toHaveBeenCalledWith(CODE, 'th');
+  });
+
+  it('read_WhenYue_ShouldKeepYueSegment', async () => {
+    await render(view.room, 'live', false, 'visible', 'yue');
+    api.postQuestion.mockResolvedValueOnce({ type: 'refused', error: 'questions_closed' });
+    await act(() => latest().ask('Why?', null));
+
+    expect(api.getQuestions).toHaveBeenCalledWith(CODE, 'yue');
+    expect(api.postQuestion).toHaveBeenCalledWith(CODE, { text: 'Why?', name: null }, 'yue');
+  });
+
+  it('vote_WhenLanguageGiven_ShouldUsePrefixedRoute', async () => {
+    await render(view.room, 'live', false, 'visible', 'ja');
+
+    await act(async () => latest().toggleVote(2));
+
+    expect(api.putVotes).toHaveBeenCalledTimes(1);
+    expect(api.putVotes.mock.calls[0][2]).toBe('ja');
+  });
+
+  it('read_WhenLanguageChanges_ShouldReadAgainAndStayReady', async () => {
+    await render(view.room, 'live', false, 'visible', 'en');
+    api.getQuestions.mockClear();
+
+    await render(view.room, 'live', false, 'visible', 'th');
+
+    expect(api.getQuestions).toHaveBeenCalledTimes(1);
+    expect(api.getQuestions).toHaveBeenCalledWith(CODE, 'th');
+    expect(latest().state).toBe('ready');
+    expect(latest().questions).toHaveLength(5);
+  });
+
+  it('read_WhenAnswerIsForOldLanguage_ShouldDropIt', async () => {
+    let landOld!: (value: GuestQuestionsView) => void;
+    api.getQuestions.mockReturnValueOnce(new Promise((resolve) => (landOld = resolve)));
+    await render(view.room, 'live', false, 'visible', 'en');
+    api.getQuestions.mockResolvedValueOnce(stale('th'));
+
+    await render(view.room, 'live', false, 'visible', 'th');
+    await act(async () => landOld(stale('en')));
+
+    expect(latest().speakerLanguage).toBe('th');
+    expect(latest().state).toBe('ready');
+  });
+
+  it('post_WhenLanguageChangesMidAsk_ShouldUseLanguageAtStart', async () => {
+    let answer!: (outcome: AskOutcome) => void;
+    api.postQuestion.mockReturnValueOnce(new Promise<AskOutcome>((resolve) => (answer = resolve)));
+    await render(view.room, 'live', false, 'visible', 'en');
+
+    const asking = act(() => latest().ask('Why?', null));
+    await render(view.room, 'live', false, 'visible', 'th');
+    await act(async () => answer({ type: 'refused', error: 'questions_closed' }));
+    await asking;
+
+    expect(api.postQuestion).toHaveBeenCalledTimes(1);
+    expect(api.postQuestion.mock.calls[0][2]).toBe('en');
+  });
+
+  it('questions_WhenViewRead_ShouldExposeSpeakerLanguage', async () => {
+    api.getQuestions.mockResolvedValue(stale('ja'));
+    await render(view.room);
+
+    expect(latest().speakerLanguage).toBe('ja');
+  });
+
+  it('questions_WhenNotRead_ShouldHaveNoSpeakerLanguage', async () => {
+    await render(null);
+
+    expect(latest().speakerLanguage).toBeNull();
+  });
+});
+
+describe('QuestionsLive withdraws', () => {
+  it('withdraw_When204_ShouldRemoveQuestionAndPick', async () => {
+    api.withdrawQuestion.mockResolvedValueOnce({ type: 'withdrawn' });
+    await render(view.room);
+    expect(latest().mine.picks).toContain(4);
+
+    await act(() => latest().withdraw(4));
+
+    expect(api.withdrawQuestion).toHaveBeenCalledWith(CODE, 4);
+    expect(latest().questions.map((q) => q.number)).toEqual([1, 2, 3, 6]);
+    expect(latest().mine.picks).toEqual([1]);
+    expect(latest().error).toBeNull();
+  });
+
+  it('withdraw_When409Answered_ShouldSetCodeFromWithdraw', async () => {
+    api.withdrawQuestion.mockResolvedValueOnce({ type: 'refused', error: 'answered' });
+    await render(view.room);
+
+    await act(() => latest().withdraw(3));
+
+    expect(latest().error).toBe('answered');
+    expect(latest().errorFrom).toBe('withdraw');
+    expect(latest().questions.map((q) => q.number)).toEqual([1, 2, 3, 4, 6]);
+  });
+
+  it('withdraw_WhenReconnecting_ShouldFailWithNetworkError', async () => {
+    await render(view.room, 'reconnecting');
+
+    await act(() => latest().withdraw(4));
+
+    expect(api.withdrawQuestion).not.toHaveBeenCalled();
+    expect(latest().error).toBe(QA_NETWORK_ERROR);
+    expect(latest().errorFrom).toBe('withdraw');
   });
 });
