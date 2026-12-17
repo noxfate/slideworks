@@ -1,0 +1,6 @@
+{
+  "ios": {
+    "NSCameraUsageDescription": "SlideWorks escanea un código: el de tu portátil para iniciar sesión, o el de la pantalla grande para unirte a una charla.",
+    "NSMicrophoneUsageDescription": "SlideWorks usa el micrófono para convertir tu voz en subtítulos cuando presentas, en este teléfono; el audio nunca se sube ni se guarda. Cuando escuchas una charla, iOS también lo pide para reproducir el sonido por el auricular o el altavoz; en ese caso no se graba nada."
+  }
+}

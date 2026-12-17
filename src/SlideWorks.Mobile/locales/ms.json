@@ -1,0 +1,6 @@
+{
+  "ios": {
+    "NSCameraUsageDescription": "SlideWorks mengimbas kod: kod pada komputer riba anda untuk log masuk, atau kod pada skrin besar untuk menyertai pembentangan.",
+    "NSMicrophoneUsageDescription": "SlideWorks menggunakan mikrofon untuk menukar ucapan anda kepada sari kata semasa anda membuat pembentangan, pada telefon ini; audio tidak pernah dimuat naik atau disimpan. Apabila anda mendengar pembentangan, iOS juga memintanya untuk memainkan bunyi melalui pembesar suara telefon atau pembesar suara luar; tiada apa yang dirakam ketika itu."
+  }
+}

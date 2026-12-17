@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using SlideWorks.Core.Translations;
 using SlideWorks.WebApi.Tests.Support;
 
 namespace SlideWorks.WebApi.Tests.AppLinks;
@@ -13,6 +14,12 @@ public class AppLinksTests : ApiTestFixture
     private const string APPLE_ID = "ABCDE12345.app.slideworks.mobile";
     private const string FINGERPRINT_A = "14:6D:E9:83:C5:73:06:50:D8:EE:B9:95:2F:34:FC:64:14:6D:E9:83:C5:73:06:50:D8:EE:B9:95:2F:34:FC:64";
     private const string FINGERPRINT_B = "AA:BB:CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99:AA:BB:CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99";
+
+    private static IEnumerable<string> Segments => LanguageCatalogue.All.Select(language => language.Code.ToLowerInvariant());
+
+    private static string[] PublicHostComponents => ["/j/*", .. Segments.Select(segment => $"/{segment}/j/*")];
+
+    private static string[] JoinHostComponents => [.. PublicHostComponents, "/??????", .. Segments.Select(segment => $"/{segment}/??????")];
 
     protected override Dictionary<string, string?> ExtraConfig => new()
     {
@@ -42,7 +49,7 @@ public class AppLinksTests : ApiTestFixture
 
         var detail = body.GetProperty("applinks").GetProperty("details")[0];
         detail.GetProperty("appIDs").EnumerateArray().Select(id => id.GetString()).ShouldBe([APPLE_ID]);
-        detail.GetProperty("components").EnumerateArray().Select(c => c.GetProperty("/").GetString()).ShouldBe(["/j/*", "/??????"]);
+        detail.GetProperty("components").EnumerateArray().Select(c => c.GetProperty("/").GetString()).ShouldBe(JoinHostComponents);
     }
 
     [Test]
@@ -53,7 +60,7 @@ public class AppLinksTests : ApiTestFixture
         var body = await client.GetFromJsonAsync<JsonElement>($"{PublicUrl}/.well-known/apple-app-site-association");
 
         body.GetProperty("applinks").GetProperty("details")[0].GetProperty("components").EnumerateArray()
-            .Select(c => c.GetProperty("/").GetString()).ShouldBe(["/j/*"]);
+            .Select(c => c.GetProperty("/").GetString()).ShouldBe(PublicHostComponents);
     }
 
     [Test]
@@ -64,7 +71,39 @@ public class AppLinksTests : ApiTestFixture
         var body = await client.GetFromJsonAsync<JsonElement>($"{JOIN}/.well-known/apple-app-site-association");
 
         body.GetProperty("applinks").GetProperty("details")[0].GetProperty("components").EnumerateArray()
-            .Select(c => c.GetProperty("/").GetString()).ShouldBe(["/j/*", "/??????"]);
+            .Select(c => c.GetProperty("/").GetString()).ShouldBe(JoinHostComponents);
+    }
+
+    [Test]
+    public async Task AppleAppSiteAssociation_WhenOnJoinHost_ShouldClaimPrefixedPathsForEveryCatalogueLanguage()
+    {
+        using var client = ClientFor(TestUser.Anonymous);
+
+        var body = await client.GetFromJsonAsync<JsonElement>($"{JOIN}/.well-known/apple-app-site-association");
+
+        var paths = body.GetProperty("applinks").GetProperty("details")[0].GetProperty("components").EnumerateArray()
+            .Select(c => c.GetProperty("/").GetString()).ToList();
+        LanguageCatalogue.All.Count.ShouldBe(16);
+        foreach (var language in LanguageCatalogue.All)
+        {
+            paths.ShouldContain($"/{language.Code.ToLowerInvariant()}/j/*");
+            paths.ShouldContain($"/{language.Code.ToLowerInvariant()}/??????");
+        }
+        paths.ShouldContain("/zh-hant/j/*");
+        paths.Any(path => path!.StartsWith("/*/")).ShouldBeFalse();
+    }
+
+    [Test]
+    public async Task AppleAppSiteAssociation_WhenOnPublicHost_ShouldNotClaimPrefixedBareCodes()
+    {
+        using var client = ClientFor(TestUser.Anonymous);
+
+        var body = await client.GetFromJsonAsync<JsonElement>($"{PublicUrl}/.well-known/apple-app-site-association");
+
+        var paths = body.GetProperty("applinks").GetProperty("details")[0].GetProperty("components").EnumerateArray()
+            .Select(c => c.GetProperty("/").GetString()).ToList();
+        paths.ShouldContain("/th/j/*");
+        paths.Any(path => path!.EndsWith("/??????")).ShouldBeFalse();
     }
 
     [TestCase("")]

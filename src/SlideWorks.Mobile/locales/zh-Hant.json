@@ -1,0 +1,6 @@
+{
+  "ios": {
+    "NSCameraUsageDescription": "SlideWorks 會掃描 QR 碼：用筆記型電腦上的 QR 碼登入，或用大螢幕上的 QR 碼加入演講。",
+    "NSMicrophoneUsageDescription": "SlideWorks 會在你簡報時使用麥克風，在這部手機上把你的講話轉成字幕；音訊絕不會被上傳或儲存。當你聆聽演講時，iOS 也會要求此權限，以便透過聽筒或喇叭播放聲音；此時不會錄下任何內容。"
+  }
+}
