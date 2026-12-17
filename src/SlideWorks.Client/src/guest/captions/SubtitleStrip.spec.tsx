@@ -6,6 +6,7 @@ import { captionLine, captionsState } from '../../test-support/fixtures/captions
 import { guestView } from '../../test-support/fixtures/guestStates';
 import { stubApi } from '../../test-support/stubApi';
 import { stubDeckHub } from '../../test-support/stubDeckHub';
+import { GUEST_TEST_IDS } from '../testIds';
 import { GuestLanguageContext } from '../language/GuestLanguageContext';
 import { installAppBridge, sendListenState } from '../../test-support/listen/appBridge';
 import { GuestFollowingHarness } from '../../test-support/listen/GuestFollowingHarness';
@@ -23,17 +24,22 @@ const rows = (page: Page) => page.getByTestId(IDS.guestRow);
 const stripHeight = async (page: Page) =>
   (await page.getByTestId(IDS.guestStrip).boundingBox())!.height;
 
-// The page runs on page.clock, so the rows' fade timers are driven by the test (runFor).
-async function openGuestOnClock(page: Page, mount: Parameters<typeof openGuest>[1]) {
-  await page.clock.install({ time: 0 });
-  return openGuest(page, mount);
-}
+// The page runs on page.clock, so the "You're in" intro and the rows' fade timers are driven by the test (runFor).
+const JOINED_MS = 2000;
+const clocked = new WeakSet<Page>();
 
 async function openGuest(page: Page, mount: Parameters<Parameters<typeof test>[2]>[0]['mount']) {
+  // A remount in the same test reuses the clock the first open installed.
+  if (!clocked.has(page)) {
+    await page.clock.install({ time: 0 });
+    clocked.add(page);
+  }
   const hub = await stubDeckHub(page, { audience: { state: view.state } });
   await stubApi(page, { '/api/join/482913': { json: view } });
   const component = await mount(<AppRoutes />, { hooksConfig: { route: '/j/482913' } });
-  await expect(page.getByTestId('guest-slide')).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByTestId(GUEST_TEST_IDS.joined)).toBeVisible();
+  await page.clock.runFor(JOINED_MS + 100);
+  await expect(page.getByTestId('guest-slide')).toBeVisible({ timeout: 5_000 });
   return { hub, component };
 }
 
@@ -174,7 +180,7 @@ test('SubtitleStrip_WhenWordsArrive_ShouldKeepTheStripHeight', async ({ mount, p
 
 test('SubtitleStrip_WhenSilent_ShouldFadeTheTextAndKeepTheArea', async ({ mount, page }) => {
   await page.setViewportSize(PORTRAIT);
-  const { hub } = await openGuestOnClock(page, mount);
+  const { hub } = await openGuest(page, mount);
   hub.pushAudienceEvent(captionsState('pausedLeftApp', LIVE));
   hub.pushAudienceEvent(captionLine('finalNotTranslated', { lang: 'en', seq: 1, text: SHORT }));
   hub.pushAudienceEvent(captionLine('finalNotTranslated', { lang: 'en', seq: 2, text: LONG }));
