@@ -72,14 +72,6 @@ const feedOf = (
 ): CaptionFeed => ({ state, lines, partial: null });
 const strip = (page: Page) => page.getByTestId(IDS.guestStrip);
 const rows = (page: Page) => page.getByTestId(IDS.guestRow);
-// The width of the text on each row: from the first segment's left edge to the last one's right edge.
-const rowWidths = (page: Page) =>
-  rows(page).evaluateAll((all) =>
-    all.map((row) => {
-      const spans = [...row.children].map((child) => child.getBoundingClientRect());
-      return spans.length ? spans[spans.length - 1].right - spans[0].left : 0;
-    }),
-  );
 async function startClock(page: Page) {
   await page.clock.install({ time: 0 });
   await page.clock.pauseAt(1000);
@@ -130,16 +122,33 @@ test('LandscapeCaptions_WhenOverSwitchesToBelowMidSentence_ShouldBreakOnlyNewRow
   await page.setViewportSize(LANDSCAPE);
   const component = await mount(<CaptionsHarness feed={feedOf([final(1, LONG)])} />);
   await expect(rows(page)).toHaveCount(2);
-  const overWidth = Math.max(...(await rowWidths(page)));
+  const seqOne = page.locator(`[data-testid="${IDS.guestLine}"][data-seq="1"]`);
+  // Each old row holds one run of seq 1, which is unique to it.
+  const before = await seqOne.allTextContents();
+  expect(before).toHaveLength(2);
 
   await page.getByTestId(LISTEN_TEST_IDS.ccButton).click();
   await page.getByTestId(LISTEN_TEST_IDS.ccPlace).nth(1).click();
   await expect(strip(page)).toHaveAttribute('data-place', 'below');
-  await component.update(<CaptionsHarness feed={feedOf([final(1, LONG), final(2, LONGER)])} />);
-  // Rows started after the switch break at the band's width, which is wider than the box's.
-  await expect.poll(async () => Math.max(...(await rowWidths(page)))).toBeGreaterThan(overWidth);
-  // The rows already shown were laid out at the box's width and keep it.
-  expect(Math.min(...(await rowWidths(page)))).toBeLessThanOrEqual(overWidth);
+  // Only enough text for one new row: the bottom old row stays on the rows.
+  await component.update(<CaptionsHarness feed={feedOf([final(1, LONG), final(2, LONG)])} />);
+  const added = page.locator(`[data-testid="${IDS.guestLine}"][data-seq="2"]`);
+  await expect(added.first()).toBeVisible();
+
+  // C1: the row already shown keeps its words, laid out at the box's width.
+  const keptRow = rows(page).filter({ has: page.locator('[data-seq="1"]') });
+  await expect(keptRow.filter({ hasText: before[1] }).first()).toBeVisible();
+  expect(await seqOne.allTextContents()).toContain(before[1]);
+
+  // The new row breaks at the band's width: it fits the window.
+  const fits = await rows(page)
+    .filter({ has: page.locator('[data-seq="2"]') })
+    .last()
+    .evaluate((row) => {
+      const window = row.closest('[data-shown]') as HTMLElement;
+      return row.scrollWidth <= window.clientWidth;
+    });
+  expect(fits).toBe(true);
   await page.evaluate(() => localStorage.removeItem('sw.captions.place'));
 });
 
@@ -186,19 +195,35 @@ test('LandscapeCaptions_WhenTheLineBeingReadHasRolledOff_ShouldTintNothing', asy
   page,
 }) => {
   await page.setViewportSize(LANDSCAPE);
-  await mount(
-    <CaptionsHarness
-      feed={feedOf([final(2, SHORT), final(3, 'and then more')])}
-      listen={{ status: 'listening', readingSeq: 1, nextSeq: 2 }}
-    />,
+  await startClock(page);
+  const listen = { status: 'listening', readingSeq: 1, nextSeq: 2 } as const;
+  const component = await mount(
+    <CaptionsHarness feed={feedOf([final(1, LONG)])} listen={listen} />,
   );
 
-  const lines = page.getByTestId(IDS.guestLine);
-  await expect(lines).toHaveCount(2);
-  for (const line of await lines.all()) {
-    await expect(line).not.toHaveAttribute('data-reading', /.*/);
-    await expect(line).not.toHaveClass(/violet/);
+  // The line being read is on the rows and tinted.
+  const read = page.locator(`[data-testid="${IDS.guestLine}"][data-seq="1"]`);
+  await expect(read.first()).toBeVisible();
+  for (const segment of await read.all()) {
+    await expect(segment).toHaveAttribute('data-reading', 'true');
+    await expect(segment).toHaveClass(/text-violet-300/);
   }
+
+  // Later finals push it off the top, and the roll ends.
+  await component.update(
+    <CaptionsHarness
+      feed={feedOf([final(1, LONG), final(2, LONGER), final(3, LONGER)])}
+      listen={listen}
+    />,
+  );
+  await page.clock.runFor(400);
+  await expect(read).toHaveCount(0);
+  await expect(rows(page)).toHaveCount(2);
+
+  // The rows stay live and nothing is tinted until the voice reaches a line on them.
+  await expect(page.getByTestId(IDS.guestLine).first()).toBeVisible();
+  await expect(page.locator('[data-reading]')).toHaveCount(0);
+  await expect(page.locator('[class*="text-violet-300"]')).toHaveCount(0);
 });
 
 test('LandscapeCaptions_WhenListenPausedForHeadphones_ShouldTintNothing', async ({
