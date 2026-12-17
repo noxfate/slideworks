@@ -85,13 +85,20 @@ public sealed class QuestionBackfill(IQuestionTranslations translations, TimePro
         lock (_gate)
         {
             _stopped = true;
-            _stopping.Cancel();
             foreach (var pair in _pairs.Values)
             {
                 pair.Expiry?.Dispose();
             }
             _pairs.Clear();
             running = [.. _running];
+        }
+        try
+        {
+            await _stopping.CancelAsync();
+        }
+        catch (ObjectDisposedException)
+        {
+            // WebApplicationFactory disposes the container, and so Dispose, before the host's StopAsync; Dispose has already cancelled.
         }
         var finished = Task.WhenAll(running);
         if (await Task.WhenAny(finished, Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken)) != finished)
@@ -110,7 +117,14 @@ public sealed class QuestionBackfill(IQuestionTranslations translations, TimePro
                 pair.Expiry?.Dispose();
             }
         }
-        _stopping.Cancel();
+        try
+        {
+            _stopping.Cancel();
+        }
+        catch (ObjectDisposedException)
+        {
+            // Disposed before: Dispose is safe to repeat.
+        }
         _stopping.Dispose();
     }
 

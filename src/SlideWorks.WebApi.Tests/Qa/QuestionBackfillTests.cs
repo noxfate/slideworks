@@ -187,6 +187,14 @@ public class QuestionBackfillTests
     }
 
     [Test]
+    public async Task StopAsync_WhenTheContainerDisposedItFirst_ShouldReturn()
+    {
+        _backfill.Dispose();
+
+        await Should.NotThrowAsync(() => _backfill.StopAsync(CancellationToken.None));
+    }
+
+    [Test]
     public async Task Request_WhenTheHostHasStopped_ShouldStartNothing()
     {
         await _backfill.StopAsync(CancellationToken.None);
