@@ -64,6 +64,8 @@ describe('id catalogue', () => {
       const out = translate(key, sampleValues(key, 2));
       if (key.includes('{presenter}')) expect(out, key).toContain('Sam Rivera');
     }
-    expect(translate('Sent to {presenter} as', { presenter: 'Sam Rivera' })).toContain('Sam Rivera');
+    expect(translate('Sent to {presenter} as', { presenter: 'Sam Rivera' })).toContain(
+      'Sam Rivera',
+    );
   });
 });
