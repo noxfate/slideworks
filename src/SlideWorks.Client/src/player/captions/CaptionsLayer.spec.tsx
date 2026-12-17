@@ -55,17 +55,27 @@ test('CaptionsLayer_WhenScreenShowsThai_ShouldMarkEachSegmentWithItsLanguage', a
   mount,
   page,
 }) => {
+  // A real Thai phrase repeated, so it certainly wraps over more than one row whatever the font.
+  const phrase = captionLine('finalTranslated').text;
   const thai: CaptionFeed = {
     state: live,
     lines: [
-      captionLine('finalTranslated', { seq: 1, lang: 'th', from: 'en', text: 'ยินดีต้อนรับทุกคน' }),
+      captionLine('finalTranslated', {
+        seq: 1,
+        lang: 'th',
+        from: 'en',
+        text: Array.from({ length: 8 }, () => phrase).join(' '),
+      }),
     ],
     partial: null,
   };
   await mountPlayer(mount, page, screen(deckWith(true), thai));
 
-  await expect(page.getByTestId(IDS.screenLine)).toHaveText(['ยินดีต้อนรับทุกคน']);
-  await expect(page.getByTestId(IDS.screenLine)).toHaveAttribute('lang', 'th');
+  await expect.poll(() => page.getByTestId(IDS.screenLine).count()).toBeGreaterThan(1);
+  const langs = await page
+    .getByTestId(IDS.screenLine)
+    .evaluateAll((all) => all.map((segment) => segment.getAttribute('lang')));
+  expect(langs.every((lang) => lang === 'th')).toBe(true);
 });
 
 test('CaptionsLayer_WhenALineIsBeingSpoken_ShouldShowItAfterTheFinals', async ({ mount, page }) => {
@@ -116,18 +126,30 @@ test('CaptionsLayer_WhenWordsArrive_ShouldShowTwoLeftAlignedRowsInTheFixedBox', 
   mount,
   page,
 }) => {
-  await mountPlayer(mount, page, screen(deckWith(true), feedOf(live)));
-  // A short final takes the top row; a long one then fills it and the rest goes under it.
-  await expect(rowsOf(page)).toHaveCount(1);
-  await expect(rowsOf(page)).toHaveAttribute('data-slot', '0');
-  await expect(rowsOf(page)).toContainText('Welcome, everyone. Let us begin.');
+  // Several long finals, so the words certainly need two rows whatever the font's width.
+  await mountPlayer(mount, page, screen(deckWith(true), feedOfFinals(2)));
+  await expect.poll(() => liveSlots(page)).toEqual(['0', '1']);
+  await expect(rowsOf(page).and(page.locator('[data-slot="0"]'))).toHaveCount(1);
+  await expect(rowsOf(page).and(page.locator('[data-slot="1"]'))).toHaveCount(1);
 
   const bar = (await page.getByTestId(IDS.screenBar).boundingBox())!;
-  const text = (await page.getByTestId(IDS.screenLine).first().boundingBox())!;
+  const top = (await page
+    .locator(
+      '[data-testid="' + IDS.screenRow + '"][data-slot="0"] [data-testid="' + IDS.screenLine + '"]',
+    )
+    .first()
+    .boundingBox())!;
+  const second = (await page
+    .locator(
+      '[data-testid="' + IDS.screenRow + '"][data-slot="1"] [data-testid="' + IDS.screenLine + '"]',
+    )
+    .first()
+    .boundingBox())!;
   const row = (await rowsOf(page).first().boundingBox())!;
-  // Left-aligned: the text starts at the box's padding. The box is two rows plus its padding, whatever the canvas scale.
+  // Left-aligned: both rows start at the same x, at the box's padding. The box is two rows plus its padding, whatever the canvas scale.
   const scale = row.height / 55;
-  expect(text.x - bar.x).toBeLessThan(40 * scale);
+  expect(Math.abs(top.x - second.x)).toBeLessThan(1);
+  expect(top.x - bar.x).toBeLessThan(40 * scale);
   expect(bar.height).toBeCloseTo((55 * 2 + 32) * scale, 0);
 });
 
@@ -373,6 +395,11 @@ test('CaptionsLayer_WhenCaptionDebugLinesCarrySource_ShouldShowSourceBesideEachT
     'จากนั้นเรื่องที่สอง',
   ]);
   await expect(page.getByTestId(IDS.screenPartial)).toHaveText('แล้ว');
+  // The debug partial is the quieter one (its row, not the text, carries the opacity).
+  const partialOpacity = await page
+    .getByTestId(IDS.screenPartial)
+    .evaluate((el) => getComputedStyle(el.parentElement!).opacity);
+  expect(partialOpacity).toBe('0.8');
   // Each source sits to the left of its translation, on the same row.
   const source = await page.getByTestId(IDS.screenSource).first().boundingBox();
   const line = await page.getByTestId(IDS.screenLine).first().boundingBox();
