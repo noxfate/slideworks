@@ -50,7 +50,8 @@ public sealed class QuestionBackfill(IQuestionTranslations translations, TimePro
             }
             if (pair.InFlight)
             {
-                pair.Trailing = true;
+                // The trailing run already covers this language; only the first flight remembers one more run.
+                pair.Trailing |= !pair.InTrailingRun;
                 return;
             }
             if (pair.EndedAt is { } endedAt && time.GetElapsedTime(endedAt) < QuietWindow)
@@ -164,6 +165,7 @@ public sealed class QuestionBackfill(IQuestionTranslations translations, TimePro
                 again = pair.Trailing;
                 pair.Trailing = false;
                 pair.InFlight = again;
+                pair.InTrailingRun = again;
                 if (!again)
                 {
                     ScheduleExpiryLocked(key, pair);
@@ -204,6 +206,8 @@ public sealed class QuestionBackfill(IQuestionTranslations translations, TimePro
         public bool InFlight { get; set; }
 
         public bool Trailing { get; set; }
+
+        public bool InTrailingRun { get; set; }
 
         public long? EndedAt { get; set; }
 

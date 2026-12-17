@@ -69,6 +69,26 @@ public class QuestionBackfillTests
     }
 
     [Test]
+    public async Task Request_WhenItArrivesDuringTheTrailingRun_ShouldNotScheduleAThirdRun()
+    {
+        var runs = _translations.HoldRuns("d1/th", 2);
+        _backfill.Request("d1", "th");
+        await Bounded.AwaitAsync(_translations.Started.WhenAsync(calls => calls.Contains("d1/th")), "the first run");
+        _backfill.Request("d1", "th");
+        runs[0].SetResult();
+        await Bounded.AwaitAsync(_translations.Started.WhenAsync(calls => calls.Count(c => c == "d1/th") >= 2), "the trailing run");
+
+        _backfill.Request("d1", "th");
+        runs[1].SetResult();
+        await EndedAsync("d1", "th");
+        _backfill.Request("d1", "th");
+        _backfill.Request("d1", "ja");
+
+        await Bounded.AwaitAsync(_translations.Started.WhenAsync(calls => calls.Contains("d1/ja")), "the marker backfill");
+        _translations.Started.Items.Count(c => c == "d1/th").ShouldBe(2);
+    }
+
+    [Test]
     public async Task Request_WhenTheWindowHasPassed_ShouldRemoveTheIdlePair()
     {
         _backfill.Request("d1", "th");
@@ -229,6 +249,21 @@ public class QuestionBackfillTests
 
         public CollectedItems<string> Cancelled { get; } = new();
 
+        private readonly ConcurrentDictionary<string, ConcurrentQueue<TaskCompletionSource>> _runs = new();
+        private readonly List<TaskCompletionSource> _runGates = [];
+
+        // Holds the next `count` runs of the call, one gate each, in order; a test releases a gate to let that run end.
+        public IReadOnlyList<TaskCompletionSource> HoldRuns(string call, int count)
+        {
+            var gates = Enumerable.Range(0, count).Select(_ => new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously)).ToArray();
+            _runs[call] = new ConcurrentQueue<TaskCompletionSource>(gates);
+            lock (_runGates)
+            {
+                _runGates.AddRange(gates);
+            }
+            return gates;
+        }
+
         public void Hold(string call) => _held[call] = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
 
         public void Release(string call)
@@ -245,6 +280,13 @@ public class QuestionBackfillTests
             {
                 gate.TrySetResult();
             }
+            lock (_runGates)
+            {
+                foreach (var gate in _runGates)
+                {
+                    gate.TrySetResult();
+                }
+            }
             _unwind.TrySetResult();
         }
 
@@ -254,6 +296,10 @@ public class QuestionBackfillTests
         {
             var call = $"{deckId}/{language}";
             Started.Add(call);
+            if (_runs.TryGetValue(call, out var queue) && queue.TryDequeue(out var run))
+            {
+                await UntilCancelledAsync(run.Task, cancellationToken);
+            }
             if (_held.TryGetValue(call, out var gate))
             {
                 try
