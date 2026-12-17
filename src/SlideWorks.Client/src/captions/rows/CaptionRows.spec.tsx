@@ -1,0 +1,292 @@
+import { test, expect } from '@playwright/experimental-ct-react';
+import type { Page } from 'playwright/test';
+import type { CaptionFeed } from '../captionFeed';
+import type { CaptionLine } from '../types';
+import { CaptionRowsHarness } from '../../test-support/captions/CaptionRowsHarness';
+import { ROWS_FRAME, ROWS_IDS } from '../../test-support/captions/rowsIds';
+
+declare global {
+  interface Window {
+    __holdFonts?: Promise<unknown>;
+    __releaseFonts?: () => void;
+  }
+}
+
+const line = (seq: number, text: string, over: Partial<CaptionLine> = {}): CaptionLine => ({
+  type: 'caption',
+  seq,
+  kind: 'final',
+  lang: 'en',
+  from: 'en',
+  text,
+  translated: true,
+  slide: 0,
+  revision: 0,
+  ...over,
+});
+const partial = (seq: number, text: string): CaptionLine => line(seq, text, { kind: 'partial' });
+const feed = (lines: CaptionLine[], live: CaptionLine | null = null): CaptionFeed => ({
+  state: null,
+  lines,
+  partial: live,
+});
+
+// Monospace 20 px is about 12 px a character, so a 400 px window is full at 30 characters.
+const TWO_ROWS = 'one two three four five six seven eight nine ten eleven';
+const THREE_ROWS = `${TWO_ROWS} twelve thirteen fourteen`;
+
+const rows = (page: Page) => page.getByTestId(ROWS_IDS.row);
+const frame = (page: Page) => page.getByTestId(ROWS_FRAME);
+// The clock starts at 1000 ms: layout and the fade timers all run on it.
+async function startClock(page: Page) {
+  await page.clock.install({ time: 0 });
+  await page.clock.pauseAt(1000);
+}
+// Two animation frames, so a ResizeObserver delivery has been handled (the clock is not installed where this is used).
+const settle = (page: Page) =>
+  page.evaluate(
+    () =>
+      new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done()))),
+  );
+
+test('CaptionRows_WhenWordsArrive_ShouldFillTheTopRowLeftAligned', async ({ mount, page }) => {
+  await mount(<CaptionRowsHarness feed={feed([line(1, 'hello there world')])} />);
+  await expect(rows(page)).toHaveCount(1);
+  await expect(rows(page)).toHaveAttribute('data-slot', '0');
+  await expect(rows(page)).toHaveText('hello there world');
+  const box = (await frame(page).boundingBox())!;
+  const text = (await page.getByTestId(ROWS_IDS.line).boundingBox())!;
+  expect(text.x).toBeCloseTo(box.x, 0);
+  expect((await rows(page).boundingBox())!.y).toBeCloseTo(box.y, 0);
+  await expect(frame(page)).toHaveAttribute('data-shown', 'true');
+});
+
+test('CaptionRows_WhenAThirdRowIsNeeded_ShouldRollUpWithoutMovingTheWindow', async ({
+  mount,
+  page,
+}) => {
+  await startClock(page);
+  const component = await mount(<CaptionRowsHarness feed={feed([], partial(1, TWO_ROWS))} />);
+  await expect(rows(page)).toHaveCount(2);
+  const before = (await frame(page).boundingBox())!;
+
+  await component.update(<CaptionRowsHarness feed={feed([], partial(1, THREE_ROWS))} />);
+  await expect(rows(page)).toHaveCount(3);
+  await expect(rows(page).nth(0)).toHaveAttribute('data-phase', 'leaving');
+  await expect(rows(page).nth(0)).toHaveAttribute('data-slot', '-1');
+  await expect(rows(page).nth(1)).toHaveAttribute('data-slot', '0');
+  await expect(rows(page).nth(2)).toHaveAttribute('data-slot', '1');
+  await page.clock.runFor(300);
+  await expect(rows(page)).toHaveCount(2);
+  expect(await frame(page).boundingBox()).toEqual(before);
+});
+
+test('CaptionRows_WhenSilenceRuns_ShouldFadeTopThenBottomThenMarkNotShown', async ({
+  mount,
+  page,
+}) => {
+  await startClock(page);
+  await mount(<CaptionRowsHarness feed={feed([line(1, TWO_ROWS)])} />);
+  await expect(rows(page)).toHaveCount(2);
+  await expect(rows(page).nth(0)).toHaveAttribute('data-phase', 'shown');
+
+  await page.clock.runFor(4000);
+  await expect(rows(page).nth(0)).toHaveAttribute('data-phase', 'fading');
+  await expect(rows(page).nth(1)).toHaveAttribute('data-phase', 'shown');
+  await page.clock.runFor(2000);
+  await expect(rows(page).nth(0)).toHaveCount(1);
+  await expect(rows(page).nth(0)).toHaveAttribute('data-phase', 'fading');
+  await page.clock.runFor(700);
+  await expect(rows(page)).toHaveCount(0);
+  await expect(frame(page)).toHaveAttribute('data-shown', 'false');
+});
+
+test('CaptionRows_WhenPartial_ShouldMarkItsSegmentPartialWithTheClassAndAriaHidden', async ({
+  mount,
+  page,
+}) => {
+  await mount(
+    <CaptionRowsHarness feed={feed([line(1, 'first done')], partial(2, 'second now'))} />,
+  );
+  const segment = page.getByTestId(ROWS_IDS.partial);
+  await expect(segment).toHaveText('second now');
+  await expect(segment).toHaveAttribute('aria-hidden', 'true');
+  await expect(segment).toHaveClass(/heard/);
+  await expect(segment).toHaveAttribute('data-seq', '2');
+  const done = page.getByTestId(ROWS_IDS.line);
+  await expect(done).toHaveText('first done');
+  await expect(done).not.toHaveAttribute('aria-hidden', 'true');
+  await expect(done).not.toHaveClass(/heard/);
+  // Two segments on one row are spaced.
+  await expect(rows(page)).toHaveText('first done second now');
+});
+
+test('CaptionRows_WhenFinalIsNotTranslated_ShouldShowTheTagAfterItsLastWord', async ({
+  mount,
+  page,
+}) => {
+  await mount(<CaptionRowsHarness feed={feed([line(1, TWO_ROWS, { translated: false })])} />);
+  await expect(rows(page)).toHaveCount(2);
+  const tag = page.getByTestId(ROWS_IDS.notTranslated);
+  await expect(tag).toHaveCount(1);
+  await expect(tag).toHaveText('not translated');
+  // It is on the row of the final's last word.
+  await expect(rows(page).nth(1)).toContainText('eleven');
+  await expect(rows(page).nth(1).getByTestId(ROWS_IDS.notTranslated)).toHaveCount(1);
+  await expect(rows(page).nth(0).getByTestId(ROWS_IDS.notTranslated)).toHaveCount(0);
+});
+
+test('CaptionRows_WhenReadingSeqGiven_ShouldTintOnlyThatSeqsSegments', async ({ mount, page }) => {
+  await mount(
+    <CaptionRowsHarness feed={feed([line(1, 'alpha one'), line(2, 'beta two')])} readingSeq={2} />,
+  );
+  const segments = page.getByTestId(ROWS_IDS.line);
+  await expect(segments).toHaveCount(2);
+  await expect(segments.nth(0)).not.toHaveAttribute('data-reading', 'true');
+  await expect(segments.nth(0)).not.toHaveClass(/text-violet-300/);
+  await expect(segments.nth(1)).toHaveAttribute('data-reading', 'true');
+  await expect(segments.nth(1)).toHaveClass(/text-violet-300/);
+});
+
+test('CaptionRows_WhenWindowNarrows_ShouldBreakNewRowsAtTheNewWidth', async ({ mount, page }) => {
+  const first = 'one two three four five six';
+  const component = await mount(<CaptionRowsHarness feed={feed([], partial(1, first))} />);
+  await expect(rows(page)).toHaveCount(1);
+  await component.update(<CaptionRowsHarness feed={feed([], partial(1, first))} width={160} />);
+  await expect(frame(page)).toHaveCSS('width', '160px');
+  await settle(page);
+  await component.update(
+    <CaptionRowsHarness
+      feed={feed([], partial(1, `${first} seven eight nine ten eleven twelve`))}
+      width={160}
+    />,
+  );
+  await expect(rows(page)).toHaveCount(4);
+  // The first row keeps its words; the rows started after the change break at 160 px (13 characters).
+  await expect(rows(page).nth(0)).toHaveText(first);
+  const texts = await rows(page).allTextContents();
+  expect(texts.slice(1)).toEqual(['seven eight', 'nine ten', 'eleven twelve']);
+});
+
+test('CaptionRows_WhenLiveTurnsOff_ShouldClearTheRows', async ({ mount, page }) => {
+  const lines = feed([line(1, 'hello there')]);
+  const component = await mount(<CaptionRowsHarness feed={lines} />);
+  await expect(rows(page)).toHaveCount(1);
+  await component.update(<CaptionRowsHarness feed={lines} live={false} />);
+  await expect(rows(page)).toHaveCount(0);
+  await expect(frame(page)).toHaveAttribute('data-shown', 'false');
+  // Turning it back on lays the feed's finals at once.
+  await component.update(<CaptionRowsHarness feed={lines} />);
+  await expect(rows(page)).toHaveText('hello there');
+});
+
+test('CaptionRows_WhenReducedMotion_ShouldHaveNoTransitions', async ({ mount, page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await mount(<CaptionRowsHarness feed={feed([line(1, 'hello there')])} />);
+  await expect(rows(page)).toHaveCount(1);
+  await expect(rows(page)).toHaveCSS('transition-duration', '0s');
+  await expect(page.getByTestId(ROWS_IDS.line)).toHaveCSS('transition-duration', '0s');
+});
+
+test('CaptionRows_WhenFeedChangesDuringARoll_ShouldKeepOneTimer', async ({ mount, page }) => {
+  await startClock(page);
+  const component = await mount(<CaptionRowsHarness feed={feed([], partial(1, TWO_ROWS))} />);
+  await expect(rows(page)).toHaveCount(2);
+  await page.clock.runFor(2000);
+  // A word 2 s after the first: the fades count from this one (3000), not from the first (1000).
+  await component.update(<CaptionRowsHarness feed={feed([], partial(1, `${TWO_ROWS} twelve`))} />);
+  await expect(page.getByTestId(ROWS_IDS.partial).nth(1)).toContainText('twelve');
+  await page.clock.runFor(3900);
+  await expect(rows(page).nth(0)).toHaveAttribute('data-phase', 'shown');
+  await page.clock.runFor(100);
+  await expect(rows(page).nth(0)).toHaveAttribute('data-phase', 'fading');
+  // The top row is gone at 7700; the bottom row shows until 9000.
+  await page.clock.runFor(1900);
+  await expect(rows(page)).toHaveCount(1);
+  await expect(rows(page)).toHaveAttribute('data-phase', 'shown');
+  await page.clock.runFor(100);
+  await expect(rows(page)).toHaveAttribute('data-phase', 'fading');
+  await page.clock.runFor(700);
+  await expect(rows(page)).toHaveCount(0);
+});
+
+test('CaptionRows_WhenUnmountedWithATimerSet_ShouldNotUpdate', async ({ mount, page }) => {
+  const problems: string[] = [];
+  page.on('console', (message) => {
+    if (message.type() === 'error' || message.type() === 'warning') problems.push(message.text());
+  });
+  page.on('pageerror', (error) => problems.push(error.message));
+  await startClock(page);
+  const component = await mount(<CaptionRowsHarness feed={feed([line(1, 'hello there')])} />);
+  await expect(rows(page)).toHaveCount(1);
+  await component.unmount();
+  await page.clock.runFor(10000);
+  await settle2(page);
+  expect(problems).toEqual([]);
+});
+
+// The clock is paused in that test, so a frame is waited for with a promise on a message channel instead.
+const settle2 = (page: Page) =>
+  page.evaluate(
+    () =>
+      new Promise<void>((done) => {
+        const channel = new MessageChannel();
+        channel.port1.onmessage = () => done();
+        channel.port2.postMessage(0);
+      }),
+  );
+
+test('CaptionRows_WhenFontsAreNotReady_ShouldLayNothingOut', async ({ mount, page }) => {
+  // The page is already loaded when the test starts, so the script runs there, before the component mounts.
+  await page.evaluate(() => {
+    window.__holdFonts = new Promise((release) => {
+      window.__releaseFonts = () => release(document.fonts);
+    });
+    Object.defineProperty(document.fonts, 'ready', {
+      configurable: true,
+      get: () => window.__holdFonts,
+    });
+  });
+  await mount(<CaptionRowsHarness feed={feed([line(1, 'hello there')])} />);
+  await settle(page);
+  await expect(frame(page)).toHaveAttribute('data-shown', 'false');
+  await expect(rows(page)).toHaveCount(0);
+  await page.evaluate(() => window.__releaseFonts?.());
+  await expect(rows(page)).toHaveText('hello there');
+});
+
+test('CaptionRows_WhenThai_ShouldBreakBetweenWords', async ({ mount, page }) => {
+  const thai =
+    'สวัสดีครับวันนี้อากาศดีมากเลยนะครับผมอยากจะบอกว่าขอบคุณทุกคนที่มาร่วมงานในวันนี้เราจะคุยกันเรื่องการทำงานร่วมกัน';
+  await mount(<CaptionRowsHarness feed={feed([line(1, thai, { lang: 'th', from: 'th' })])} />);
+  await expect.poll(() => rows(page).count()).toBeGreaterThan(1);
+  const texts = await rows(page).allTextContents();
+  expect(texts.join('')).toBe(thai);
+  const starts = new Set<number>([thai.length]);
+  for (const part of new Intl.Segmenter('th', { granularity: 'word' }).segment(thai))
+    starts.add(part.index);
+  let at = 0;
+  for (const text of texts) {
+    expect(starts.has(at)).toBe(true);
+    at += text.length;
+  }
+  expect(starts.has(at)).toBe(true);
+  await expect(page.getByTestId(ROWS_IDS.line).first()).toHaveAttribute('lang', 'th');
+});
+
+test('screenshot: CaptionRows_WhenRolledUpWithAPartial_ShouldMatchScreenshot', async ({
+  mount,
+  page,
+}) => {
+  await startClock(page);
+  await mount(
+    <CaptionRowsHarness
+      feed={feed([line(1, TWO_ROWS)], partial(2, 'and then it keeps going'))}
+      readingSeq={1}
+    />,
+  );
+  await expect(rows(page)).toHaveCount(3);
+  await page.clock.runFor(300);
+  await expect(rows(page)).toHaveCount(2);
+  await expect(frame(page)).toHaveScreenshot('caption-rows-rolled-up.png');
+});
