@@ -9,6 +9,9 @@ import { stubDeckHub } from '../../test-support/stubDeckHub';
 import { GUEST_TEST_IDS } from '../testIds';
 import { GuestLanguageContext } from '../language/GuestLanguageContext';
 import { installAppBridge, sendListenState } from '../../test-support/listen/appBridge';
+import { FakeListenProvider } from '../../test-support/listen/fakeListen';
+import { SubtitleStrip } from './SubtitleStrip';
+import type { CaptionFeed } from '../../captions/captionFeed';
 import { GuestFollowingHarness } from '../../test-support/listen/GuestFollowingHarness';
 
 const view = guestView('live');
@@ -409,4 +412,38 @@ test('SubtitleStrip_WhenLineCarriesNoSource_ShouldShowNoSource', async ({ mount,
 
   await expect(page.getByTestId(IDS.guestLine)).toHaveText(captionLine('finalTranslated').text);
   await expect(page.getByTestId(IDS.guestSource)).toHaveCount(0);
+});
+
+const translatedFeed = (): CaptionFeed => ({
+  state: captionsState('pausedLeftApp', LIVE),
+  lines: [captionLine('finalTranslated')],
+  partial: null,
+});
+
+test('SubtitleStrip_WhenReaderIsJapanese_ShouldNameSourceLanguageInJapanese', async ({
+  mount,
+  page,
+}) => {
+  await page.setViewportSize(PORTRAIT);
+  await mount(
+    <FakeListenProvider>
+      <SubtitleStrip feed={translatedFeed()} hidden={false} onHide={() => {}} onShow={() => {}} />
+    </FakeListenProvider>,
+    { hooksConfig: { lang: 'ja' } },
+  );
+  await expect(page.getByTestId(IDS.guestHeader)).toContainText('英語');
+});
+
+test('SubtitleStrip_WhenReaderIsYue_ShouldNameSourceInTraditionalChinese', async ({
+  mount,
+  page,
+}) => {
+  await page.setViewportSize(PORTRAIT);
+  await mount(
+    <FakeListenProvider>
+      <SubtitleStrip feed={translatedFeed()} hidden={false} onHide={() => {}} onShow={() => {}} />
+    </FakeListenProvider>,
+    { hooksConfig: { lang: 'yue' } },
+  );
+  await expect(page.getByTestId(IDS.guestHeader)).toContainText('英文');
 });

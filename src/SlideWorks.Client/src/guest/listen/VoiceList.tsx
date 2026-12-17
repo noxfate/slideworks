@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { useT } from '../../i18n/useT';
 import { LISTEN_TEST_IDS as IDS } from './testIds';
 
 export type VoiceRow = { id: string; voiceId: string; title: string; detail: string };
@@ -19,6 +20,7 @@ export function VoiceList({
   onTry: (id: string) => void;
   testId: string;
 }): ReactNode {
+  const t = useT();
   return (
     <div
       role="radiogroup"
@@ -54,11 +56,11 @@ export function VoiceList({
             <button
               type="button"
               data-testid={IDS.tryVoice}
-              aria-label={`Try ${row.title}`}
+              aria-label={t('Try {voice}', { voice: row.title })}
               onClick={() => onTry(row.voiceId)}
               className="rounded-full bg-white/10 px-3 py-1 text-xs"
             >
-              ▶ Try
+              ▶ {t('Try', { context: 'play a voice sample' })}
             </button>
           </div>
         );

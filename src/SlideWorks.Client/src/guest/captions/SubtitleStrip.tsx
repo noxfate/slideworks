@@ -4,7 +4,10 @@ import { CaptionRows, type CaptionRowsIds } from '../../captions/rows/CaptionRow
 import { useCaptionRows } from '../../captions/rows/useCaptionRows';
 import { CAPTIONS_TEST_IDS as IDS } from '../../captions/testIds';
 import type { CaptionLine } from '../../captions/types';
+import { useAppLanguage } from '../../i18n/AppLanguage';
+import { useT } from '../../i18n/useT';
 import { languageOf } from '../../translations/languages';
+import { languageName } from '@slideworks/core/i18n';
 import { CaptionStatus } from './CaptionStatus';
 import { ListenButton } from '../listen/ListenButton';
 import { ListeningStrip, StripAppNote, StripResumeButton } from '../listen/ListeningStrip';
@@ -17,19 +20,19 @@ const ROW_IDS: CaptionRowsIds = {
   notTranslated: IDS.guestNotTranslated,
 };
 
-// The English name of a language code, from the catalogue the guest language chip uses. A code the catalogue lacks is a
-// contract violation, so it throws rather than showing a raw code.
-function englishName(code: string): string {
-  const language = languageOf(code);
-  if (!language) throw new Error(`Caption language "${code}" is not in the language catalogue`);
-  return language.englishName;
+// The name of a language code in the reader's language. A code the catalogue lacks is a contract violation, so it throws
+// rather than showing a raw code.
+function sourceName(code: string, ui: string): string {
+  if (!languageOf(code))
+    throw new Error(`Caption language "${code}" is not in the language catalogue`);
+  return languageName(code, ui);
 }
 
 // "Subtitles · translated from {language}" when the newest line was translated, else "Subtitles".
-function headerText(line: CaptionLine | undefined): string {
+function headerText(line: CaptionLine | undefined, t: ReturnType<typeof useT>, ui: string): string {
   return line && line.translated && line.lang !== line.from
-    ? `Subtitles · translated from ${englishName(line.from)}`
-    : 'Subtitles';
+    ? t('Subtitles · translated from {language}', { language: sourceName(line.from, ui) })
+    : t('Subtitles');
 }
 
 // A line as it is, or, while caption debug is on and the line carries its source, the source and the line side by side.
@@ -60,6 +63,8 @@ export function SubtitleStrip({
   onHide: () => void;
   onShow: () => void;
 }): ReactNode {
+  const t = useT();
+  const { ui } = useAppLanguage();
   const { state, lines, partial } = feed;
   const { status } = useListen();
   // Listening replaces the header row (Listen and Hide give way to Stop) and the lines; a hidden strip keeps its Show button.
@@ -79,12 +84,12 @@ export function SubtitleStrip({
   return (
     <section
       data-testid={IDS.guestStrip}
-      aria-label="Subtitles"
+      aria-label={t('Subtitles')}
       className={`flex shrink-0 flex-col gap-1.5 rounded-[10px] border px-3 py-2 text-(--sw-night-ink) ${listeningStrip ? 'border-violet-400/40 bg-violet-950/40' : 'border-white/10 bg-black/30'}`}
     >
       {!listeningStrip && (
         <div className="flex items-center gap-2 text-[11px] text-(--sw-night-muted)">
-          {!hidden && <span data-testid={IDS.guestHeader}>{headerText(lines.at(-1))}</span>}
+          {!hidden && <span data-testid={IDS.guestHeader}>{headerText(lines.at(-1), t, ui)}</span>}
           {resumable ? <StripResumeButton /> : <ListenButton />}
           <button
             type="button"
@@ -92,7 +97,7 @@ export function SubtitleStrip({
             onClick={hidden ? onShow : onHide}
             className="ml-auto rounded-full bg-white/10 px-2.5 py-0.5 text-[11px] text-(--sw-night-2)"
           >
-            {hidden ? 'Show subtitles' : 'Hide subtitles'}
+            {hidden ? t('Show subtitles') : t('Hide subtitles')}
           </button>
         </div>
       )}
@@ -127,7 +132,7 @@ export function SubtitleStrip({
                         data-testid={IDS.guestNotTranslated}
                         className="ml-2 rounded-full bg-white/10 px-1.5 py-px align-middle text-[10px] text-(--sw-night-muted)"
                       >
-                        not translated
+                        {t('not translated')}
                       </span>
                     )}
                   </p>

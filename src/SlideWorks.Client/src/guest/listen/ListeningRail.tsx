@@ -1,4 +1,7 @@
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
+import { languageName } from '@slideworks/core/i18n';
+import { useAppLanguage } from '../../i18n/AppLanguage';
+import { useT } from '../../i18n/useT';
 import { languageOf } from '../../translations/languages';
 import { HeadphonesIcon } from './HeadphonesIcon';
 import { useRailSide, useSafeAreaInsets } from './safeArea';
@@ -63,6 +66,8 @@ function Bars({ paused }: { paused: boolean }): ReactNode {
 // for 6 s after a skip, in the black bar beside the slide on the side away from the island or punch hole. With no
 // bar, a corner pill over the slide. Amber while paused.
 export function ListeningRail(): ReactNode {
+  const t = useT();
+  const { ui } = useAppLanguage();
   const { status, language, skipped, skippedAt } = useListen();
   const insets = useSafeAreaInsets();
   const side = useRailSide();
@@ -86,7 +91,13 @@ export function ListeningRail(): ReactNode {
   return (
     <div
       role="img"
-      aria-label={paused ? 'Paused' : `Listening in ${known?.englishName ?? language ?? ''}`}
+      aria-label={
+        paused
+          ? t('Paused')
+          : t('Listening in {language}', {
+              language: language === null ? '' : languageName(language, ui),
+            })
+      }
       data-testid={IDS.rail}
       data-tone={paused ? 'paused' : 'listening'}
       style={place}

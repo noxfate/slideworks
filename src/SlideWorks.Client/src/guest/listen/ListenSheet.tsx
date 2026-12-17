@@ -10,6 +10,8 @@ import { SIDE_SHEET_WIDTH } from '@slideworks/core/layout/foldLayout';
 import { platform } from '@slideworks/core/platform';
 import { normaliseTag, pickVoice, voiceTargets } from '@slideworks/core/liveSpeech/voicePick';
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { T } from '../../i18n/T';
+import { useT } from '../../i18n/useT';
 import { useGuestLayout } from '../layout/useGuestLayout';
 import { PLAY_STORE_URL } from '../../pages/AppPairPage';
 import { languageOf } from '../../translations/languages';
@@ -20,10 +22,6 @@ import type { WebVoice } from './types';
 import { VoiceList, type VoiceRow } from './VoiceList';
 
 const RATES: ListenRate[] = [0.8, 1, 1.25, 1.5];
-const ZH_HANT_LABELS: Record<ZhHantVoice, string> = {
-  'zh-HK': '粵語 Cantonese',
-  'zh-TW': '國語 Mandarin',
-};
 const PANEL = 'inset-y-0 right-0 left-auto w-80 max-h-none rounded-l-3xl';
 const SHEET = 'inset-y-0 right-0 left-auto max-h-none rounded-l-3xl';
 const BOTTOM = 'inset-x-0 bottom-0 mx-auto max-w-md max-h-[80dvh] rounded-t-3xl';
@@ -47,6 +45,7 @@ export function ListenSheet({ placement }: { placement: 'bottom' | 'side' }): Re
 }
 
 function Open({ placement, code }: { placement: 'bottom' | 'side'; code: string }): ReactNode {
+  const t = useT();
   const listen = useListen();
   const { voices, closeSheet, preview, start } = listen;
   const { sideSheets } = useGuestLayout();
@@ -67,6 +66,10 @@ function Open({ placement, code }: { placement: 'bottom' | 'side'; code: string 
 
   const language = languageOf(code);
   const name = language?.name ?? code;
+  const zhHantLabel = (variant: ZhHantVoice): string =>
+    variant === 'zh-HK'
+      ? t('{native} Cantonese', { native: '粵語' })
+      : t('{native} Mandarin', { native: '國語' });
   const isZhHant = code === 'zh-Hant';
   const speaker = listen.speakerName;
 
@@ -97,7 +100,7 @@ function Open({ placement, code }: { placement: 'bottom' | 'side'; code: string 
               {
                 id: variant,
                 voiceId: voice.id,
-                title: ZH_HANT_LABELS[variant],
+                title: zhHantLabel(variant),
                 detail: `${voice.name} · ${voice.lang}`,
               },
             ]
@@ -112,7 +115,7 @@ function Open({ placement, code }: { placement: 'bottom' | 'side'; code: string 
         id: voice.id,
         voiceId: voice.id,
         title: voice.name,
-        detail: `${name} · this phone's voice`,
+        detail: t("{language} · this phone's voice", { language: name }),
       }));
       const remembered = candidates.find((voice) => voice.id === voiceId);
       const best = remembered ?? pickVoice(candidates, voiceTargets(code, null).map(normaliseTag));
@@ -154,12 +157,12 @@ function Open({ placement, code }: { placement: 'bottom' | 'side'; code: string 
       >
         <div className="flex items-start gap-2">
           <h2 id="listen-sheet-heading" className="flex-1 font-head text-lg font-bold">
-            Listen in {name}
+            {t('Listen in {language}', { language: name })}
           </h2>
           <button
             type="button"
             data-testid={IDS.sheetClose}
-            aria-label="Close"
+            aria-label={t('Close')}
             onClick={closeSheet}
             className="rounded-full bg-white/10 px-2.5 py-0.5 text-sm"
           >
@@ -172,7 +175,7 @@ function Open({ placement, code }: { placement: 'bottom' | 'side'; code: string 
             role="status"
             className="text-sm text-(--sw-night-muted)"
           >
-            Checking voices…
+            {t('Checking voices…')}
           </p>
         )}
         {noVoice && (
@@ -181,16 +184,32 @@ function Open({ placement, code }: { placement: 'bottom' | 'side'; code: string 
               data-testid={IDS.noVoice}
               className="rounded-xl border border-[#fdba74]/50 bg-[#fdba74]/10 p-3 text-sm"
             >
-              <p className="font-semibold text-[#fdba74]">This phone has no {name} voice.</p>
+              <p className="font-semibold text-[#fdba74]">
+                {t('This phone has no {language} voice.', { language: name })}
+              </p>
               <p className="text-(--sw-night-2)">
-                The browser would read the {name} lines in another language's voice, so Listen is
-                off.
+                {t(
+                  "The browser would read the {language} lines in another language's voice, so Listen is off.",
+                  {
+                    language: name,
+                  },
+                )}
               </p>
             </div>
             <p className="rounded-xl bg-white/5 p-3 text-sm text-(--sw-night-2)">
               {isIos()
-                ? `Add one: Settings › Accessibility › Spoken Content › Voices › ${name}. Then reopen this sheet.`
-                : `Add one: Settings › Text-to-speech › Preferred engine › Install voice data › ${name}. Then reopen this sheet.`}
+                ? t(
+                    'Add one: Settings › Accessibility › Spoken Content › Voices › {language}. Then reopen this sheet.',
+                    {
+                      language: name,
+                    },
+                  )
+                : t(
+                    'Add one: Settings › Text-to-speech › Preferred engine › Install voice data › {language}. Then reopen this sheet.',
+                    {
+                      language: name,
+                    },
+                  )}
             </p>
           </>
         )}
@@ -198,14 +217,19 @@ function Open({ placement, code }: { placement: 'bottom' | 'side'; code: string 
           <>
             <p className="text-sm text-(--sw-night-muted)">
               {isZhHant
-                ? 'Traditional Chinese can be read in two spoken languages.'
-                : `Your phone reads each translated line aloud, about 2 seconds after ${speaker} says it.`}
+                ? t('Traditional Chinese can be read in two spoken languages.')
+                : t(
+                    'Your phone reads each translated line aloud, about 2 seconds after {speaker} says it.',
+                    {
+                      speaker,
+                    },
+                  )}
             </p>
             <h3 className="text-[11px] font-semibold tracking-wider text-(--sw-night-muted) uppercase">
-              {isZhHant ? 'Spoken as' : 'Voice'}
+              {isZhHant ? t('Spoken as') : t('Voice')}
             </h3>
             <VoiceList
-              label={isZhHant ? 'Spoken as' : 'Voice'}
+              label={isZhHant ? t('Spoken as') : t('Voice')}
               rows={rows}
               selected={selected}
               onPick={pick}
@@ -213,11 +237,11 @@ function Open({ placement, code }: { placement: 'bottom' | 'side'; code: string 
               testId={isZhHant ? IDS.zhHantChoice : IDS.voiceOption}
             />
             <h3 className="text-[11px] font-semibold tracking-wider text-(--sw-night-muted) uppercase">
-              Speed
+              {t('Speed')}
             </h3>
             <div
               role="radiogroup"
-              aria-label="Speed"
+              aria-label={t('Speed')}
               className="grid grid-cols-4 gap-1 rounded-xl bg-white/5 p-1"
             >
               {RATES.map((value) => (
@@ -237,12 +261,14 @@ function Open({ placement, code }: { placement: 'bottom' | 'side'; code: string 
             </div>
             <p className="rounded-xl bg-white/5 p-3 text-sm text-(--sw-night-2)">
               {isZhHant
-                ? 'Remembered on this phone for next time.'
-                : "Use headphones. The voice plays wherever your phone plays sound, and the browser can't choose."}
+                ? t('Remembered on this phone for next time.')
+                : t(
+                    "Use headphones. The voice plays wherever your phone plays sound, and the browser can't choose.",
+                  )}
             </p>
             {!isZhHant && (
               <p className="rounded-xl bg-white/5 p-3 text-sm text-(--sw-night-2)">
-                Your screen stays on while you listen.
+                {t('Your screen stays on while you listen.')}
               </p>
             )}
           </>
@@ -259,7 +285,7 @@ function Open({ placement, code }: { placement: 'bottom' | 'side'; code: string 
           className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-(--sw-accent) font-semibold text-white disabled:opacity-40"
         >
           <HeadphonesIcon />
-          Start listening
+          {t('Start listening')}
         </button>
         {noVoice ? (
           <button
@@ -268,14 +294,16 @@ function Open({ placement, code }: { placement: 'bottom' | 'side'; code: string 
             onClick={closeSheet}
             className="min-h-12 rounded-xl border border-(--sw-night-line) font-semibold"
           >
-            Keep reading subtitles
+            {t('Keep reading subtitles')}
           </button>
         ) : (
           <p className="text-center text-sm text-(--sw-night-2)">
-            Choose headphones or the speaker, and listen with the screen off:{' '}
-            <a data-testid={IDS.appLink} href={PLAY_STORE_URL} className="underline">
-              get the SlideWorks app
-            </a>
+            <T
+              text="Choose headphones or the speaker, and listen with the screen off: <a>get the SlideWorks app</a>"
+              components={{
+                a: <a data-testid={IDS.appLink} href={PLAY_STORE_URL} className="underline" />,
+              }}
+            />
           </p>
         )}
       </section>
