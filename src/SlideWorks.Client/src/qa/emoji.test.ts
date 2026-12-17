@@ -1,6 +1,7 @@
 import qaControlJson from '@contracts/screens/qa-control.json' with { type: 'json' };
 import { describe, expect, it } from 'vitest';
-import { REACTION_EMOJI, REACTIONS, reactionOf } from './emoji';
+import { createI18n } from '@slideworks/core/i18n';
+import { REACTION_EMOJI, REACTIONS, reactionLabel, reactionOf } from './emoji';
 
 describe('the five reactions', () => {
   it('are the keys of the wire counts, in display order', () => {
@@ -19,5 +20,17 @@ describe('the five reactions', () => {
       'clap',
     ]);
     expect(reactionOf('clap')).toEqual({ key: 'clap', emoji: '👏', name: 'clap' });
+  });
+});
+
+describe('reactionLabel', () => {
+  it.each([
+    ['thumbsUp', 'React thumbs up'],
+    ['heart', 'React heart'],
+    ['laugh', 'React laugh'],
+    ['wow', 'React wow'],
+    ['clap', 'React clap'],
+  ] as const)('reactionLabel_WhenEachReaction_ShouldGiveItsButtonNameInEnglish %s', (key, name) => {
+    expect(reactionLabel(key, createI18n('en').t)).toBe(name);
   });
 });

@@ -409,3 +409,40 @@ test('screenshot failed', async ({ mount, page }) => {
   await mount(list({ state: 'failed', questions: [], error: QA_NETWORK_ERROR }));
   await expect(page).toHaveScreenshot('qa-list-failed.png');
 });
+
+test('QuestionList_WhenReaderIsJapanese_ShouldShowSortAndCountsWithoutKeys', async ({
+  mount,
+  page,
+}) => {
+  await mount(list(), { hooksConfig: { lang: 'ja' } });
+
+  const count = page.getByTestId(QA_LIST_TEST_IDS.openCount);
+  await expect(count).toContainText('3');
+  await expect(count).not.toContainText(/[{}]|plural/);
+  for (const id of [QA_LIST_TEST_IDS.sortTop, QA_LIST_TEST_IDS.sortNew]) {
+    await expect(page.getByTestId(id)).not.toContainText(/_|question sort/);
+  }
+  await expect(page.getByTestId(QA_LIST_TEST_IDS.answeredHeading)).toContainText('1');
+});
+
+test('QuestionList_WhenOneOpenQuestion_ShouldAnnounceOneOpenQuestion', async ({ mount, page }) => {
+  await mount(list({ questions: VIEW.questions.filter((q) => q.number === 1) }));
+
+  await expect(announced(page)).toHaveText('1 open question');
+});
+
+test('QuestionList_WhenTwoReadersInEnglishAndThai_ShouldShowSameRowsOrderAndCounts', async ({
+  mount,
+  page,
+}) => {
+  const english = await mount(list(), { hooksConfig: { lang: 'en' } });
+  const englishRows = await rowIds(page, QA_LIST_TEST_IDS.rows);
+  const englishCount = await page.getByTestId(QA_LIST_TEST_IDS.openCount).innerText();
+  await english.unmount();
+
+  await mount(list(), { hooksConfig: { lang: 'th' } });
+
+  expect(await rowIds(page, QA_LIST_TEST_IDS.rows)).toEqual(englishRows);
+  const thaiCount = await page.getByTestId(QA_LIST_TEST_IDS.openCount).innerText();
+  expect(thaiCount.replace(/\D/g, '')).toBe(englishCount.replace(/\D/g, ''));
+});

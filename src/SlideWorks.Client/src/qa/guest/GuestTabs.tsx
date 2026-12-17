@@ -6,6 +6,7 @@ import {
   type KeyboardEvent,
   type ReactNode,
 } from 'react';
+import { useT } from '../../i18n/useT';
 import type { PollActivity } from '../../polls/types';
 import styles from '../../guest/GuestTwoPanes.module.css';
 import { useGuestLayout } from '../../guest/layout/useGuestLayout';
@@ -50,6 +51,7 @@ const openPollOf = (activity: PollActivity | null) =>
 // is showing. D7: a poll opening while Questions is showing switches to Slide, unless the ask sheet is open, when
 // pollJustOpened is set until the sheet closes. A poll already open when the guest chose Questions doesn't pull them back.
 export function GuestTabs({ tab, onTab, activity, room, presenter, children }: GuestTabsProps) {
+  const t = useT();
   const { questions } = useQuestions();
   // Two panes: the slide stays on the left whichever tab shows; the tabs only change the right pane (D1).
   const two = useGuestLayout().layout === 'two';
@@ -62,7 +64,7 @@ export function GuestTabs({ tab, onTab, activity, room, presenter, children }: G
   const [switches, setSwitches] = useState(0);
   // What a screen reader hears when the switch happens: the hidden Questions panel can't say it. Cleared when the guest
   // chooses Questions again, so the next switch changes the text and is heard.
-  const [switchNote, setSwitchNote] = useState('');
+  const [switchNote, setSwitchNote] = useState(false);
   const questionsPanel = useRef<HTMLDivElement>(null);
   const slideTabButton = useRef<HTMLButtonElement>(null);
   if (seenPoll !== openPoll) {
@@ -71,7 +73,7 @@ export function GuestTabs({ tab, onTab, activity, room, presenter, children }: G
       if (open) setPollJustOpened(true);
       else {
         setSwitches((n) => n + 1);
-        setSwitchNote('A poll just opened. Showing the Slide tab.');
+        setSwitchNote(true);
       }
     }
   }
@@ -144,7 +146,7 @@ export function GuestTabs({ tab, onTab, activity, room, presenter, children }: G
             : null;
     if (next === null) return;
     event.preventDefault();
-    if (next === 'questions') setSwitchNote('');
+    if (next === 'questions') setSwitchNote(false);
     onTab(next);
     event.currentTarget
       .querySelector<HTMLElement>(next === 'slide' ? '#qa-tab-slide' : '#qa-tab-questions')
@@ -164,7 +166,7 @@ export function GuestTabs({ tab, onTab, activity, room, presenter, children }: G
         </div>
       </div>
       <p role="status" className="sr-only">
-        {switchNote}
+        {switchNote ? t('A poll just opened. Showing the Slide tab.') : ''}
       </p>
       {on && (
         <div
@@ -183,7 +185,7 @@ export function GuestTabs({ tab, onTab, activity, room, presenter, children }: G
       {on && (
         <div
           role="tablist"
-          aria-label="Guest page"
+          aria-label={t('Guest page')}
           data-testid={QA_TABS_TEST_IDS.bar}
           onKeyDown={onTabKeys}
           className={`flex shrink-0 gap-1 rounded-[14px] bg-white/10 p-1 [@media(orientation:landscape)_and_(max-height:500px)]:hidden ${two ? styles.tabs : ''}`}
@@ -200,11 +202,11 @@ export function GuestTabs({ tab, onTab, activity, room, presenter, children }: G
             className={TAB_CLASS}
             onClick={() => onTab('slide')}
           >
-            Slide
+            {t('Slide')}
             {pollDot && (
               <span
                 role="img"
-                aria-label="A poll is open"
+                aria-label={t('A poll is open')}
                 data-testid={QA_TABS_TEST_IDS.slideDot}
                 className="size-2 rounded-full bg-[#4ade80]"
               />
@@ -219,13 +221,19 @@ export function GuestTabs({ tab, onTab, activity, room, presenter, children }: G
             aria-controls="qa-panel-questions"
             data-testid={QA_TABS_TEST_IDS.questionsTab}
             className={TAB_CLASS}
-            aria-label={openCount > 0 ? `Questions, ${openCount} open` : 'Questions'}
+            aria-label={
+              openCount > 0
+                ? t('{count, plural, one {Questions, # open} other {Questions, # open}}', {
+                    count: openCount,
+                  })
+                : t('Questions')
+            }
             onClick={() => {
-              setSwitchNote('');
+              setSwitchNote(false);
               onTab('questions');
             }}
           >
-            Questions
+            {t('Questions')}
             {openCount > 0 && (
               <span
                 aria-hidden

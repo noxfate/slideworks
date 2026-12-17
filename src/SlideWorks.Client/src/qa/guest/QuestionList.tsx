@@ -21,9 +21,9 @@ const CARD =
 const NOTE =
   'shrink-0 rounded-lg bg-[#f6f7f9] px-2.5 py-2 text-[12px] leading-[1.4] text-(--sw-muted)';
 
-const SORTS: { sort: QuestionSort; label: string; testId: string }[] = [
-  { sort: 'top', label: 'Top', testId: QA_LIST_TEST_IDS.sortTop },
-  { sort: 'new', label: 'New', testId: QA_LIST_TEST_IDS.sortNew },
+const SORTS: { sort: QuestionSort; testId: string }[] = [
+  { sort: 'top', testId: QA_LIST_TEST_IDS.sortTop },
+  { sort: 'new', testId: QA_LIST_TEST_IDS.sortNew },
 ];
 
 // The Questions tab's list in every state, from useQuestions: the header and sort, the guest's own waiting and hidden
@@ -37,7 +37,7 @@ export function QuestionList({ presenter }: QuestionListProps) {
   // The open count changes only when the list does (a tally moves votes, not states); a screen reader hears it at most
   // once every 5 seconds.
   const said = useCalmAnnouncement(
-    open.length === 1 ? '1 open question' : `${open.length} open questions`,
+    t('{count, plural, one {# open question} other {# open questions}}', { count: open.length }),
   );
   // An ask's failure shows in the ask sheet; the list shows a read's or an upvote's.
   const shownError = error !== null && errorFrom !== 'ask' ? error : null;
@@ -46,7 +46,7 @@ export function QuestionList({ presenter }: QuestionListProps) {
     return (
       <section
         data-testid={QA_LIST_TEST_IDS.list}
-        aria-label="Questions"
+        aria-label={t('Questions')}
         aria-busy
         className={CARD}
       >
@@ -54,21 +54,21 @@ export function QuestionList({ presenter }: QuestionListProps) {
           data-testid={QA_LIST_TEST_IDS.loading}
           className="grid flex-1 place-items-center text-[12.5px] text-(--sw-muted)"
         >
-          Loading the questions…
+          {t('Loading the questions…')}
         </p>
       </section>
     );
 
   if (state === 'failed')
     return (
-      <section data-testid={QA_LIST_TEST_IDS.list} aria-label="Questions" className={CARD}>
+      <section data-testid={QA_LIST_TEST_IDS.list} aria-label={t('Questions')} className={CARD}>
         <div
           data-testid={QA_LIST_TEST_IDS.failed}
           role="alert"
           className="grid flex-1 place-items-center content-center gap-2 px-2.5 text-center"
         >
           <p className="font-head text-[15px] leading-[1.3] font-bold">
-            Couldn't load the questions.
+            {t("Couldn't load the questions.")}
           </p>
           {shownError !== null && (
             <p className="text-[12.5px] leading-[1.45] text-(--sw-muted)">
@@ -81,7 +81,7 @@ export function QuestionList({ presenter }: QuestionListProps) {
             onClick={retry}
             className="min-h-11 cursor-pointer rounded-[10px] border-[1.5px] border-(--sw-grid) bg-[#f6f7f9] px-4 text-[13.5px] font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--sw-accent)"
           >
-            Try again
+            {t('Try again')}
           </button>
         </div>
       </section>
@@ -94,7 +94,7 @@ export function QuestionList({ presenter }: QuestionListProps) {
   const shown = [...pinned, ...open.sort(sort === 'top' ? byTop : byNew)];
   const answered = questions.filter((q) => q.state === 'answered').sort(byTop);
   return (
-    <section data-testid={QA_LIST_TEST_IDS.list} aria-label="Questions" className={CARD}>
+    <section data-testid={QA_LIST_TEST_IDS.list} aria-label={t('Questions')} className={CARD}>
       <p aria-live="polite" className="sr-only">
         {said}
       </p>
@@ -108,18 +108,18 @@ export function QuestionList({ presenter }: QuestionListProps) {
               data-testid={QA_LIST_TEST_IDS.heading}
               className="font-head text-[15px] leading-[1.2] font-bold"
             >
-              Questions
+              {t('Questions')}
             </h2>
             <span
               data-testid={QA_LIST_TEST_IDS.openCount}
               aria-hidden
               className="text-[12px] leading-none font-semibold whitespace-nowrap text-(--sw-muted)"
             >
-              {`${open.length} open`}
+              {t('{count, plural, other {# open}}', { count: open.length })}
             </span>
             <div
               role="group"
-              aria-label="Sort"
+              aria-label={t('Sort')}
               data-testid={QA_LIST_TEST_IDS.sort}
               className="ml-auto inline-flex rounded-lg border border-(--sw-grid) bg-[#f6f7f9] p-0.5"
             >
@@ -132,7 +132,9 @@ export function QuestionList({ presenter }: QuestionListProps) {
                   onClick={() => setSort(s.sort)}
                   className="min-h-11 min-w-11 cursor-pointer rounded-md px-2.5 text-[11.5px] leading-none font-semibold text-(--sw-muted) focus-visible:outline-2 focus-visible:outline-(--sw-accent) aria-pressed:bg-white aria-pressed:text-(--sw-ink) aria-pressed:shadow-[0_1px_2px_rgb(15_23_42/.12)]"
                 >
-                  {s.label}
+                  {s.sort === 'top'
+                    ? t('Top', { context: 'question sort' })
+                    : t('New', { context: 'question sort' })}
                 </button>
               ))}
             </div>
@@ -154,7 +156,7 @@ export function QuestionList({ presenter }: QuestionListProps) {
                   data-testid={QA_LIST_TEST_IDS.answeredHeading}
                   className="pt-2.5 pb-0.5 text-[10.5px] leading-none font-semibold tracking-[.08em] text-(--sw-muted) uppercase"
                 >
-                  {`Answered · ${answered.length}`}
+                  {t('Answered · {count}', { count: answered.length })}
                 </h3>
                 <ul>
                   {answered.map((q) => (
@@ -177,12 +179,12 @@ export function QuestionList({ presenter }: QuestionListProps) {
       )}
       {room?.questions === 'closed' && (
         <p data-testid={QA_LIST_TEST_IDS.closed} className={NOTE}>
-          {`${presenter} has closed questions. You can still upvote.`}
+          {t('{presenter} has closed questions. You can still upvote.', { presenter })}
         </p>
       )}
       {room?.questions === 'offHere' && (
         <p data-testid={QA_LIST_TEST_IDS.offHere} className={NOTE}>
-          Questions are off on this slide. You can still upvote.
+          {t('Questions are off on this slide. You can still upvote.')}
         </p>
       )}
     </section>

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useT } from '../../i18n/useT';
-import { REACTIONS } from '../emoji';
+import { REACTIONS, reactionLabel } from '../emoji';
 import { QA_REACTION_ROW_TEST_IDS, reactionButtonTestId } from '../testIds';
 import type { ReactionEmoji } from '../types';
 import { questionErrorText } from './questionErrorText';
@@ -26,7 +26,7 @@ export function ReactionRow({ presenter }: ReactionRowProps) {
     <div className="flex shrink-0 flex-col [@media(orientation:landscape)_and_(max-height:500px)]:hidden">
       <div
         role="group"
-        aria-label="Reactions"
+        aria-label={t('Reactions')}
         data-testid={QA_REACTION_ROW_TEST_IDS.row}
         className={`grid grid-cols-5 gap-1.5 ${cooling ? 'opacity-40' : ''}`}
       >
@@ -35,7 +35,7 @@ export function ReactionRow({ presenter }: ReactionRowProps) {
             key={reaction.key}
             type="button"
             data-testid={reactionButtonTestId(reaction.key)}
-            aria-label={`React ${reaction.name}`}
+            aria-label={reactionLabel(reaction.key, t)}
             disabled={cooling}
             onClick={() => {
               setPop((last) => ({ emoji: reaction.key, taps: (last?.taps ?? 0) + 1 }));
