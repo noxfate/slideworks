@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { createI18n, icuArguments } from '../i18n';
+import { createI18n, icuArguments, type UiLanguage } from '../i18n';
 import { languageFiles } from './files';
 
 const LANGUAGE = 'de';
@@ -14,7 +14,7 @@ function format(language: string, key: string, value: unknown): string {
   const values: Record<string, unknown> = {};
   for (const name of Object.keys(icuArguments(key))) values[name] = value;
   const options = split < 0 ? values : { ...values, context: key.slice(split + 1) };
-  return createI18n(language as 'de').t(base, options);
+  return createI18n(language as UiLanguage).t(base, options);
 }
 
 function samples(key: string): unknown[] {
@@ -29,7 +29,8 @@ describe('de catalogue', () => {
       for (const sample of samples(key)) {
         const shown = format(LANGUAGE, key, sample);
         expect(shown, key).not.toBe('');
-        if (translation !== key.split('_')[0]) expect(shown, key).not.toBe(format('en', key, sample));
+        if (translation !== key.split('_')[0])
+          expect(shown, key).not.toBe(format('en', key, sample));
       }
     }
   });
@@ -58,6 +59,7 @@ describe('de catalogue', () => {
   test('Translate_WhenEntryHasNamePlaceholder_ShouldKeepIt', () => {
     const named = entries.filter(([key]) => key.includes('{presenter}'));
     expect(named.length).toBeGreaterThan(10);
-    for (const [key] of named) expect(format(LANGUAGE, key, 'Sam Rivera'), key).toContain('Sam Rivera');
+    for (const [key] of named)
+      expect(format(LANGUAGE, key, 'Sam Rivera'), key).toContain('Sam Rivera');
   });
 });
