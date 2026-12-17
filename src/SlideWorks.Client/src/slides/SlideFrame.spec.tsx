@@ -428,7 +428,10 @@ test('the logo renders at the end of the footer, after the draft chip', async ({
   });
 });
 
-test('Thai marks in the footer are not clipped above or below the text box', async ({ mount, page }) => {
+test('Thai marks in the footer are not clipped above or below the text box', async ({
+  mount,
+  page,
+}) => {
   await mount(slide({ deckTitle: 'ภาษาไทย ผู้ที่ ปู่ ญี่ปุ่น', author: 'ฟ้า' }));
 
   const text = page.getByTestId('slide-footer-text');
