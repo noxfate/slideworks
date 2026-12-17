@@ -7,6 +7,9 @@ import {
   type KeyboardEvent,
   type RefObject,
 } from 'react';
+import { languageName } from '@slideworks/core/i18n/i18n';
+import { useAppLanguage } from '../../i18n/AppLanguage';
+import { T } from '../../i18n/T';
 import { useT } from '../../i18n/useT';
 import { useCalmAnnouncement } from '../../polls/guest/useCalmAnnouncement';
 import {
@@ -16,7 +19,8 @@ import {
   questionRowTestId,
 } from '../testIds';
 import { useAskSheet } from './AskSheetContext';
-import { POLL_OPENED_TEXT, PollOpenedBanner } from './PollOpenedBanner';
+import { askLanguageNote } from './askLanguageNote';
+import { PollOpenedBanner, pollOpenedText } from './PollOpenedBanner';
 import { questionErrorText } from './questionErrorText';
 import { useQuestions } from './useQuestions';
 
@@ -131,7 +135,8 @@ function AskSheetDialog({
 }: DialogProps) {
   const { close, pollJustOpened } = useAskSheet();
   const t = useT();
-  const { room, questions, asking, error, errorFrom, retryIn } = useQuestions();
+  const { ui, language } = useAppLanguage();
+  const { room, questions, asking, error, errorFrom, retryIn, speakerLanguage } = useQuestions();
   const dialog = useRef<HTMLDialogElement>(null);
   const field = useRef<HTMLInputElement>(null);
 
@@ -196,18 +201,23 @@ function AskSheetDialog({
     asking === 'limited' ? questionErrorText('too_many_questions', { presenter, retryIn, t }) : '';
   const queuedText =
     asking === 'queued'
-      ? 'Not sent yet. Your question is kept on this phone and sends by itself when the connection is back.'
+      ? t(
+          'Not sent yet. Your question is kept on this phone and sends by itself when the connection is back.',
+        )
       : '';
   const nearLimit =
     count > MAX_TEXT
-      ? `${count - MAX_TEXT} characters over ${MAX_TEXT}`
+      ? t('{over, plural, one {# character over {max}} other {# characters over {max}}}', {
+          over: count - MAX_TEXT,
+          max: MAX_TEXT,
+        })
       : count >= MAX_TEXT - NEAR_LIMIT
-        ? `${count} of ${MAX_TEXT} characters`
+        ? t('{count} of {max} characters', { count, max: MAX_TEXT })
         : '';
   // The countdown and the count change often; a screen reader hears the region at most once every 5 seconds. The poll
   // banner's message goes through it too, because a live region that arrives holding its text is often not read.
   const said = useCalmAnnouncement(
-    limitedText || queuedText || (pollJustOpened ? POLL_OPENED_TEXT : '') || nearLimit,
+    limitedText || queuedText || (pollJustOpened ? pollOpenedText(t) : '') || nearLimit,
   );
 
   const submit = (event: FormEvent) => {
@@ -257,12 +267,45 @@ function AskSheetDialog({
           data-testid={QA_ASK_SHEET_TEST_IDS.title}
           className="font-head text-base leading-tight font-bold"
         >
-          Ask a question
+          {t('Ask a question')}
         </h2>
+        {speakerLanguage !== null && (
+          <p
+            data-testid={QA_ASK_SHEET_TEST_IDS.languageNote}
+            className="flex items-start gap-2 text-[12.5px] leading-[1.4] text-(--sw-night-muted)"
+          >
+            <svg
+              aria-hidden
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              className="mt-0.5 size-4 flex-none"
+            >
+              <circle cx="12" cy="12" r="9" />
+              <path d="M3 12h18M12 3c3 3.5 3 14.5 0 18M12 3c-3 3.5-3 14.5 0 18" />
+            </svg>
+            <span>
+              {askLanguageNote(language, speakerLanguage) === 'same' ? (
+                <T
+                  text="{presenter} reads questions in <b>{language}</b>, the same as you."
+                  values={{ presenter, language: languageName(speakerLanguage, ui) }}
+                  components={{ b: <strong className="text-white" /> }}
+                />
+              ) : (
+                <T
+                  text="{presenter} reads questions in <b>{language}</b>. Write in any language: after you send, you'll see how it reads for {presenter}."
+                  values={{ presenter, language: languageName(speakerLanguage, ui) }}
+                  components={{ b: <strong className="text-white" /> }}
+                />
+              )}
+            </span>
+          </p>
+        )}
         <button
           type="button"
           data-testid={QA_ASK_SHEET_TEST_IDS.close}
-          aria-label="Close"
+          aria-label={t('Close')}
           onClick={close}
           className={`absolute top-1.5 right-2 grid size-11 cursor-pointer place-items-center rounded-full text-sm text-white ${FOCUS_RING}`}
         >
@@ -274,18 +317,18 @@ function AskSheetDialog({
           enterKeyHint="send"
           autoComplete="off"
           data-testid={QA_ASK_SHEET_TEST_IDS.text}
-          aria-label="Your question"
+          aria-label={t('Your question')}
           aria-describedby="qa-ask-sheet-hint qa-ask-sheet-counter"
           aria-invalid={count > MAX_TEXT}
           readOnly={asking === 'sending'}
-          placeholder={`What would you like ${presenter} to answer?`}
+          placeholder={t('What would you like {presenter} to answer?', { presenter })}
           value={text}
           onChange={(event) => onText(event.target.value)}
           className={FIELD}
         />
         <div className="-mt-1 flex justify-between gap-3 text-[11.5px] text-(--sw-night-muted)">
           <span id="qa-ask-sheet-hint" data-testid={QA_ASK_SHEET_TEST_IDS.hint}>
-            One question at a time works best
+            {t('One question at a time works best')}
           </span>
           <span
             id="qa-ask-sheet-counter"
@@ -306,7 +349,7 @@ function AskSheetDialog({
               onClick={() => onShowName(!showName)}
               className={`flex min-h-11 w-full cursor-pointer items-center gap-2.5 rounded-xl bg-white/[0.06] px-3 py-2.5 text-left text-[13px] text-white ${FOCUS_RING}`}
             >
-              <span className="min-w-0 flex-1">Show my name</span>
+              <span className="min-w-0 flex-1">{t('Show my name')}</span>
               <span
                 aria-hidden
                 className={`relative h-[22px] w-[38px] flex-none rounded-full transition-colors motion-reduce:transition-none ${showName ? 'bg-(--sw-accent)' : 'bg-white/20'}`}
@@ -322,8 +365,8 @@ function AskSheetDialog({
               className="-mt-1 px-1 text-[11.5px] leading-[1.4] text-(--sw-night-muted)"
             >
               {showName
-                ? `The room and ${presenter} see this name with your question.`
-                : `Off: nobody sees who asked, not even ${presenter}.`}
+                ? t('The room and {presenter} see this name with your question.', { presenter })
+                : t('Off: nobody sees who asked, not even {presenter}.', { presenter })}
             </p>
             {showName && (
               <input
@@ -331,8 +374,8 @@ function AskSheetDialog({
                 autoComplete="off"
                 maxLength={MAX_NAME}
                 data-testid={QA_ASK_SHEET_TEST_IDS.name}
-                aria-label="Your name"
-                placeholder="Your name"
+                aria-label={t('Your name')}
+                placeholder={t('Your name')}
                 readOnly={asking === 'sending'}
                 value={name}
                 onChange={(event) => onName(event.target.value)}
@@ -347,14 +390,14 @@ function AskSheetDialog({
           disabled={!canSend}
           className={`min-h-[46px] cursor-pointer rounded-xl bg-(--sw-accent) px-3 text-[15px] font-bold text-(--sw-on-accent) disabled:cursor-default disabled:opacity-45 ${FOCUS_RING}`}
         >
-          {named === null ? 'Send anonymously' : `Send as ${named}`}
+          {named === null ? t('Send anonymously') : t('Send as {name}', { name: named })}
         </button>
         {asking === 'sending' && (
           <p
             data-testid={QA_ASK_SHEET_TEST_IDS.sending}
             className="text-center text-[12px] text-(--sw-night-muted)"
           >
-            Sending…
+            {t('Sending…')}
           </p>
         )}
         {asking === 'queued' && (
@@ -397,7 +440,7 @@ function AskSheetDialog({
           data-testid={QA_ASK_SHEET_TEST_IDS.finePrint}
           className="text-center text-[11.5px] leading-[1.4] text-(--sw-night-muted)"
         >
-          You can't edit a question after sending it.
+          {t("You can't edit a question after sending it.")}
         </p>
       </form>
     </dialog>
