@@ -1,7 +1,7 @@
 // Splits a caption line into the words a row lays out (C1). Punctuation stays with its word; Thai, which has no spaces,
 // is cut by the browser's word segmenter.
 
-export type SplitWord = { text: string; space: boolean };
+type SplitWord = { text: string; space: boolean };
 
 const segmenters = new Map<string, Intl.Segmenter>();
 
