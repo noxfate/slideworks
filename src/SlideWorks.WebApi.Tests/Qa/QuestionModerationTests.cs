@@ -423,6 +423,34 @@ public class QuestionModerationTests : QaTestFixture
         Relay.Refreshed.Count(deck => deck == qa.DeckId).ShouldBe(actions.Length);
     }
 
+    [Test]
+    public async Task Show_WhenQuestionWithdrawn_ShouldBe404()
+    {
+        var qa = await SeedQaAsync();
+        await QaRowSeed.QuestionAsync(qa.RoundId, FIRST);
+        await QaRowSeed.WithdrawAsync(qa.RoundId, 1);
+
+        var refused = await RefuseAsync(qa, "show", 1);
+
+        refused.Status.ShouldBe(HttpStatusCode.NotFound);
+        refused.Error.ShouldBe(QaRefusals.NO_QUESTION);
+        refused.After.ShouldBe(refused.Before);
+    }
+
+    [Test]
+    public async Task Answer_WhenQuestionWithdrawn_ShouldBe404()
+    {
+        var qa = await SeedQaAsync();
+        await QaRowSeed.QuestionAsync(qa.RoundId, FIRST);
+        await QaRowSeed.WithdrawAsync(qa.RoundId, 1);
+
+        var refused = await RefuseAsync(qa, "answer", 1);
+
+        refused.Status.ShouldBe(HttpStatusCode.NotFound);
+        refused.Error.ShouldBe(QaRefusals.NO_QUESTION);
+        refused.After.ShouldBe(refused.Before);
+    }
+
     private async Task CloseRoundAsync(SeededQa qa)
     {
         await using var scope = Factory.Services.CreateAsyncScope();

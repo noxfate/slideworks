@@ -15,7 +15,7 @@ namespace SlideWorks.WebApi.Features.Qa;
 // The presenter's seven actions on a question of the live session's open Q&A round, and the view they return (Q6, D13).
 // Each action runs every check inside one write transaction before it writes anything (EF begins SQLite's transaction with
 // BEGIN IMMEDIATE, so a second action waits and re-reads the row under the lock): not live is not_live, a number the open
-// round has no question at (or no open round, or the deck's questions are off, D3) is a 404, and a question in the wrong
+// round has no question at (a withdrawn question counts as none, so a stale panel can't act on it; or no open round, or the deck's questions are off, D3) is a 404, and a question in the wrong
 // state is wrong_state. A refused action changes nothing. An accepted one writes the question and its activity entry (the
 // action only, never the text) in that transaction; after the commit, and never inside it, it bumps the round's list revision, calls IAudienceRelay.RefreshAsync
 // and then IQuestionPublisher.PublishAsync, one after the other, and answers the view after them.
@@ -135,7 +135,7 @@ public class QuestionModeration(
             {
                 throw new NotFoundException(QaRefusals.NO_QUESTION);
             }
-            var question = await db.Questions.SingleOrDefaultAsync(q => q.RoundId == round && q.Position == number - 1)
+            var question = await db.Questions.SingleOrDefaultAsync(q => q.RoundId == round && q.Position == number - 1 && q.WithdrawnAt == null)
                 ?? throw new NotFoundException(QaRefusals.NO_QUESTION);
             changed = await change(question);
             if (changed)
