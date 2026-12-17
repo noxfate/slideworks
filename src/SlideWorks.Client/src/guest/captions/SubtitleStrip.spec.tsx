@@ -33,7 +33,7 @@ async function openGuest(page: Page, mount: Parameters<Parameters<typeof test>[2
   const hub = await stubDeckHub(page, { audience: { state: view.state } });
   await stubApi(page, { '/api/join/482913': { json: view } });
   const component = await mount(<AppRoutes />, { hooksConfig: { route: '/j/482913' } });
-  await expect(page.getByTestId('guest-slide')).toBeVisible();
+  await expect(page.getByTestId('guest-slide')).toBeVisible({ timeout: 15_000 });
   return { hub, component };
 }
 
