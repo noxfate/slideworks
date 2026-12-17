@@ -11,11 +11,13 @@ export function CaptionRowsHarness({
   live = true,
   width = 400,
   readingSeq = null,
+  large = false,
 }: {
   feed: CaptionFeed;
   live?: boolean;
   width?: number;
   readingSeq?: number | null;
+  large?: boolean; // a class on the window that raises the font size, as a screen's size switch does
 }): ReactNode {
   const view = useCaptionRows(feed, live);
   const style = {
@@ -27,7 +29,13 @@ export function CaptionRowsHarness({
   } as CSSProperties;
   return (
     <div data-testid={ROWS_FRAME} data-shown={view.shown} style={style}>
-      <CaptionRows view={view} ids={ROWS_IDS} readingSeq={readingSeq} />
+      <style>{'.rows-large { font-size: 30px; }'}</style>
+      <CaptionRows
+        view={view}
+        ids={ROWS_IDS}
+        readingSeq={readingSeq}
+        className={large ? 'rows-large' : undefined}
+      />
     </div>
   );
 }

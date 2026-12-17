@@ -374,6 +374,37 @@ test('CaptionRows_WhenTheFontFaceIsLoading_ShouldLayNothingOutUntilItLoads', asy
   await expect(rows(page)).toHaveText('hello there');
 });
 
+test('CaptionRows_WhenTheFontChanges_ShouldKeepTheRowsAndMeasureNewRowsWithTheNewFont', async ({
+  mount,
+  page,
+}) => {
+  await page.evaluate(() => {
+    const original = document.fonts.load.bind(document.fonts);
+    let calls = 0;
+    const held = new Promise<FontFace[]>((release) => {
+      window.__releaseLoad = () => release([]);
+    });
+    document.fonts.load = (font: string) => (calls++ === 0 ? original(font) : held);
+  });
+  const hello = line(1, 'hello there');
+  const component = await mount(<CaptionRowsHarness feed={feed([hello])} />);
+  await expect(rows(page)).toHaveText('hello there');
+  await component.update(<CaptionRowsHarness feed={feed([hello])} large />);
+  await settle(page);
+  await expect(rows(page)).toHaveText('hello there');
+  await expect(frame(page)).toHaveAttribute('data-shown', 'true');
+  await page.evaluate(() => window.__releaseLoad?.());
+  const more = line(2, 'aaaa bbbb cccc dddd eeee ffff gggg');
+  await component.update(<CaptionRowsHarness feed={feed([hello, more])} large />);
+  await expect(rows(page).nth(1)).toBeVisible();
+  // 30 px monospace is 18 px a character: rows broken with the old 12 px measure would overflow the window.
+  const fits = await rows(page).evaluateAll((all) => {
+    const window = all[0].parentElement as HTMLElement;
+    return all.map((row) => row.scrollWidth <= window.clientWidth);
+  });
+  expect(fits.every(Boolean)).toBe(true);
+});
+
 test('CaptionRows_WhenTheFontLoadFails_ShouldMeasureWithWhatTheBrowserHas', async ({
   mount,
   page,

@@ -41,7 +41,8 @@ export function useCaptionRows(
 ): CaptionRowsView {
   const [element, setElement] = useState<HTMLElement | null>(null);
   const [width, setWidth] = useState(0);
-  // The window's computed font, and the font whose face is loaded and measurable.
+  // The window's computed font, and the last font whose face has loaded: rows are measured with it, so a font change
+  // keeps the shown rows and measures new rows with the old font until the new face settles.
   const [font, setFont] = useState('');
   const [loadedFont, setLoadedFont] = useState('');
   const tag = options?.tag;
@@ -92,13 +93,12 @@ export function useCaptionRows(
     return () => observer.disconnect();
   }, [element]);
 
-  const ready =
-    live && font !== '' && loadedFont === font && width > 0 && element !== null && context !== null;
+  const ready = live && loadedFont !== '' && width > 0 && element !== null && context !== null;
   const { lines, partial } = input;
 
   useEffect(() => {
     if (!ready) return;
-    const measure = measureFor(context, font);
+    const measure = measureFor(context, loadedFont);
     let active = true;
     // Placed after the effect has finished: a state set inside it would cascade renders.
     queueMicrotask(() => {
@@ -112,7 +112,7 @@ export function useCaptionRows(
     return () => {
       active = false;
     };
-  }, [live, ready, context, font, lines, partial, width, tag]);
+  }, [live, ready, context, loadedFont, lines, partial, width, tag]);
 
   useEffect(() => {
     const at = nextRowsChangeAt(state);
