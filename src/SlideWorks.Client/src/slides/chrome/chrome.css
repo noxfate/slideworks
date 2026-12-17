@@ -142,6 +142,9 @@
 
 .sw-footer-text {
   min-width: 0;
+  /* Room for descenders and Thai marks inside the clip, without moving the line. */
+  padding-block: 2px;
+  margin-block: -2px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

@@ -72,6 +72,9 @@
 
 .text {
   min-width: 0;
+  /* Room for descenders and Thai marks inside the clip, without moving the line. */
+  padding-block: 2px;
+  margin-block: -2px;
   overflow: hidden;
   font: 600 36px/1.25 var(--sw-font-body);
   white-space: nowrap;

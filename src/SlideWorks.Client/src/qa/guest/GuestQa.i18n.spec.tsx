@@ -7,6 +7,7 @@ import {
   relativeMinutes,
   uiLanguageOf,
 } from '@slideworks/core/i18n/i18n';
+import { expectNoCrampedBoxes, expectNoTemplateWords } from '../../guest/i18nFitBoxes';
 import { AppLanguageProvider } from '../../i18n/AppLanguage';
 import { AppLanguageProbe } from '../../test-support/AppLanguageProbe';
 import { AskSheetProbe } from '../../test-support/AskSheetProbe';
@@ -24,6 +25,7 @@ import { stubQuestionsApi } from '../../test-support/stubQuestionsApi';
 import {
   QA_ASK_SHEET_TEST_IDS as SHEET,
   QA_LIST_TEST_IDS as LIST,
+  QA_POLL_OPENED_TEST_IDS as POLL_OPENED,
   QA_REACTION_ROW_TEST_IDS as REACTIONS,
   QA_TABS_TEST_IDS as TABS,
   questionNotTranslatedTestId,
@@ -79,7 +81,7 @@ const list = (props: ListProps = {}) => (
   <QuestionsFixture room={VIEW.room} questions={VIEW.questions} mine={VIEW.mine} {...props}>
     <AskSheetFixture>
       <div style={{ ...PHONE, height: 700, display: 'flex', flexDirection: 'column', gap: 12 }}>
-        <QuestionList presenter="Sam" />
+        <QuestionList presenter={PRESENTER} />
         <AskBar />
       </div>
     </AskSheetFixture>
@@ -98,7 +100,7 @@ function sheet(
         <div style={{ ...PHONE, height: 700, display: 'flex', flexDirection: 'column' }}>
           <div style={{ flex: 1 }} />
           <AskBar />
-          <AskSheet presenter="Sam" />
+          <AskSheet presenter={PRESENTER} />
         </div>
       </AskSheetFixture>
     </QuestionsFixture>
@@ -110,7 +112,10 @@ const rowsOf = (...rows: GuestQuestion[]) =>
   rows.map((row, index) => ({ ...row, number: 20 + index }));
 
 // A whole Questions tab (the real GuestTabs) with a question in every row state, for the fit and template checks.
-function fullTabs() {
+function fullTabs({
+  tab = 'questions',
+  cooling = false,
+}: { tab?: 'slide' | 'questions'; cooling?: boolean } = {}) {
   const questions = [
     ...VIEW.questions,
     ...rowsOf(
@@ -124,10 +129,10 @@ function fullTabs() {
   ];
   return (
     <QuestionsFixture room={VIEW.room} questions={questions} mine={VIEW.mine}>
-      <PhoneReactionsFixture>
+      <PhoneReactionsFixture cooling={cooling} error={cooling ? 'too_many_reactions' : null}>
         <div style={{ ...PHONE, height: 740, display: 'flex', flexDirection: 'column', gap: 12 }}>
           <GuestTabs
-            tab="questions"
+            tab={tab}
             onTab={() => {}}
             activity={OPEN_POLL}
             room={VIEW.room}
@@ -141,70 +146,54 @@ function fullTabs() {
   );
 }
 
-// Every button, tab, chip and tag that can show words: its box holds them (scrollWidth and scrollHeight against the
-// client's), and no word, label or placeholder is an ICU template that skipped formatting.
-async function misfits(page: Page) {
-  return page.evaluate(() => {
-    const out: string[] = [];
-    for (const el of document.querySelectorAll<HTMLElement>(
-      '[data-testid], button, [role="tab"]',
-    )) {
-      if (el.clientWidth === 0 || el.clientHeight === 0) continue;
-      const overflow = getComputedStyle(el).overflow;
-      if (el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 3) {
-        if (overflow === 'auto' || overflow === 'scroll') continue;
-        out.push(
-          `${el.dataset.testid ?? el.tagName}: ${el.scrollWidth}x${el.scrollHeight} in ${el.clientWidth}x${el.clientHeight}`,
-        );
-      }
-    }
-    return out;
-  });
-}
-
-async function templates(page: Page) {
-  return page.evaluate(() => {
-    const out: string[] = [];
-    const bad = (text: string) => /[{}#]/.test(text);
-    const text = document.body.innerText;
-    for (const line of text.split('\n')) if (bad(line)) out.push(line);
-    for (const el of document.querySelectorAll('[aria-label], [placeholder], [title]'))
-      for (const name of ['aria-label', 'placeholder', 'title']) {
-        const value = el.getAttribute(name);
-        if (value !== null && bad(value)) out.push(`${name}: ${value}`);
-      }
-    return out;
-  });
-}
-
 for (const lang of LANGS) {
   const Name = NAME[lang];
   const config = { hooksConfig: { lang } };
   const words = wordsOf(lang);
 
-  test(`GuestQa_WhenReadIn${Name}_ShouldFitEveryTabTagAndButton`, async ({ mount, page }) => {
-    await stubQuestionsApi(page, { view: VIEW });
-    await mount(fullTabs(), config);
+  // Every screen state of the guest's Questions tab, one after the other in one mount: the tabs and list, the reaction row
+  // (Slide tab) with and without its cooling note, the open ask sheet with a name and text, and the poll-opened banner.
+  const walkStates = async (
+    mount: (node: ReactElement) => Promise<{ update(node: ReactElement): Promise<void> }>,
+    page: Page,
+    check: () => Promise<void>,
+  ) => {
+    const inLang = (node: ReactElement) => (
+      <AppLanguageProvider segment={lang}>{node}</AppLanguageProvider>
+    );
+    const component = await mount(inLang(fullTabs()));
     await expect(page.getByTestId(TABS.questionsPanel)).toBeVisible();
-    expect(await misfits(page)).toEqual([]);
+    await check();
 
+    await component.update(inLang(fullTabs({ tab: 'slide' })));
+    await expect(page.getByTestId(REACTIONS.row)).toBeVisible();
+    await check();
+    await component.update(inLang(fullTabs({ tab: 'slide', cooling: true })));
+    await expect(page.getByTestId(REACTIONS.row)).toBeVisible();
+    await check();
+
+    await component.update(inLang(fullTabs()));
     await page.getByTestId(LIST.ask).click();
     await expect(page.getByTestId(SHEET.title)).toBeVisible();
     await page.getByTestId(SHEET.nameSwitch).click();
     await page.getByTestId(SHEET.name).fill('Noor');
     await page.getByTestId(SHEET.text).fill('ใช้ API ของ Slack ได้ไหม?');
-    expect(await misfits(page)).toEqual([]);
+    await check();
+
+    await component.update(inLang(sheet({ pollJustOpened: true })));
+    await expect(page.getByTestId(POLL_OPENED.banner)).toBeVisible();
+    await expect(page.getByTestId(POLL_OPENED.goToPoll)).toBeVisible();
+    await check();
+  };
+
+  test(`GuestQa_WhenReadIn${Name}_ShouldFitEveryTabTagAndButton`, async ({ mount, page }) => {
+    await stubQuestionsApi(page, { view: VIEW });
+    await walkStates(mount, page, () => expectNoCrampedBoxes(page));
   });
 
   test(`GuestQa_WhenReadIn${Name}_ShouldShowNoTemplateText`, async ({ mount, page }) => {
     await stubQuestionsApi(page, { view: VIEW });
-    await mount(fullTabs(), config);
-    await expect(page.getByTestId(TABS.questionsPanel)).toBeVisible();
-    expect(await templates(page)).toEqual([]);
-
-    await page.getByTestId(LIST.ask).click();
-    await expect(page.getByTestId(SHEET.title)).toHaveText(words('Ask a question'));
-    expect(await templates(page)).toEqual([]);
+    await walkStates(mount, page, () => expectNoTemplateWords(page));
   });
 
   test(`QuestionRow_WhenEachTranslationStateReadIn${Name}_ShouldShowTheLabelsOfThatLanguage`, async ({
@@ -244,7 +233,7 @@ for (const lang of LANGS) {
       config,
     );
     const done = page.getByTestId(questionSentAsTestId(20));
-    await expect(done).toContainText(words('Sent to {presenter} as', { presenter: 'Sam' }));
+    await expect(done).toContainText(words('Sent to {presenter} as', { presenter: PRESENTER }));
     await expect(done).toContainText(words('Reads wrong?'));
     await expect(page.getByTestId(questionWithdrawTestId(20))).toHaveText(words('Withdraw'));
     await expect(page.getByTestId(questionWithdrawTestId(20))).toHaveAccessibleName(
@@ -253,10 +242,10 @@ for (const lang of LANGS) {
     const bad = page.getByTestId(questionSentAsTestId(21));
     await expect(bad).toContainText(words('Not translated'));
     await expect(bad).toContainText(
-      words('{presenter} sees it as you wrote it.', { presenter: 'Sam' }),
+      words('{presenter} sees it as you wrote it.', { presenter: PRESENTER }),
     );
     await expect(page.getByTestId(questionSentAsTestId(22))).toHaveText(
-      words('Translating for {presenter}…', { presenter: 'Sam' }),
+      words('Translating for {presenter}…', { presenter: PRESENTER }),
     );
   });
 
@@ -268,7 +257,7 @@ for (const lang of LANGS) {
     await expect(page.getByTestId(SHEET.title)).toHaveText(words('Ask a question'));
     await expect(page.getByTestId(SHEET.text)).toHaveAttribute(
       'placeholder',
-      words('What would you like {presenter} to answer?', { presenter: 'Sam' }),
+      words('What would you like {presenter} to answer?', { presenter: PRESENTER }),
     );
     await expect(page.getByTestId(SHEET.send)).toHaveText(words('Send anonymously'));
     await expect(page.getByTestId(SHEET.languageNote)).toContainText(
@@ -364,7 +353,22 @@ for (const lang of LANGS) {
   );
   shot('AskSheetQueued', 'sheet-queued', none, sheet({ asking: 'queued' }));
   shot('AskSheetPollOpened', 'sheet-poll', none, sheet({ pollJustOpened: true }));
+  shot(
+    'AskSheetAnonymousWithText',
+    'sheet-anonymous-text',
+    async (page) => {
+      await page.getByTestId(SHEET.text).fill('ใช้ API ของ Slack ได้ไหม?');
+    },
+    sheet(),
+  );
   shot('AskSheetSameLanguage', 'sheet-same', none, sheet({ speakerLanguage: lang }));
+  // The reader line for a speaker who reads another language than the guest (German for English readers).
+  shot(
+    'AskSheetOtherLanguage',
+    'sheet-other',
+    none,
+    sheet({ speakerLanguage: lang === 'en' ? 'de' : 'en' }),
+  );
   shot(
     'ReactionRow',
     'reactions',
@@ -459,7 +463,7 @@ test('GuestQa_WhenThaiSitsNextToLatinInTheAskSheet_ShouldNotClipOrOverflow', asy
     .getByTestId(SHEET.text)
     .evaluate((el) => el.scrollWidth <= el.clientWidth + 1);
   expect(fits).toBe(true);
-  expect(await misfits(page)).toEqual([]);
+  await expectNoCrampedBoxes(page);
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
@@ -547,13 +551,15 @@ test('QuestionRow_WhenOwnQuestionInEachSentAsState_ShouldShowTheExactLabels', as
   const waiting = { ...own, sentAs: { text: null, language: 'en', state: 'pending' as const } };
   await mount(list({ questions: rowsOf(own, ownFailed, waiting) }));
   const done = page.getByTestId(questionSentAsTestId(20));
-  await expect(done).toContainText('Sent to Sam as');
+  await expect(done).toContainText('Sent to Sam Rivera as');
   await expect(done).toContainText('Reads wrong?');
   await expect(page.getByTestId(questionWithdrawTestId(20))).toHaveText('Withdraw');
   const bad = page.getByTestId(questionSentAsTestId(21));
   await expect(bad).toContainText('Not translated');
-  await expect(bad).toContainText('Sam sees it as you wrote it.');
-  await expect(page.getByTestId(questionSentAsTestId(22))).toHaveText('Translating for Sam…');
+  await expect(bad).toContainText('Sam Rivera sees it as you wrote it.');
+  await expect(page.getByTestId(questionSentAsTestId(22))).toHaveText(
+    'Translating for Sam Rivera…',
+  );
 });
 
 test('GuestTabs_WhenLanguageSwitchedAfterPollNote_ShouldRewordTheNote', async ({ mount, page }) => {

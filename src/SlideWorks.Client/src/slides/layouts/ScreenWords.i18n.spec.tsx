@@ -3,6 +3,7 @@ import type { JSX } from 'react';
 import type { Page } from 'playwright/test';
 import { createI18n, uiLanguageOf } from '@slideworks/core/i18n/i18n';
 import type { DeckPlaySlide } from '../../api/types';
+import { expectNoCrampedScreenBoxes, expectNoTemplateWords } from '../../guest/i18nFitBoxes';
 import { ScreenLanguage } from '../../i18n/ScreenLanguage';
 import { OpenResponseScreenLive } from '../../openResponses/OpenResponseScreenLive';
 import type { OpenResponseControlView } from '../../openResponses/types';
@@ -241,6 +242,44 @@ async function cardPlayer(
   await expect(page.getByTestId('slide-1')).toBeVisible();
 }
 
+type Mount = Parameters<typeof mountPlayer>[0];
+
+// The whole Q&A slide through QaScreenLive, the control view naming the speaker's language.
+async function mountLive(mount: Mount, page: Page, speaker: string) {
+  const hub = await stubDeckHub(page, { audience: { state: guestView('live').state } });
+  await page.route('**/api/decks/*/live', (route) =>
+    route.fulfill({
+      json: {
+        sessionId: 'session-1',
+        code: live.code,
+        codeLabel: live.codeLabel,
+        joinUrl: live.joinUrl,
+        hostLabel: live.hostLabel,
+        live: true,
+        joinedCount: 41,
+        joinBar: false,
+        readingIn: null,
+      },
+    }),
+  );
+  await stubQaControlApi(page, deckPlay.id, {
+    control: qaControlView('live', { speakerLanguage: speaker }),
+  });
+  await mount(
+    <JoinProvider deckId={deckPlay.id} join={live} owner>
+      <QaScreenLive deckId={deckPlay.id} owner>
+        <SlideRenderer
+          slide={{ number: QA_SLIDE_NUMBER, layout: 'qa', part: null, deepDive: false, slots: {} }}
+          deck={deckIn()}
+          total={6}
+          step={0}
+        />
+      </QaScreenLive>
+    </JoinProvider>,
+  );
+  await expect.poll(() => hub.watches.length).toBeGreaterThanOrEqual(1);
+}
+
 // The slide's own boxes hold their words: no element on the slide is cut off or overflows the frame.
 async function overflowing(page: Page) {
   return page.getByTestId('slide-frame').evaluate((frame) => {
@@ -404,49 +443,68 @@ for (const speaker of SPEAKERS) {
     mount,
     page,
   }) => {
-    const hub = await stubDeckHub(page, { audience: { state: guestView('live').state } });
-    await page.route('**/api/decks/*/live', (route) =>
-      route.fulfill({
-        json: {
-          sessionId: 'session-1',
-          code: live.code,
-          codeLabel: live.codeLabel,
-          joinUrl: live.joinUrl,
-          hostLabel: live.hostLabel,
-          live: true,
-          joinedCount: 41,
-          joinBar: false,
-          readingIn: null,
-        },
-      }),
-    );
-    await stubQaControlApi(page, deckPlay.id, {
-      control: qaControlView('live', { speakerLanguage: speaker }),
-    });
-    await mount(
-      <JoinProvider deckId={deckPlay.id} join={live} owner>
-        <QaScreenLive deckId={deckPlay.id} owner>
-          <SlideRenderer
-            slide={{
-              number: QA_SLIDE_NUMBER,
-              layout: 'qa',
-              part: null,
-              deepDive: false,
-              slots: {},
-            }}
-            deck={deckIn()}
-            total={6}
-            step={0}
-          />
-        </QaScreenLive>
-      </JoinProvider>,
-    );
-    await expect.poll(() => hub.watches.length).toBeGreaterThanOrEqual(1);
+    await mountLive(mount, page, speaker);
     await expect(page.getByTestId(QA.kicker)).toHaveText(words('Q&A'));
     await expect(page.getByTestId('slide-frame')).toHaveScreenshot(
       `screen-words-live-${speaker}.png`,
     );
   });
+
+  // Every screen state the screenshots show, each fit and template checked in this speaker's language (Do 3).
+  const STATES: Record<string, (mount: Mount, page: Page) => Promise<void>> = {
+    Card: async (mount, page) => {
+      await stubApi(page, {});
+      await cardPlayer(mount, page, speaker, qaControlView('live'));
+      await expect(page.getByTestId(CARD.card)).toBeVisible();
+    },
+    QaSlide: async (mount) => void (await mount(qaSlide(speaker, viewOf(five()), live))),
+    QaSlideOneUp: async (mount) =>
+      void (await mount(
+        qaSlide(speaker, viewOf([question(1, { onScreen: true }), question(2)]), live),
+      )),
+    QaSlideEmpty: async (mount) => void (await mount(qaSlide(speaker, viewOf([]), live))),
+    QaSlideNotLive: async (mount) => void (await mount(qaSlide(speaker, viewOf(five()), notLive))),
+    QaSlideClosed: async (mount) => void (await mount(qaSlide(speaker, closedView(), live))),
+    QaSlideNoLiveData: async (mount) => void (await mount(qaSlide(speaker, null, notLive))),
+    PollSlide: async (mount) =>
+      void (await mount(
+        pollSlide(
+          speaker,
+          pollControlView('open', { roomSeesCounts: true, answered: 38, counts: [7, 17, 10, 4] }),
+          live,
+        ),
+      )),
+    PollSlideHidden: async (mount) =>
+      void (await mount(pollSlide(speaker, pollControlView('open'), live))),
+    JoinSlide: async (mount) => void (await mount(joinSlide(speaker))),
+    JoinSlideNotLive: async (mount) => void (await mount(joinSlide(speaker, {}, notLive))),
+    Chrome: async (mount) => void (await mount(chromeSlide(speaker))),
+    DraftStamp: async (mount) => void (await mount(titleStamp(speaker))),
+    WordCloud: async (mount, page) => {
+      await stubCloud(page);
+      await mount(cloudScreen(speaker));
+      await expect(page.getByTestId('word-cloud-word-0')).toBeVisible();
+    },
+    QaScreenLive: async (mount, page) => {
+      await mountLive(mount, page, speaker);
+      await expect(page.getByTestId(QA.kicker)).toHaveText(words('Q&A'));
+    },
+  };
+  for (const [state, show] of Object.entries(STATES)) {
+    test(`ScreenWords_When${state}Reads${Name}_ShouldFitEveryBox`, async ({ mount, page }) => {
+      await show(mount, page);
+      await expect(page.getByTestId('slide-frame').first()).toBeVisible();
+      await expectNoCrampedScreenBoxes(page);
+    });
+    test(`ScreenWords_When${state}Reads${Name}_ShouldShowNoTemplateText`, async ({
+      mount,
+      page,
+    }) => {
+      await show(mount, page);
+      await expect(page.getByTestId('slide-frame').first()).toBeVisible();
+      await expectNoTemplateWords(page);
+    });
+  }
 }
 
 test('ScreenWords_WhenTheGuestReadsJapaneseAndTheSpeakerThai_ShouldKeepTheScreenInThai', async ({

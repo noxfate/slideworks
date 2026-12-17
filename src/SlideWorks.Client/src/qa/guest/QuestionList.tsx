@@ -112,7 +112,7 @@ export function QuestionList({ presenter }: QuestionListProps) {
             <span
               data-testid={QA_LIST_TEST_IDS.openCount}
               aria-hidden
-              className="text-[12px] leading-none font-semibold whitespace-nowrap text-(--sw-muted)"
+              className="text-[12px] leading-[1.2] font-semibold whitespace-nowrap text-(--sw-muted)"
             >
               {t('{count, plural, other {# open}}', { count: open.length })}
             </span>
