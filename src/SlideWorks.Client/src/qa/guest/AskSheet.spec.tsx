@@ -595,3 +595,11 @@ test('screenshot: AskSheet_WhenReadingAnotherLanguage_ShouldMatchScreenshot', as
   await expect(page.getByTestId(ID.languageNote)).toBeVisible();
   await expect(page).toHaveScreenshot('ask-sheet-other-language.png');
 });
+
+test('AskSheet_WhenTheQuestionMixesThaiAndLatin_ShouldSendItUnchanged', async ({ mount, page }) => {
+  const asked: Array<[string, string | null]> = [];
+  await mount(sheet({ onAsk: (text, name) => asked.push([text, name]) }));
+  await page.getByTestId(ID.text).fill('ใช้ API ของ Slack ได้ไหม?');
+  await page.getByTestId(ID.send).click();
+  expect(asked).toEqual([['ใช้ API ของ Slack ได้ไหม?', null]]);
+});
