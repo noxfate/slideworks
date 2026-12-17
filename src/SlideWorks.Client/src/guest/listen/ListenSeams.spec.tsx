@@ -77,6 +77,11 @@ test('ListenSeams_WhenWebListeningRuns_ShouldMountTheListeningStripForEachStatus
   await expect(status).toHaveText('resumable');
   await expect(page.getByTestId(LISTEN_TEST_IDS.resume)).toBeVisible();
   await expect(page.getByTestId(CAPTIONS.guestLine).first()).toBeVisible();
+  // The rows start again from the feed's finals once listening stops (C2, C5), not from stale rows.
+  await expect(page.getByTestId(CAPTIONS.guestRow).first()).toBeVisible();
+  await expect(page.getByTestId(CAPTIONS.guestStrip)).toContainText(line.text, {
+    useInnerText: true,
+  });
   expect(await calls(page)).toEqual([true, false]);
 
   // noVoice: a fresh start whose first line has no voice falls back to the reading strip.

@@ -227,15 +227,76 @@ test('SubtitleStrip_WhenThaiPartialIsRetranslated_ShouldChangeOnlyTheRowBeingWri
   await page.addInitScript(() => sessionStorage.setItem('sw-guest-language:482913', 'th'));
   const { hub } = await openGuest(page, mount);
   hub.pushAudienceEvent(captionsState('pausedLeftApp', LIVE));
-  hub.pushAudienceEvent(captionLine('finalTranslated', { seq: 1, text: 'ขั้นแรก ที่ต้องแบ่ง' }));
-  hub.pushAudienceEvent(captionLine('partial', { seq: 2, lang: 'th', text: 'แล้ว จะทำ ต่อ' }));
-  await expect(page.getByTestId(IDS.guestPartial)).toHaveText('แล้ว จะทำ ต่อ');
+  // One partial long enough to fill the top row and run on to the bottom one.
+  const words = (tail: string) =>
+    `${Array.from({ length: 6 }, () => 'ขั้นแรก ที่ต้องแบ่ง').join(' ')} ${tail}`;
+  hub.pushAudienceEvent(
+    captionLine('partial', { seq: 2, lang: 'th', text: words('แล้ว จะทำ ต่อ') }),
+  );
+  await expect(rows(page)).toHaveCount(2);
+  const top = await rows(page).first().innerText();
+  const bottom = await rows(page).last().innerText();
 
-  // The next translation of the same partial (about every 1.5 s) words it differently.
-  hub.pushAudienceEvent(captionLine('partial', { seq: 2, lang: 'th', text: 'จากนั้น จะทำ ต่อไป' }));
-  await expect(page.getByTestId(IDS.guestPartial)).toHaveText('จากนั้น จะทำ ต่อไป');
+  // The next translation of the same partial (about every 1.5 s) words both rows differently: only the bottom changes.
+  hub.pushAudienceEvent(
+    captionLine('partial', {
+      seq: 2,
+      lang: 'th',
+      text: words('จากนั้น จะทำ ต่อไป').replace(/ขั้นแรก/g, 'ก่อนอื่น'),
+    }),
+  );
+  await expect(rows(page).last()).not.toHaveText(bottom);
+  await expect(rows(page)).toHaveCount(2);
+  expect(await rows(page).first().innerText()).toBe(top);
+});
+
+test('SubtitleStrip_WhenPausedThenLiveAgain_ShouldStartTheRowsAgainWithoutStaleRows', async ({
+  mount,
+  page,
+}) => {
+  await page.setViewportSize(PORTRAIT);
+  const { hub } = await openGuest(page, mount);
+  hub.pushAudienceEvent(captionsState('pausedLeftApp', LIVE));
+  hub.pushAudienceEvent(
+    captionLine('finalNotTranslated', { lang: 'en', seq: 1, text: SHORT, translated: true }),
+  );
   await expect(rows(page)).toHaveCount(1);
-  await expect(page.getByTestId(IDS.guestLine)).toHaveText('ขั้นแรก ที่ต้องแบ่ง');
+
+  hub.pushAudienceEvent(captionsState('reconnecting'));
+  await expect(page.getByTestId(IDS.guestReconnecting)).toBeVisible();
+  await expect(rows(page)).toHaveCount(0);
+  hub.pushAudienceEvent(captionsState('pausedLeftApp', LIVE));
+  await expect(rows(page)).toHaveCount(1);
+  await expect(page.getByTestId(IDS.guestLine)).toHaveCount(1);
+  await expect(page.getByTestId(IDS.guestLine)).toHaveText(SHORT);
+});
+
+test('SubtitleStrip_WhenOnlyThePartialCarriesSource_ShouldShowTheDebugLinesNotRows', async ({
+  mount,
+  page,
+}) => {
+  await page.setViewportSize(PORTRAIT);
+  const { hub } = await openGuest(page, mount);
+  hub.pushAudienceEvent(captionsState('pausedLeftApp', LIVE));
+  hub.pushAudienceEvent(captionLine('partial', { seq: 2, source: 'So the first thing' }));
+
+  await expect(page.getByTestId(IDS.guestSource)).toHaveText('So the first thing');
+  await expect(page.getByTestId(IDS.guestPartial)).toHaveText(captionLine('partial').text);
+  await expect(rows(page)).toHaveCount(0);
+});
+
+test('SubtitleStrip_WhenRowsShow_ShouldUseTheUprightFont', async ({ mount, page }) => {
+  await page.setViewportSize(PORTRAIT);
+  const { hub } = await openGuest(page, mount);
+  hub.pushAudienceEvent(captionsState('pausedLeftApp', LIVE));
+  hub.pushAudienceEvent(
+    captionLine('finalNotTranslated', { lang: 'en', seq: 1, text: SHORT, translated: true }),
+  );
+  const style = await page.getByTestId(IDS.guestLine).evaluate((el) => ({
+    size: getComputedStyle(el).fontSize,
+    weight: getComputedStyle(el).fontWeight,
+  }));
+  expect(style).toEqual({ size: '14.5px', weight: '500' });
 });
 
 test('screenshot: SubtitleStrip_WhenLive_ShouldMatchScreenshot', async ({ mount, page }) => {

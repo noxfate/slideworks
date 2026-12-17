@@ -62,11 +62,14 @@ export function SubtitleStrip({
 }): ReactNode {
   const { state, lines, partial } = feed;
   const { status } = useListen();
-  // The rows run while the strip shows its lines (C2); hiding starts them again from nothing.
-  const rowsView = useCaptionRows({ lines, partial }, !hidden);
   // Listening replaces the header row (Listen and Hide give way to Stop) and the lines; a hidden strip keeps its Show button.
   const listeningStrip =
     !hidden && (status === 'listening' || status === 'paused' || status === 'pausedHeadphones');
+  // The rows run only while the strip shows them (C2, C5): live, not hidden and not listening. Anything else resets them.
+  const rowsView = useCaptionRows(
+    { lines, partial },
+    state?.state === 'live' && !hidden && !listeningStrip,
+  );
   const resumable = status === 'resumable';
   if (!state || state.state === 'off') return null;
   const running = state.state === 'live';
@@ -97,7 +100,7 @@ export function SubtitleStrip({
         <div
           role="log"
           aria-live="polite"
-          className={`text-sm leading-[21px] ${debug ? 'flex flex-col gap-1' : 'h-[42px] overflow-hidden'}`}
+          className={`text-[14.5px] font-medium leading-[21px] ${debug ? 'flex flex-col gap-1' : 'h-[42px] overflow-hidden'}`}
         >
           {!running && (
             <div className="text-(--sw-night-2)">
