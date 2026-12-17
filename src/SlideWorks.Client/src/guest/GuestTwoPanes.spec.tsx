@@ -62,6 +62,8 @@ async function follow(page: Page, mount: Mount, options: Options = {}) {
   await mount(<AppRoutes />, { hooksConfig: { route: '/j/482913' } });
   await expect(page.getByTestId(GUEST_TEST_IDS.following)).toBeVisible({ timeout: 15_000 });
   if (captions) {
+    // The page can show before its hub connection opens; pushing earlier throws.
+    await expect.poll(() => hub.audienceJoins.length, { timeout: 15_000 }).toBeGreaterThan(0);
     hub.pushAudienceEvent(captionsState('pausedLeftApp', { state: 'live', pausedBy: null }));
     hub.pushAudienceEvent(captionLine('finalTranslated'));
   }
