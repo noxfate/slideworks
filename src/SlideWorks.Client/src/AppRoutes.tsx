@@ -1,6 +1,7 @@
 import { Navigate, Outlet, useRoutes, type RouteObject } from 'react-router-dom';
 import { App } from './App';
 import { DeviceSignInGate } from './DeviceSignInGate';
+import { AppLanguageLayout } from './i18n/AppLanguage';
 import { GuestRoute } from './guest/GuestRoute';
 import { JoinCodePage } from './guest/JoinCodePage';
 import { AdminTranslationsPage } from './pages/AdminTranslationsPage';
@@ -47,9 +48,18 @@ const routes: RouteObject[] = [
   { path: '/d/:id', element: <PlayerPage /> },
   // The guest pages (SW-5 J5): anyone with a join code, no sign-in. /j/{code} is what both hosts serve; the bare /{code}
   // is for the join host. A segment that is not six digits is not a code.
-  { path: '/join', element: <JoinCodePage /> },
-  { path: '/j/:code', element: <GuestRoute /> },
-  { path: '/:code', element: <GuestRoute /> },
+  // Each also takes one language segment in front (/th/j/{code}, C10); AppLanguageLayout reads it.
+  {
+    element: <AppLanguageLayout />,
+    children: [
+      { path: '/join', element: <JoinCodePage /> },
+      { path: '/j/:code', element: <GuestRoute /> },
+      { path: '/:code', element: <GuestRoute /> },
+      { path: '/:lang/join', element: <GuestRoute join /> },
+      { path: '/:lang/j/:code', element: <GuestRoute /> },
+      { path: '/:lang/:code', element: <GuestRoute /> },
+    ],
+  },
   // The app's speaker view (SW-884 L7): opened with a render token in the fragment, no sign-in.
   { path: '/render/:id/speaker', element: <SpeakerViewPage /> },
   { path: '/render/:id/:n', element: <RenderPage /> },

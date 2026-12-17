@@ -150,6 +150,8 @@ public class AnonymousRoutesTests : ApiTestFixture
     // With no SLIDEWORKS_JOIN_URL there is no join host: the app host serves the keypad and a join link itself (J7).
     [TestCase("/join")]
     [TestCase("/j/482913")]
+    [TestCase("/th/join")]
+    [TestCase("/th/482913")]
     public async Task NoJoinUrl_WhenAppHost_ShouldServeJoinAndJ(string path)
     {
         using var anonymous = Factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });

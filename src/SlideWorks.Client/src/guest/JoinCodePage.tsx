@@ -7,7 +7,7 @@ import {
   type FocusEvent,
   type KeyboardEvent,
 } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { JOIN_CODE_LENGTH, JOIN_CODE_TEST_IDS, joinCodeBoxTestId } from './testIds';
 
 // Why the digits are being asked for again: the code has no session, or too many wrong codes were tried. The page says
@@ -36,6 +36,9 @@ type RetryState = { retry: string };
 // could not open and the error.
 export function JoinCodePage({ code, error }: { code?: string; error?: JoinCodeError }) {
   const navigate = useNavigate();
+  // A language segment in the address stays through the keypad (C10).
+  const { lang } = useParams();
+  const prefix = lang === undefined ? '' : `/${lang}`;
   const location = useLocation();
   const retry = (location.state as Partial<RetryState> | null)?.retry;
   const [digits, setDigits] = useState<string[]>(() =>
@@ -67,14 +70,15 @@ export function JoinCodePage({ code, error }: { code?: string; error?: JoinCodeE
     }
     // GuestPage already rejected this code: leave through /join so that /j/{code} loads it again.
     if (value === code)
-      navigate('/join', { replace: true, state: { retry: value } satisfies RetryState });
-    else navigate(`/j/${value}`, { replace: true });
+      navigate(`${prefix}/join`, { replace: true, state: { retry: value } satisfies RetryState });
+    else navigate(`${prefix}/j/${value}`, { replace: true });
   };
 
   // Arrived to retry the same code: continue to it now.
   useEffect(() => {
-    if (retry && retry.length === JOIN_CODE_LENGTH) navigate(`/j/${retry}`, { replace: true });
-  }, [retry, navigate]);
+    if (retry && retry.length === JOIN_CODE_LENGTH)
+      navigate(`${prefix}/j/${retry}`, { replace: true });
+  }, [retry, navigate, prefix]);
 
   // Focus: the first box on a fresh keypad, the error after a wrong code (every time one is shown).
   useEffect(() => {

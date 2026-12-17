@@ -7,9 +7,15 @@
    only in component files aren't silently dropped from CT builds. */
 @source './**/*.{ts,tsx}';
 
+/* The two font tokens are `inline`: a var() inside a custom property resolves where the property is declared (:root), where
+   tokens.css's later :root rule beats notoStacks.css's :lang() and every language gets the Japanese-first Han stack. Inlined,
+   var(--sw-noto-stack) resolves on the element that uses the font, under the page's lang (C4). */
+@theme inline {
+  --font-sans: 'Inter', var(--sw-noto-stack), system-ui, sans-serif;
+  --font-head: 'Plus Jakarta Sans', 'Inter', var(--sw-noto-stack), system-ui, sans-serif;
+}
+
 @theme {
-  --font-sans: 'Inter', system-ui, sans-serif;
-  --font-head: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, monospace;
 
   /* The app's light ledger chrome (the slides use src/theme/tokens.css). */
@@ -49,7 +55,7 @@
     margin: 0;
     background: var(--color-ground);
     color: var(--color-ink);
-    font-family: var(--font-sans);
+    @apply font-sans;
     -webkit-font-smoothing: antialiased;
   }
 

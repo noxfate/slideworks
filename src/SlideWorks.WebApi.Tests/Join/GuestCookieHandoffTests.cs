@@ -67,6 +67,31 @@ public class GuestCookieHandoffTests : ApiTestFixture
         response.Headers.Contains("Set-Cookie").ShouldBeFalse();
     }
 
+    // A catalogue language segment in front of the guest paths (C10) is still a guest page; an unknown one is not.
+    [TestCase("/th/123456")]
+    [TestCase("/th/j/123456")]
+    [TestCase("/th/join")]
+    [TestCase("/zh-Hant/j/123456")]
+    public async Task GuestPage_WhenLanguagePrefixed_ShouldSetTheGuestCookie(string path)
+    {
+        using var anonymous = ClientFor(TestUser.Anonymous);
+
+        using var response = await anonymous.SendAsync(Page(app: true, header: GUEST, cookie: null, path: path));
+
+        response.Headers.GetValues("Set-Cookie").Single().ShouldStartWith($"{GuestCookie.NAME}={GUEST};");
+    }
+
+    [TestCase("/xx/123456")]
+    [TestCase("/xx/j/123456")]
+    public async Task GuestPage_WhenUnknownPrefix_ShouldNotSetTheGuestCookie(string path)
+    {
+        using var anonymous = ClientFor(TestUser.Anonymous);
+
+        using var response = await anonymous.SendAsync(Page(app: true, header: GUEST, cookie: null, path: path));
+
+        response.Headers.Contains("Set-Cookie").ShouldBeFalse();
+    }
+
     // Only the app, only a guest page: a browser sending the header, or another path, gets nothing handed over.
     [Test]
     public async Task GuestPage_WhenNotTheAppOrNotAGuestPage_ShouldNotSetTheGuestCookie()

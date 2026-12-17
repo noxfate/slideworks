@@ -12,6 +12,9 @@ import {
   me,
   sampleDeck,
 } from './test-support/fixtures/screens';
+import { guestView } from './test-support/fixtures/guestStates';
+import { stubDeckHub } from './test-support/stubDeckHub';
+import { GUEST_TEST_IDS, JOIN_CODE_TEST_IDS } from './guest/testIds';
 import { stubApi } from './test-support/stubApi';
 import { stubPlaybooksApi } from './test-support/stubPlaybooksApi';
 import { stubTemplatesApi } from './test-support/stubTemplatesApi';
@@ -421,4 +424,51 @@ test('/admin/translations renders inside the shell with the admin sub-nav', asyn
     page.getByRole('navigation', { name: 'Admin' }).getByRole('link', { name: 'Translations' }),
   ).toHaveAttribute('aria-current', 'page');
   await expect(page.getByRole('tab')).toHaveCount(3);
+});
+
+const guestJoinPath = '/api/join/482913';
+
+async function stubGuest(page: Parameters<typeof stubApi>[0]) {
+  await stubDeckHub(page, { audience: { state: guestView('live').state } });
+  await stubApi(page, { [guestJoinPath]: { json: guestView('live') } });
+}
+
+test.describe('guest language routes', () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  test('AppRoutes_WhenThCode_ShouldRenderGuestPage', async ({ mount, page }) => {
+    await stubGuest(page);
+    await mount(<AppRoutes />, { hooksConfig: { route: '/th/482913' } });
+    await expect(page.getByTestId(GUEST_TEST_IDS.page)).toBeVisible();
+    await expect(page.locator('html')).toHaveAttribute('lang', 'th');
+  });
+
+  test('AppRoutes_WhenZhHantJCode_ShouldRenderGuestPage', async ({ mount, page }) => {
+    await stubGuest(page);
+    await mount(<AppRoutes />, { hooksConfig: { route: '/zh-hant/j/482913' } });
+    await expect(page.getByTestId(GUEST_TEST_IDS.page)).toBeVisible();
+    await expect(page.locator('html')).toHaveAttribute('lang', 'zh-Hant');
+  });
+
+  test('AppRoutes_WhenThJoin_ShouldRenderJoinPage', async ({ mount, page }) => {
+    await mount(<AppRoutes />, { hooksConfig: { route: '/th/join' } });
+    await expect(page.getByTestId(JOIN_CODE_TEST_IDS.page)).toBeVisible();
+  });
+
+  test('AppRoutes_WhenBareCode_ShouldRenderGuestPage', async ({ mount, page }) => {
+    await stubGuest(page);
+    await mount(<AppRoutes />, { hooksConfig: { route: '/482913' } });
+    await expect(page.getByTestId(GUEST_TEST_IDS.page)).toBeVisible();
+  });
+
+  test('AppRoutes_WhenUnknownSegment_ShouldGoToDecks', async ({ mount, page }) => {
+    await stubApi(page, { '/api/me': { json: me } });
+    await mount(
+      <LocationProbe>
+        <AppRoutes />
+      </LocationProbe>,
+      { hooksConfig: { route: '/xx/482913' } },
+    );
+    await expect(page.getByTestId('location')).toHaveText('/decks');
+  });
 });
