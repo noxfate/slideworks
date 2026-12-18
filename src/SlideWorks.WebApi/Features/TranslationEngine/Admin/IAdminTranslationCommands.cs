@@ -16,4 +16,8 @@ public interface IAdminTranslationCommands
 
     // Turns the caption debug switch on or off; the row is made on the first switch.
     Task<AdminTranslationsView> SetCaptionDebugAsync(SetCaptionDebugRequest request, CancellationToken cancellationToken);
+
+    // Turns the translation log on or off (SW-1462 C2); the row is made on the first switch with caption debug off, and
+    // neither switch changes the other.
+    Task<AdminTranslationsView> SetTranslationLogAsync(SetTranslationLogRequest request, CancellationToken cancellationToken);
 }

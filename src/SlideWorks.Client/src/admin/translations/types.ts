@@ -33,6 +33,8 @@ export type AdminTranslationsView = {
   // Caption debug: while on, translated captions carry the text they came from, and the big screen and the guest strip
   // show the two side by side.
   captionDebug: boolean;
+  // The translation log switch: while on, every final caption line keeps its heard, cleaned and translated text.
+  translationLog: boolean;
 };
 
 // What an OpenRouter card shows beyond AdminModelCard. The words are the server's.

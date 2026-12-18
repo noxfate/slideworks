@@ -21,7 +21,8 @@ public sealed class AdminTranslationCommands(
     TranslationModels models,
     TimeProvider time,
     ICurrentActor actor,
-    IAdminTranslationViews views) : IAdminTranslationCommands
+    IAdminTranslationViews views,
+    ILogger<AdminTranslationCommands> logger) : IAdminTranslationCommands
 {
     private const string NOT_CONFIGURED = "That model isn't in the server config.";
     private const string SETTINGS_SAVEPOINT = "settings_row";
@@ -138,14 +139,28 @@ public sealed class AdminTranslationCommands(
         return await views.BuildAsync(cancellationToken);
     }
 
-    public async Task<AdminTranslationsView> SetCaptionDebugAsync(SetCaptionDebugRequest request, CancellationToken cancellationToken)
+    public Task<AdminTranslationsView> SetCaptionDebugAsync(SetCaptionDebugRequest request, CancellationToken cancellationToken)
+        => SwitchAsync(row => row.CaptionDebug = request.On, cancellationToken);
+
+    public async Task<AdminTranslationsView> SetTranslationLogAsync(SetTranslationLogRequest request, CancellationToken cancellationToken)
+    {
+        var view = await SwitchAsync(row => row.TranslationLog = request.On, cancellationToken);
+        logger.LogInformation("Translation log turned {On} by {UserId}", request.On ? "on" : "off", actor.PresenterId);
+        return view;
+    }
+
+    // Writes one switch on the debug settings row, made on the first switch with every other switch off. Changing one
+    // switch never changes another (SW-1462 D8).
+    private async Task<AdminTranslationsView> SwitchAsync(Action<TranslationDebugSettingsRow> apply, CancellationToken cancellationToken)
     {
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         var now = time.GetUtcNow();
         var row = await db.TranslationDebugSettings.SingleOrDefaultAsync(cancellationToken);
         if (row is null)
         {
-            db.TranslationDebugSettings.Add(new TranslationDebugSettingsRow { CaptionDebug = request.On, ChangedAt = now, ChangedByUserId = actor.PresenterId });
+            var fresh = new TranslationDebugSettingsRow { ChangedAt = now, ChangedByUserId = actor.PresenterId };
+            apply(fresh);
+            db.TranslationDebugSettings.Add(fresh);
             // On Postgres a failed statement aborts the open transaction, so the insert runs under a savepoint the clash rolls back to.
             await transaction.CreateSavepointAsync(DEBUG_SAVEPOINT, cancellationToken);
             try
@@ -162,7 +177,7 @@ public sealed class AdminTranslationCommands(
         }
         if (row is not null)
         {
-            row.CaptionDebug = request.On;
+            apply(row);
             row.ChangedAt = now;
             row.ChangedByUserId = actor.PresenterId;
             await db.SaveChangesAsync(cancellationToken);

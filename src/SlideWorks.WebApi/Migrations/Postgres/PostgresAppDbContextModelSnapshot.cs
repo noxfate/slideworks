@@ -425,6 +425,9 @@ namespace SlideWorks.WebApi.Migrations.Postgres
                     b.Property<int>("SendMs")
                         .HasColumnType("integer");
 
+                    b.Property<string>("Text")
+                        .HasColumnType("text");
+
                     b.Property<string>("TranslateModelId")
                         .HasColumnType("text");
 
@@ -446,6 +449,9 @@ namespace SlideWorks.WebApi.Migrations.Postgres
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
+
+                    b.Property<string>("CleanedText")
+                        .HasColumnType("text");
 
                     b.Property<string>("CleanupModelId")
                         .HasColumnType("text");
@@ -470,8 +476,17 @@ namespace SlideWorks.WebApi.Migrations.Postgres
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<DateTimeOffset?>("LogClearedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("Logged")
+                        .HasColumnType("boolean");
+
                     b.Property<DateTimeOffset>("ReceivedAt")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("RevisedText")
+                        .HasColumnType("text");
 
                     b.Property<Guid>("RunId")
                         .HasColumnType("uuid");
@@ -495,6 +510,8 @@ namespace SlideWorks.WebApi.Migrations.Postgres
                     b.HasKey("Id");
 
                     b.HasIndex("DeckId");
+
+                    b.HasIndex("Logged", "RunId");
 
                     b.HasIndex("RunId", "Seq")
                         .IsUnique();
@@ -1830,6 +1847,9 @@ namespace SlideWorks.WebApi.Migrations.Postgres
 
                     b.Property<Guid?>("ChangedByUserId")
                         .HasColumnType("uuid");
+
+                    b.Property<bool>("TranslationLog")
+                        .HasColumnType("boolean");
 
                     b.HasKey("Id");
 

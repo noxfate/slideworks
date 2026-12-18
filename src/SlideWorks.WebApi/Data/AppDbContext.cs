@@ -642,6 +642,8 @@ public abstract class AppDbContext(DbContextOptions options) : DbContext(options
             line.HasOne<Deck>().WithMany().HasForeignKey(l => l.DeckId).OnDelete(DeleteBehavior.Restrict);
             line.HasIndex(l => new { l.RunId, l.Seq }).IsUnique();
             line.HasIndex(l => l.DeckId);
+            // The translation log's talks list and reads (SW-1462 C1).
+            line.HasIndex(l => new { l.Logged, l.RunId });
             line.Property(l => l.CleanupOutcome).HasConversion<string>();
         });
 

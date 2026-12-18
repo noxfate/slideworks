@@ -6,7 +6,8 @@ namespace SlideWorks.WebApi.Features.TranslationEngine.Admin;
 // unordered pair of catalogue languages. OpenRouterKeySet says whether the server has an OpenRouter key; OpenRouterModels
 // holds one entry per live OpenRouter model, in Models order; RemovedModels names each removed OpenRouter model a live pair
 // row still names (SW-1261 C5). CaptionDebug is the caption debug switch: while on, translated captions also carry the
-// text they were translated from, and the big screen and the guest strip show the two side by side.
+// text they were translated from, and the big screen and the guest strip show the two side by side. TranslationLog is the
+// translation log switch (SW-1462 C2): while on, every final caption line keeps its heard, cleaned and translated text.
 public sealed record AdminTranslationsView(
     IReadOnlyList<AdminModelCard> Models,
     string? DefaultModelId,
@@ -17,4 +18,5 @@ public sealed record AdminTranslationsView(
     bool OpenRouterKeySet,
     IReadOnlyList<AdminOpenRouterModel> OpenRouterModels,
     IReadOnlyList<AdminRemovedModel> RemovedModels,
-    bool CaptionDebug);
+    bool CaptionDebug,
+    bool TranslationLog);

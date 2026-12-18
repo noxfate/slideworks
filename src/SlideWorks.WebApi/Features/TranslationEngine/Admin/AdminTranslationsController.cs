@@ -34,6 +34,14 @@ public class AdminTranslationsController(IAdminTranslationViews views, IAdminTra
     public Task<AdminTranslationsView> SetCaptionDebug(SetCaptionDebugRequest request, CancellationToken cancellationToken)
         => commands.SetCaptionDebugAsync(request, cancellationToken);
 
+    [HttpPut("log")]
+    [ProducesResponseType<AdminTranslationsView>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ErrorResponse>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ErrorResponse>(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType<ErrorResponse>(StatusCodes.Status403Forbidden)]
+    public Task<AdminTranslationsView> SetTranslationLog(SetTranslationLogRequest request, CancellationToken cancellationToken)
+        => commands.SetTranslationLogAsync(request, cancellationToken);
+
     [HttpPost("pairs")]
     [ProducesResponseType<AdminTranslationsView>(StatusCodes.Status200OK)]
     [ProducesResponseType<ErrorResponse>(StatusCodes.Status400BadRequest)]

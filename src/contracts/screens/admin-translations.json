@@ -154,5 +154,6 @@
   "openRouterKeySet": true,
   "openRouterModels": [],
   "removedModels": [],
-  "captionDebug": false
+  "captionDebug": false,
+  "translationLog": false
 }
