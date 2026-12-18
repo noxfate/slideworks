@@ -104,7 +104,7 @@ public class CaptionLogPipelineTests
         await _records.Cleanups.WhenAsync(rows => rows.Count == 1);
         _cleaner.Enabled = false;
         await AcceptAsync(Segment(41, CaptionKind.Final, "Next."));
-        await _records.Sent.WhenAsync(rows => rows.Count == 1);
+        await _records.Sent.WhenAsync(rows => rows.Any(row => row.Text == "Next."));
 
         _records.Sent.Items.Single().ShouldBe((LineOf(41), "Next."));
     }
@@ -123,7 +123,7 @@ public class CaptionLogPipelineTests
         await _records.Cleanups.WhenAsync(rows => rows.Count == 1);
         _cleaner.Enabled = false;
         await AcceptAsync(Segment(5, CaptionKind.Final, "New run words."));
-        await _records.Sent.WhenAsync(rows => rows.Count == 1);
+        await _records.Sent.WhenAsync(rows => rows.Any(row => row.Text == "New run words."));
 
         _records.Sent.Items.Single().ShouldBe((LineOf(5), "New run words."));
         _sink.Lines.Items.ShouldAllBe(line => line.Seq == 5);
