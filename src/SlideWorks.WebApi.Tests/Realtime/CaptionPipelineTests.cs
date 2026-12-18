@@ -180,6 +180,18 @@ public class CaptionPipelineTests
     }
 
     [Test]
+    public async Task Pipeline_WhenFinalDelivered_ShouldPassDeliveryText()
+    {
+        _roster.Set(DECK, "th");
+
+        await AcceptAsync(Segment(40, CaptionKind.Final, "Slice the action first."));
+        await _records.Deliveries.WhenAsync(rows => rows.Any(row => row.Lang == "th"));
+
+        var thai = _sink.Lines.Items.Single(line => line.Group == AudienceSlideGroups.Name(DECK, "th"));
+        _records.Deliveries.Items.Single(row => row.Lang == "th").Text.ShouldBe(thai.Text);
+    }
+
+    [Test]
     public async Task Accept_WhenScreenShowsThaiAndNoGuestReadsIt_ShouldSendTheWatchGroupItsOwnTranslation()
     {
         _screen.Language = "th";

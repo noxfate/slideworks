@@ -47,8 +47,9 @@ public sealed class CaptionRecords(IServiceScopeFactory scopes, ILogger<CaptionR
         }
     }
 
-    public async Task DeliveryAsync(Guid lineId, string lang, TranslationOutcome outcome, string? translateModelId, int translateMs, int sendMs, CancellationToken cancellationToken)
+    public async Task DeliveryAsync(Guid lineId, string lang, TranslationOutcome outcome, string? translateModelId, int translateMs, int sendMs, string text, CancellationToken cancellationToken)
     {
+        // TODO: the translation log writes text when the line is logged.
         if (lineId == Guid.Empty)
         {
             return;
@@ -97,5 +98,17 @@ public sealed class CaptionRecords(IServiceScopeFactory scopes, ILogger<CaptionR
         {
             log.LogWarning(e, "Caption cleanup not stored for line {LineId}", lineId);
         }
+    }
+
+    public Task SentAsync(Guid lineId, string text, CancellationToken cancellationToken)
+    {
+        // TODO: the translation log writes this when the line is logged.
+        return Task.CompletedTask;
+    }
+
+    public Task RevisedAsync(Guid lineId, string text, CancellationToken cancellationToken)
+    {
+        // TODO: the translation log writes this when the line is logged.
+        return Task.CompletedTask;
     }
 }

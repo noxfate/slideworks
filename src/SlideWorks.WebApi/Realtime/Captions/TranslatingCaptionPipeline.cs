@@ -632,7 +632,7 @@ public sealed class TranslatingCaptionPipeline : ICaptionPipeline, IDisposable
         {
             await using var scope = scopes.CreateAsyncScope();
             await scope.ServiceProvider.GetRequiredService<ICaptionRecords>()
-                .DeliveryAsync(lineId, lang, translated.Outcome, translated.ModelId, translated.TranslateMs, sendMs, _token);
+                .DeliveryAsync(lineId, lang, translated.Outcome, translated.ModelId, translated.TranslateMs, sendMs, translated.Text, _token);
         }
         catch (Exception exception) when (!_stop.IsCancellationRequested)
         {
