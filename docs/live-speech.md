@@ -204,12 +204,34 @@ cleanup ran: **Lines**, cleanup time **p50** and **p95**, and the shares **Clean
 ## Privacy
 
 - **No audio is stored.** Audio is decoded on the phone and never uploaded. The app's microphone text says so.
-- **The transcript is kept only when the speaker turns on Keep the transcript.** It is off by default. A row is stored
-  for each final line (partials are not stored), with language, models and timings, but its text is stored only while
-  Keep the transcript is on. The kept text is the raw heard text, including lines cleanup drops as noise, not the
-  cleaned text. Nothing in the product shows or exports a kept transcript yet.
+- **By default, no text is kept unless the speaker asks.** A row is stored for each final line (partials are not
+  stored), with language, models and timings. Its heard text is stored only while Keep the transcript is on, and no
+  translated text is kept. Nothing in the product shows a kept transcript. An admin can change this for the whole
+  server: see [Translation log](#translation-log).
 - **Cleanup sends only text,** never audio, and only to the endpoint the operator configures. Caption text is not logged.
 - **Pausing** stops subtitles at once; the speaker can pause mid-talk.
+
+## Translation log
+
+The translation log is off by default. An admin turns it on with **Keep a translation log** on the Translation log tab
+of `/admin/translations`. While it is on, it applies to every talk on the server, whatever the speaker chose for Keep
+the transcript.
+
+For each final line the server keeps the heard text, the cleaned text, any late revision of it, and the text each
+audience language was shown, with the models and timings. Partial lines are never kept. The text stays until an admin
+clears it. Turning the switch off stops logging from the next line and keeps what is already there.
+
+- **Speakers are told.** While the log is on, the speaker's Setup and Subtitles sheets say the server keeps a log of
+  what they say and its translations, and that an admin can read it.
+- **Admins read it** on the Translation log tab: the list shows the newest 100 talks, and each talk opens as a table of
+  heard, cleaned and translated lines. **Show models and timings** adds the model and time for each cell.
+- **Admins download it** from a talk as CSV or JSON.
+- **An admin's agent reads it** with the `get_translation_log` MCP tool. Only an agent whose presenter is an approved
+  admin may call it.
+- **Clearing** a talk, or every talk, removes the text and keeps the rows, timings and models, so the speech metrics
+  stay the same.
+
+Caption text is still never written to the server's logs or metrics.
 
 ## Checking it on real phones
 
