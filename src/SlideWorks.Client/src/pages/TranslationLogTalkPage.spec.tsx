@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/experimental-ct-react';
 import type { Page } from 'playwright/test';
+import { Link } from 'react-router-dom';
 import { AppRoutes } from '../AppRoutes';
 import { TRANSLATION_LOG_TALK_TEST_IDS as IDS } from '../admin/translations/log/talk/testIds';
 import { me } from '../test-support/fixtures/screens';
@@ -76,6 +77,51 @@ test('TranslationLogTalkPage_WhenLoadFails_ShouldOfferTryAgain', async ({ mount,
   await page.getByRole('button', { name: 'Try again' }).click();
 
   await expect(page.getByTestId(IDS.title)).toHaveText('Q3 roadmap');
+});
+
+test('TranslationLogTalkPage_WhenTogglingModels_ShouldShowModelAndMs', async ({ mount, page }) => {
+  await serve(page);
+  await mount(<AppRoutes />, routeFor(talk.runId));
+
+  const toggle = page.getByTestId(IDS.modelsToggle);
+  await expect(page.getByText('Show models and timings', { exact: true })).toBeVisible();
+  await expect(page.locator('label').filter({ has: toggle })).toHaveText('Show models and timings');
+  await expect(page.getByTestId(IDS.deliveryModel)).toHaveCount(0);
+  await toggle.click();
+
+  const model = talk.lines[0].deliveries[0];
+  await expect(page.getByTestId(IDS.deliveryModel).first()).toHaveText(
+    `${model.model} · ${model.translateMs} ms`,
+  );
+});
+
+test('TranslationLogTalkPage_WhenRunIdChanges_ShouldShowTheNewTalkWithModelsOff', async ({
+  mount,
+  page,
+}) => {
+  const other = translationLogTalk();
+  other.runId = '22222222-2222-4222-8222-222222222222';
+  other.deckTitle = 'Other talk';
+  await stubApi(page, { '/api/me': { json: admin } });
+  await page.route(`**${API}/*`, (call) => {
+    const id = new URL(call.request().url()).pathname.split('/').pop();
+    return id === other.runId ? call.fulfill({ json: other }) : call.fulfill({ json: talk });
+  });
+  await mount(
+    <>
+      <AppRoutes />
+      <Link to={`/admin/translations/log/${other.runId}`}>Go to the other talk</Link>
+    </>,
+    routeFor(talk.runId),
+  );
+  await expect(page.getByTestId(IDS.title)).toHaveText('Q3 roadmap');
+  await page.getByTestId(IDS.modelsToggle).check();
+
+  await page.getByRole('link', { name: 'Go to the other talk' }).click();
+
+  await expect(page.getByTestId(IDS.title)).toHaveText('Other talk');
+  await expect(page.getByTestId(IDS.modelsToggle)).not.toBeChecked();
+  await expect(page.getByTestId(IDS.deliveryModel)).toHaveCount(0);
 });
 
 test('screenshot: translation log talk, three languages, models shown', async ({ mount, page }) => {

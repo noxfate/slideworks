@@ -16,6 +16,11 @@ const LOG_TAB = '/admin/translations?tab=log';
 // the CSV and JSON downloads (plain links, no fetch) and "Clear this talk's text".
 export function TranslationLogTalkPage() {
   const { runId = '' } = useParams();
+  // Keyed by run id, so a route change to another talk starts with a fresh load, toggle and dialog.
+  return <TranslationLogTalkContent key={runId} runId={runId} />;
+}
+
+function TranslationLogTalkContent({ runId }: { runId: string }) {
   const navigate = useNavigate();
   const { state, reload } = useTranslationLogTalk(runId);
   const [showModels, setShowModels] = useState(false);
