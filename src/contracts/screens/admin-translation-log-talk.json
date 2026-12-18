@@ -1,0 +1,60 @@
+{
+  "runId": "0b6f7f6e-3c1a-4a52-9d0e-6a1f2c8d4e11",
+  "deckId": "7Kq2xYp9LmQa",
+  "deckTitle": "Q3 roadmap",
+  "started": "2026-12-16 14:05 UTC",
+  "languages": [
+    "ja",
+    "th"
+  ],
+  "lines": [
+    {
+      "seq": 1,
+      "at": "00:00",
+      "slide": 1,
+      "heardLang": "en",
+      "heard": "so the road map has three themes",
+      "cleaned": "So the roadmap has three themes.",
+      "revised": "So, the roadmap has three themes.",
+      "cleanupOutcome": "cleaned",
+      "deliveries": [
+        {
+          "lang": "ja",
+          "text": "ロードマップには3つのテーマがあります。",
+          "outcome": "translated",
+          "model": "hy-mt2-1.8b",
+          "translateMs": 412,
+          "sendMs": 3
+        },
+        {
+          "lang": "th",
+          "text": "แผนงานมีสามหัวข้อ",
+          "outcome": "translated",
+          "model": "hy-mt2-1.8b",
+          "translateMs": 388,
+          "sendMs": 2
+        }
+      ]
+    },
+    {
+      "seq": 2,
+      "at": "00:06",
+      "slide": 2,
+      "heardLang": "en",
+      "heard": "first up is search",
+      "cleaned": "First up is search.",
+      "revised": null,
+      "cleanupOutcome": null,
+      "deliveries": [
+        {
+          "lang": "ja",
+          "text": "First up is search.",
+          "outcome": "unreachable",
+          "model": null,
+          "translateMs": 0,
+          "sendMs": 2
+        }
+      ]
+    }
+  ]
+}

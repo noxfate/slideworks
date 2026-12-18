@@ -1,0 +1,28 @@
+{
+  "on": true,
+  "talks": [
+    {
+      "runId": "0b6f7f6e-3c1a-4a52-9d0e-6a1f2c8d4e11",
+      "deckId": "7Kq2xYp9LmQa",
+      "deckTitle": "Q3 roadmap",
+      "started": "2026-12-16 14:05 UTC",
+      "languages": [
+        "en",
+        "ja",
+        "th"
+      ],
+      "lines": 2
+    },
+    {
+      "runId": "5d2c91aa-71e4-4c0b-8f36-2b9e07a3c5d8",
+      "deckId": "3Nw8vTc5HsBe",
+      "deckTitle": "Team offsite",
+      "started": "2026-12-15 09:30 UTC",
+      "languages": [
+        "en",
+        "ja"
+      ],
+      "lines": 14
+    }
+  ]
+}

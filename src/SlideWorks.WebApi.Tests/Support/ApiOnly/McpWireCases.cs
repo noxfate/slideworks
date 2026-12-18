@@ -46,6 +46,9 @@ public static class McpWireCases
         ["preview_deck"] = Plain(c => Json(new { deck = c.Deck, slides = new[] { 1 } })),
         ["check_deck"] = Plain(c => Json(new { deck = c.Deck, slides = new[] { 1 } })),
 
+        // Translation log (the admin's agent)
+        ["get_translation_log"] = new(_ => Task.FromResult("{}"), Caller: TestUser.Ada),
+
         // Sharing and presenting
         ["set_sharing"] = Plain(c => Json(new { deck = c.Deck, level = "named", viewers = new[] { "alex@team.example" } })),
         ["set_talk_length"] = Plain(c => Json(new { deck = c.Deck, minutes = 20 })),
