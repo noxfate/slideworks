@@ -34,6 +34,7 @@ import { TemplateEditor } from './templates/editor/TemplateEditor';
 import { LayoutReviewPage } from './templates/LayoutReviewPage';
 import { TemplatePublicPage } from './templates/TemplatePublicPage';
 import { TemplatesPage } from './templates/TemplatesPage';
+import { TranslationLogTalkPage } from './pages/TranslationLogTalkPage';
 
 // K12. The player, sign-in and pending pages sit outside the auth gate (App); everything else
 // is for a signed-in person. So do the render and share-card pages (SW-2 L9), which a
@@ -114,6 +115,7 @@ const routes: RouteObject[] = [
       { path: 'profile', element: <ProfilePage /> },
       { path: 'admin/users', element: <AdminUsersPage /> },
       { path: 'admin/translations', element: <AdminTranslationsPage /> },
+      { path: 'admin/translations/log/:runId', element: <TranslationLogTalkPage /> },
       { path: 'oauth/consent', element: <ConsentPage /> },
       { path: '*', element: <Navigate to="/decks" replace /> },
     ],
