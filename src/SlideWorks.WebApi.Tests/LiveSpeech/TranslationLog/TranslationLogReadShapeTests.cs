@@ -7,8 +7,8 @@ using SlideWorks.WebApi.Tests.Support;
 
 namespace SlideWorks.WebApi.Tests.LiveSpeech.TranslationLog;
 
-// The admin log's read routes (C4): shapes, codes and headers only. Ada is the admin. Which talks and lines come back is
-// pinned by the tests over real rows, not here.
+// The admin log's read routes (C4): shapes, codes and headers only, over a seeded talk. Ada is the admin. Which talks and
+// lines come back is pinned by TranslationLogReaderTests and TranslationLogExportTests.
 [TestFixture]
 public class TranslationLogReadShapeTests : ApiTestFixture
 {
@@ -16,11 +16,20 @@ public class TranslationLogReadShapeTests : ApiTestFixture
 
     protected override TestUser SignedInAs => TestUser.Ada;
 
-    private static string NewRun() => Guid.NewGuid().ToString();
+    // A talk in the log: row 0 has every nullable path set, row 1 has them null.
+    private async Task<string> LoggedRunAsync()
+    {
+        var deck = await LoggedTalks.DeckAsync(Client);
+        var start = Clock.GetUtcNow();
+        var run = await LoggedTalks.RunAsync(Factory.Services, deck, LoggedTalks.Full(1, start), LoggedTalks.AsHeard(2, start.AddSeconds(6)));
+        return run.ToString();
+    }
 
     [Test]
     public async Task List_WhenAdmin_ShouldMatchSample()
     {
+        await LoggedRunAsync();
+
         using var response = await Client.GetAsync(BASE);
 
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
@@ -30,7 +39,7 @@ public class TranslationLogReadShapeTests : ApiTestFixture
     [Test]
     public async Task Talk_WhenAdmin_ShouldMatchSample()
     {
-        var run = NewRun();
+        var run = await LoggedRunAsync();
 
         using var response = await Client.GetAsync($"{BASE}/{run}");
 
@@ -43,12 +52,12 @@ public class TranslationLogReadShapeTests : ApiTestFixture
     [Test]
     public async Task Talk_WhenRunIdUppercase_ShouldAnswerWithLowercaseRunId()
     {
-        var run = Guid.NewGuid();
+        var run = await LoggedRunAsync();
 
-        using var response = await Client.GetAsync($"{BASE}/{run.ToString().ToUpperInvariant()}");
+        using var response = await Client.GetAsync($"{BASE}/{run.ToUpperInvariant()}");
 
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
-        (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("runId").GetString().ShouldBe(run.ToString());
+        (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("runId").GetString().ShouldBe(run);
     }
 
     [Test]
@@ -62,7 +71,7 @@ public class TranslationLogReadShapeTests : ApiTestFixture
     [Test]
     public async Task Export_WhenCsv_ShouldSendCsvWithBomHeaderRowAndFileName()
     {
-        var run = NewRun();
+        var run = await LoggedRunAsync();
         var talk = await (await Client.GetAsync($"{BASE}/{run}")).Content.ReadFromJsonAsync<JsonElement>();
         var languages = talk.GetProperty("languages").EnumerateArray().Select(l => l.GetString()!).ToList();
 
@@ -85,7 +94,7 @@ public class TranslationLogReadShapeTests : ApiTestFixture
     [Test]
     public async Task Export_WhenJson_ShouldMatchTalkSample()
     {
-        var run = NewRun();
+        var run = await LoggedRunAsync();
 
         using var response = await Client.GetAsync($"{BASE}/{run}/export?format=json");
 
@@ -97,17 +106,27 @@ public class TranslationLogReadShapeTests : ApiTestFixture
             JsonDocument.Parse(await response.Content.ReadAsStringAsync()).RootElement, "admin-translation-log-talk.json", ScreenShapes.AdminTranslationLogTalk);
     }
 
-    [TestCase("?format=xml")]
+    [Test]
+    public async Task Export_WhenFormatUnknown_ShouldAnswer400FormatUnknown()
+    {
+        using var response = await Client.GetAsync($"{BASE}/{await LoggedRunAsync()}/export?format=xml");
+
+        (await RefusalOfAsync(response)).ShouldBe((HttpStatusCode.BadRequest, "format_unknown", "Pick csv or json."));
+    }
+
     [TestCase("?format=")]
     [TestCase("")]
-    public async Task Export_WhenFormatUnknownOrMissing_ShouldAnswer400FormatUnknown(string query)
+    public async Task Export_WhenFormatMissing_ShouldAnswer400FormatUnknown(string query)
     {
-        using var response = await Client.GetAsync($"{BASE}/{NewRun()}/export{query}");
+        using var response = await Client.GetAsync($"{BASE}/{await LoggedRunAsync()}/export{query}");
 
-        response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        (await RefusalOfAsync(response)).ShouldBe((HttpStatusCode.BadRequest, "format_unknown", "Pick csv or json."));
+    }
+
+    private static async Task<(HttpStatusCode Status, string? Error, string? Message)> RefusalOfAsync(HttpResponseMessage response)
+    {
         var body = await response.Content.ReadFromJsonAsync<JsonElement>();
-        body.GetProperty("error").GetString().ShouldBe("format_unknown");
-        body.GetProperty("message").GetString().ShouldBe("Pick csv or json.");
+        return (response.StatusCode, body.GetProperty("error").GetString(), body.GetProperty("message").GetString());
     }
 
     [Test]

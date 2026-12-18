@@ -5,7 +5,8 @@ using SlideWorks.WebApi.Tests.Support;
 
 namespace SlideWorks.WebApi.Tests.LiveSpeech.TranslationLog;
 
-// get_translation_log (C5): the admin check reads the presenter's user row on every call (D7). Shapes only for the data.
+// get_translation_log (C5): the admin check reads the presenter's user row on every call (D7). Shapes only for the data, over a
+// seeded talk; GetTranslationLogToolRealTests pins the values.
 [TestFixture]
 [CancelAfter(60000)]
 public class GetTranslationLogToolTests : ApiTestFixture
@@ -15,6 +16,7 @@ public class GetTranslationLogToolTests : ApiTestFixture
     [Test]
     public async Task GetTranslationLog_WhenAdminAgent_ShouldAnswerListObject()
     {
+        await LoggedRunAsync();
         await using var agent = await McpTestClient.ConnectAsAsync(Factory, TestUser.Ada);
 
         var (isError, json) = await agent.CallToolAsync("get_translation_log", new { });
@@ -28,7 +30,7 @@ public class GetTranslationLogToolTests : ApiTestFixture
     {
         await using var agent = await McpTestClient.ConnectAsAsync(Factory, TestUser.Ada);
 
-        var (isError, json) = await agent.CallToolAsync("get_translation_log", new { talk = Guid.NewGuid().ToString() });
+        var (isError, json) = await agent.CallToolAsync("get_translation_log", new { talk = (await LoggedRunAsync()).ToString() });
 
         isError.ShouldBeFalse(json.ToString());
         JsonShape.AssertMatches(json, "admin-translation-log-talk.json", ScreenShapes.AdminTranslationLogTalk);
@@ -70,6 +72,13 @@ public class GetTranslationLogToolTests : ApiTestFixture
 
         isError.ShouldBeTrue();
         json.GetString().ShouldBe(ADMIN_ONLY);
+    }
+
+    private async Task<Guid> LoggedRunAsync()
+    {
+        var deck = await LoggedTalks.DeckAsync(Client);
+        var start = Clock.GetUtcNow();
+        return await LoggedTalks.RunAsync(Factory.Services, deck, LoggedTalks.Full(1, start), LoggedTalks.AsHeard(2, start.AddSeconds(6)));
     }
 
     private async Task WithAccountsAsync(Func<IUserAccounts, Task> change)
