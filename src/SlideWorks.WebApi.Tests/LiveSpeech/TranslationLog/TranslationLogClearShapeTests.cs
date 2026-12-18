@@ -16,7 +16,9 @@ public class TranslationLogClearShapeTests : ApiTestFixture
     [Test]
     public async Task ClearTalk_WhenAdmin_ShouldMatchListSample()
     {
-        using var response = await Client.PostAsync($"{BASE}/{Guid.NewGuid()}/clear", null);
+        var run = await TranslationLogClearTests.SeedLoggedRunAsync(Client, Factory.Services);
+
+        using var response = await Client.PostAsync($"{BASE}/{run}/clear", null);
 
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
         JsonShape.AssertMatches(await response.Content.ReadFromJsonAsync<JsonElement>(), "admin-translation-log.json", ScreenShapes.AdminTranslationLog);
@@ -25,6 +27,8 @@ public class TranslationLogClearShapeTests : ApiTestFixture
     [Test]
     public async Task ClearAll_WhenAdmin_ShouldMatchListSample()
     {
+        await TranslationLogClearTests.SeedLoggedRunAsync(Client, Factory.Services);
+
         using var response = await Client.PostAsync($"{BASE}/clear", null);
 
         response.StatusCode.ShouldBe(HttpStatusCode.OK);

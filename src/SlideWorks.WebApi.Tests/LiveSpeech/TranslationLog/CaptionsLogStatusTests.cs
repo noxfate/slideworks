@@ -7,7 +7,7 @@ using SlideWorks.WebApi.Tests.Support;
 namespace SlideWorks.WebApi.Tests.LiveSpeech.TranslationLog;
 
 // GET /api/decks/{id}/captions/log (C3): the deck's presenter learns whether the server logs. Shape only; the answer's value
-// is pinned over the real switch.
+// is pinned over the real switch in CaptionsLogStatusRealTests.
 [TestFixture]
 public class CaptionsLogStatusTests : ApiTestFixture
 {
