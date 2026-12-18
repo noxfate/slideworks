@@ -39,7 +39,10 @@ namespace SlideWorks.WebApi.Realtime.Captions;
 // - A send is dropped when the room is no longer live (paused or off) or is a different run by then.
 // - ICaptionRecords gets one LineAsync per final and one DeliveryAsync per language group the final was sent to, the heard
 //   language's group always among them (the watch group never has one). When LineAsync gives Guid.Empty (the store failed) no
-//   delivery is recorded for the line; the captions are still sent.
+//   delivery is recorded for the line; the captions are still sent. Each delivery carries the text its group was sent.
+//   A final that is not dropped also gets one SentAsync with the text it first went out with (after cleanup and the text rules),
+//   and a sent Revision 1 gets one RevisedAsync with its text; a revision adds no delivery. These record calls are fire-and-forget,
+//   off the group tails, so they never hold back a send. A dropped line, a line of an ended run and a partial get neither.
 // - When ReadingAsync throws, the final goes to the watch group and the heard language's group only (an error is logged). When
 //   the screen captions language cannot be read, the watch group gets the final as heard.
 // - Stale seqs are the hub's to refuse (it moves the room's LastFinalSeq before it calls); the pipeline does not check them.
@@ -238,6 +241,7 @@ public sealed class TranslatingCaptionPipeline : ICaptionPipeline, IDisposable
             return;
         }
         queue.Remember(text);
+        _ = RecordSentAsync(lineId, text);
         var final = segment with { Text = text };
         Guid? delivered = lineId == Guid.Empty ? null : lineId;
 
@@ -379,6 +383,7 @@ public sealed class TranslatingCaptionPipeline : ICaptionPipeline, IDisposable
                 return;
             }
             SendFinal(deckId, queue, runId, sent with { Text = text }, reading, screen, recent, null, 1);
+            _ = RecordRevisedAsync(lineId, text);
             _ = RecordCleanupAsync(lineId, result);
         }
         catch (OperationCanceledException)
@@ -458,6 +463,50 @@ public sealed class TranslatingCaptionPipeline : ICaptionPipeline, IDisposable
         catch (Exception exception) when (!_stop.IsCancellationRequested)
         {
             log.LogError(exception, "A caption cleanup was not recorded");
+        }
+    }
+
+    // The text a final first went out with. Skipped when the line was not stored; never throws.
+    private async Task RecordSentAsync(Guid lineId, string text)
+    {
+        if (lineId == Guid.Empty)
+        {
+            return;
+        }
+        try
+        {
+            await using var scope = scopes.CreateAsyncScope();
+            await scope.ServiceProvider.GetRequiredService<ICaptionRecords>().SentAsync(lineId, text, _token);
+        }
+        catch (Exception exception) when (!_stop.IsCancellationRequested)
+        {
+            log.LogError(exception, "A caption line's sent text was not recorded");
+        }
+        catch (OperationCanceledException)
+        {
+            // Shutting down.
+        }
+    }
+
+    // The text of a sent Revision 1. Skipped when the line was not stored; never throws.
+    private async Task RecordRevisedAsync(Guid lineId, string text)
+    {
+        if (lineId == Guid.Empty)
+        {
+            return;
+        }
+        try
+        {
+            await using var scope = scopes.CreateAsyncScope();
+            await scope.ServiceProvider.GetRequiredService<ICaptionRecords>().RevisedAsync(lineId, text, _token);
+        }
+        catch (Exception exception) when (!_stop.IsCancellationRequested)
+        {
+            log.LogError(exception, "A caption line's revised text was not recorded");
+        }
+        catch (OperationCanceledException)
+        {
+            // Shutting down.
         }
     }
 
