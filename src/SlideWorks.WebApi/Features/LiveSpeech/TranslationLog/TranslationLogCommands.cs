@@ -6,7 +6,7 @@ using SlideWorks.WebApi.Infrastructure;
 namespace SlideWorks.WebApi.Features.LiveSpeech.TranslationLog;
 
 // Clears the translation log (SW-1462 C1, D11): in one transaction, the heard, cleaned and revised text of the logged lines
-// and their deliveries' text become null and LogClearedAt is stamped. Rows, timings and models stay. The lines are picked
+// and their deliveries' text become null and LogClearedAt is stamped (all writes in one transaction). Rows, timings and models stay. The lines are picked
 // first, so a logged line stored while a clear runs is left alone. Nothing here logs caption text.
 [RegisterPerRequest(For = typeof(ITranslationLogCommands))]
 public class TranslationLogCommands(AppDbContext db, ITranslationLogReader reader, TimeProvider clock) : ITranslationLogCommands
@@ -28,7 +28,6 @@ public class TranslationLogCommands(AppDbContext db, ITranslationLogReader reade
     // A run id clears that talk and throws NotFound when it has no line in the log; null clears every talk.
     private async Task ClearAsync(Guid? runId, CancellationToken ct)
     {
-        await using var transaction = await db.Database.BeginTransactionAsync(ct);
         var inLog = db.CaptionLines.Where(l => l.Logged && l.LogClearedAt == null && (runId == null || l.RunId == runId));
         var lineIds = await inLog.Select(l => l.Id).ToListAsync(ct);
         if (runId is not null && lineIds.Count == 0)
@@ -36,6 +35,7 @@ public class TranslationLogCommands(AppDbContext db, ITranslationLogReader reade
             throw new NotFoundException(TranslationLogErrors.NO_LOG);
         }
 
+        await using var transaction = await db.Database.BeginTransactionAsync(ct);
         var now = clock.GetUtcNow();
         var cleared = 0;
         foreach (var ids in lineIds.Chunk(CHUNK))

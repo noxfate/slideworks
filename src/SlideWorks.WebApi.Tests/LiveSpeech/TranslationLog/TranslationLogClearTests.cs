@@ -9,6 +9,8 @@ using SlideWorks.Core.TranslationEngine;
 using SlideWorks.WebApi.Features.TranslationEngine;
 using SlideWorks.WebApi.Tests.Sharing;
 using SlideWorks.WebApi.Tests.Support;
+using SlideWorks.WebApi.Tests.Support.Storage;
+using SlideWorks.WebApi.Tests.Support.Timing;
 
 namespace SlideWorks.WebApi.Tests.LiveSpeech.TranslationLog;
 
@@ -19,7 +21,22 @@ public class TranslationLogClearTests : ApiTestFixture
     private const string BASE = "/api/admin/translation-log";
     private static readonly DateTimeOffset T0 = new(2026, 12, 16, 14, 5, 0, TimeSpan.Zero);
 
+    private readonly AfterReadGate _afterRead = new("CaptionLines");
+    private readonly ReadHold _readHold = new("CaptionLines");
+
     protected override TestUser SignedInAs => TestUser.Ada;
+
+    protected override Action<IServiceCollection>? ConfigureTestServices => services =>
+    {
+        services.ConfigureAppDbContext(options => options.AddInterceptors(_readHold, _afterRead));
+    };
+
+    [TearDown]
+    public void ReleaseHolds()
+    {
+        _afterRead.Release();
+        _readHold.Disarm();
+    }
 
     // One logged run with two lines, each with deliveries and every text filled in. Answers the run id.
     public static async Task<Guid> SeedLoggedRunAsync(HttpClient admin, IServiceProvider services, Guid? run = null)
@@ -140,10 +157,12 @@ public class TranslationLogClearTests : ApiTestFixture
     }
 
     // Decision: of two clears of one talk at once, one wins and the other answers 404 (the loser's update finds nothing to clear).
+    // Both read the uncleared line ids before either writes, so the loser guard is what turns the second into a 404.
     [Test]
     public async Task ClearTalk_WhenClearedTwiceAtOnce_ShouldLetOneWinAndAnswer404ToTheOther()
     {
         var run = await SeedLoggedRunAsync(Client, Factory.Services);
+        _readHold.Arm();
 
         var codes = await Task.WhenAll(Enumerable.Range(0, 2).Select(async _ =>
         {
@@ -155,19 +174,29 @@ public class TranslationLogClearTests : ApiTestFixture
         (await RowsAsync(run)).Lines.ShouldAllBe(l => l.Text == null && l.LogClearedAt != null);
     }
 
+    // The clear has read lines 1 and 2 when line 3 is logged to the same run: line 3 stays, with its deliveries.
     [Test]
-    public async Task ClearTalk_WhenLoggedLineAddedLater_ShouldKeepTheNewLine()
+    public async Task ClearTalk_WhenLoggedLineWrittenWhileClearing_ShouldKeepTheNewLine()
     {
         var run = await SeedLoggedRunAsync(Client, Factory.Services);
-        (await Client.PostAsync($"{BASE}/{run}/clear", null)).EnsureSuccessStatusCode();
         var deck = (await RowsAsync(run)).Lines[0].DeckId;
+        _afterRead.Arm();
+        var clearing = Client.PostAsync($"{BASE}/{run}/clear", null);
+        await _afterRead.EnteredAsync();
         await TranslationLogRowSeed.SeedRunAsync(Factory.Services, deck, run, [Line(3, true, "Later", "Later.", null, "ja", "後で", "th", "ทีหลัง")]);
+        _afterRead.Release();
 
-        using var response = await Client.PostAsync($"{BASE}/{run}/clear", null);
+        using var response = await clearing;
 
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
-        var (lines, _) = await RowsAsync(run);
-        lines.Count(l => l.LogClearedAt != null).ShouldBe(3);
+        var (lines, deliveries) = await RowsAsync(run);
+        lines.Count.ShouldBe(3);
+        lines.Take(2).ShouldAllBe(l => l.Text == null && l.CleanedText == null && l.RevisedText == null && l.LogClearedAt != null);
+        deliveries.Where(d => d.LineId != lines[2].Id).ShouldAllBe(d => d.Text == null);
+        lines[2].Text.ShouldBe("Later");
+        lines[2].CleanedText.ShouldBe("Later.");
+        lines[2].LogClearedAt.ShouldBeNull();
+        deliveries.Where(d => d.LineId == lines[2].Id).Select(d => d.Text).Order().ShouldBe(new[] { "後で", "ทีหลัง" }.Order());
     }
 
     [Test]
