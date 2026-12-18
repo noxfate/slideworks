@@ -15,6 +15,7 @@ public class TranslationLogJourneyTests : AcceptanceTest
     private const string LINE = "Small batches ship sooner";
     private const string NEXT_LINE = "Ship the next one today";
     private const string SPEAKER = "Sam Rivera";
+    private const int THAI_COLUMN = 1; // languages are in ordinal order: en, th (C4)
     private const float PUSH_TIMEOUT = 15_000;
 
     [TearDown]
@@ -72,8 +73,8 @@ public class TranslationLogJourneyTests : AcceptanceTest
         await Expect(talk.Rows).ToHaveCountAsync(2, new() { Timeout = PUSH_TIMEOUT });
         await Expect(TranslationLogTalkPage.Heard(talk.Rows.Nth(0))).ToHaveTextAsync(LINE);
         await Expect(TranslationLogTalkPage.Heard(talk.Rows.Nth(1))).ToHaveTextAsync(NEXT_LINE);
-        await Expect(TranslationLogTalkPage.Delivery(talk.Rows.Nth(0), "th")).ToHaveTextAsync($"{LINE} [th]");
-        await Expect(TranslationLogTalkPage.Delivery(talk.Rows.Nth(1), "th")).ToHaveTextAsync($"{NEXT_LINE} [th]");
+        await Expect(TranslationLogTalkPage.Delivery(talk.Rows.Nth(0), THAI_COLUMN)).ToHaveTextAsync($"{LINE} [th]");
+        await Expect(TranslationLogTalkPage.Delivery(talk.Rows.Nth(1), THAI_COLUMN)).ToHaveTextAsync($"{NEXT_LINE} [th]");
 
         var download = await Page.RunAndWaitForDownloadAsync(async () => await talk.DownloadCsv.ClickAsync());
         Regex.IsMatch(download.SuggestedFilename, @"^translation-log-\d{4}-\d{2}-\d{2}-[0-9a-f]{8}\.csv$").ShouldBeTrue(download.SuggestedFilename);

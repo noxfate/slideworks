@@ -44,7 +44,6 @@ export function TalkTable({ view, showModels }: TalkTableProps) {
               {view.languages.map((code) => (
                 <DeliveryCell
                   key={code}
-                  code={code}
                   delivery={line.deliveries.find((d) => d.lang === code)}
                   showModels={showModels}
                 />
@@ -76,17 +75,15 @@ function CleanedCell({ line, showModels }: { line: TranslationLogLine; showModel
 }
 
 function DeliveryCell({
-  code,
   delivery,
   showModels,
 }: {
-  code: string;
   delivery: TranslationLogDelivery | undefined;
   showModels: boolean;
 }) {
   if (delivery === undefined) {
     return (
-      <td data-testid={IDS.delivery} data-lang={code} className={`${CELL} min-w-48`}>
+      <td data-testid={IDS.delivery} className={`${CELL} min-w-48`}>
         {NONE}
       </td>
     );
@@ -96,7 +93,7 @@ function DeliveryCell({
       ? (delivery.text ?? NONE)
       : `Not translated (${delivery.outcome})`;
   return (
-    <td data-testid={IDS.delivery} data-lang={code} className={`${CELL} min-w-48`}>
+    <td data-testid={IDS.delivery} className={`${CELL} min-w-48`}>
       <div>{text}</div>
       {showModels && (
         <div data-testid={IDS.deliveryModel} className="mt-1 font-mono text-xs text-ink-faint">

@@ -50,11 +50,8 @@ public sealed class TranslationLogTalkPage(IPage page)
 
     public static ILocator Deliveries(ILocator row) => row.GetByTestId("translation-log-talk-delivery");
 
-    // The delivery cell of one language: a row has one per delivery language, in ordinal order.
-#pragma warning disable AG0046 // The test id is shared by every language's cell; data-lang picks one.
-    public static ILocator Delivery(ILocator row, string lang) =>
-        row.Locator($"[data-testid='translation-log-talk-delivery'][data-lang='{lang}']");
-#pragma warning restore AG0046
+    // One delivery cell by column: the talk's delivery languages run in ordinal order (C4).
+    public static ILocator Delivery(ILocator row, int column) => Deliveries(row).Nth(column);
 
     public static ILocator DeliveryModels(ILocator row) => row.GetByTestId("translation-log-talk-delivery-model");
 
