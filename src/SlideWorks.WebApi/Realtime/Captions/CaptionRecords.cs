@@ -9,9 +9,11 @@ using SlideWorks.WebApi.Features.TranslationEngine;
 
 namespace SlideWorks.WebApi.Realtime.Captions;
 
-// Stores a row per final line and per delivery (L8, L9). Each call uses its own scope. Text is kept only when the run keeps the
-// transcript (D4). It never throws and never logs caption text: a failure logs ids only and is swallowed. A failed line returns
-// Guid.Empty, and a delivery for that id is skipped.
+// Stores a row per final line and per delivery (L8, L9). Each call uses its own scope. LineAsync stamps Logged from the
+// translation log switch at that moment (SW-1462 C1, D9), so a switch change applies from the next line. The heard text is kept
+// when the line is logged or the run keeps the transcript (D4). The cleaned, revised and delivery text follow the line's Logged
+// flag, not the switch, and are never written to a line whose log was cleared. It never throws and never logs caption text: a
+// failure logs ids only and is swallowed. A failed line returns Guid.Empty, and every later call for that id is skipped.
 [RegisterSingleton(For = typeof(ICaptionRecords))]
 public sealed class CaptionRecords(IServiceScopeFactory scopes, ILogger<CaptionRecords> log) : ICaptionRecords
 {
@@ -20,6 +22,7 @@ public sealed class CaptionRecords(IServiceScopeFactory scopes, ILogger<CaptionR
         try
         {
             await using var scope = scopes.CreateAsyncScope();
+            var logged = await scope.ServiceProvider.GetRequiredService<ITranslationLogSwitch>().IsOnAsync(cancellationToken);
             var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
             var row = new CaptionLineRow
             {
@@ -34,7 +37,8 @@ public sealed class CaptionRecords(IServiceScopeFactory scopes, ILogger<CaptionR
                 SttMs = segment.SttMs,
                 SttModelId = segment.SttModel,
                 Confidence = segment.Confidence,
-                Text = room.KeepTranscript ? segment.Text : null,
+                Text = logged || room.KeepTranscript ? segment.Text : null,
+                Logged = logged,
             };
             db.CaptionLines.Add(row);
             await db.SaveChangesAsync(cancellationToken);
@@ -49,7 +53,6 @@ public sealed class CaptionRecords(IServiceScopeFactory scopes, ILogger<CaptionR
 
     public async Task DeliveryAsync(Guid lineId, string lang, TranslationOutcome outcome, string? translateModelId, int translateMs, int sendMs, string text, CancellationToken cancellationToken)
     {
-        // TODO: the translation log writes text when the line is logged.
         if (lineId == Guid.Empty)
         {
             return;
@@ -59,6 +62,7 @@ public sealed class CaptionRecords(IServiceScopeFactory scopes, ILogger<CaptionR
         {
             await using var scope = scopes.CreateAsyncScope();
             var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            var logged = await db.CaptionLines.Where(l => l.Id == lineId).Select(l => l.Logged && l.LogClearedAt == null).SingleAsync(cancellationToken);
             db.CaptionDeliveries.Add(new CaptionDeliveryRow
             {
                 Id = Guid.NewGuid(),
@@ -68,6 +72,7 @@ public sealed class CaptionRecords(IServiceScopeFactory scopes, ILogger<CaptionR
                 TranslateModelId = translateModelId,
                 TranslateMs = translateMs,
                 SendMs = sendMs,
+                Text = logged ? text : null,
             });
             await db.SaveChangesAsync(cancellationToken);
         }
@@ -100,15 +105,45 @@ public sealed class CaptionRecords(IServiceScopeFactory scopes, ILogger<CaptionR
         }
     }
 
-    public Task SentAsync(Guid lineId, string text, CancellationToken cancellationToken)
+    public async Task SentAsync(Guid lineId, string text, CancellationToken cancellationToken)
     {
-        // TODO: the translation log writes this when the line is logged.
-        return Task.CompletedTask;
+        if (lineId == Guid.Empty)
+        {
+            return;
+        }
+
+        try
+        {
+            await using var scope = scopes.CreateAsyncScope();
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            await LoggedLine(db, lineId).ExecuteUpdateAsync(set => set.SetProperty(l => l.CleanedText, text), cancellationToken);
+        }
+        catch (Exception e)
+        {
+            log.LogWarning(e, "Caption sent text not stored for line {LineId}", lineId);
+        }
     }
 
-    public Task RevisedAsync(Guid lineId, string text, CancellationToken cancellationToken)
+    public async Task RevisedAsync(Guid lineId, string text, CancellationToken cancellationToken)
     {
-        // TODO: the translation log writes this when the line is logged.
-        return Task.CompletedTask;
+        if (lineId == Guid.Empty)
+        {
+            return;
+        }
+
+        try
+        {
+            await using var scope = scopes.CreateAsyncScope();
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            await LoggedLine(db, lineId).ExecuteUpdateAsync(set => set.SetProperty(l => l.RevisedText, text), cancellationToken);
+        }
+        catch (Exception e)
+        {
+            log.LogWarning(e, "Caption revised text not stored for line {LineId}", lineId);
+        }
     }
+
+    // The line when its text belongs in the log: logged when it was stored, and not cleared since. Otherwise no rows.
+    private static IQueryable<CaptionLineRow> LoggedLine(AppDbContext db, Guid lineId)
+        => db.CaptionLines.Where(l => l.Id == lineId && l.Logged && l.LogClearedAt == null);
 }
