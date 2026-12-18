@@ -39,7 +39,7 @@ public class TranslationLogJourneyTests : AcceptanceTest
         await translations.TabLog.ClickAsync();
         await Expect(translations.LogPanel).ToBeVisibleAsync();
         await translations.LogSwitchToggle.ClickAsync();
-        await Expect(translations.LogSwitchToggle).ToHaveAttributeAsync("aria-checked", "true");
+        await Expect(translations.LogSwitchToggle).ToBeCheckedAsync();
 
         var deckId = await GuestLanguageSeed.CreateDeckAsync("Translation log", async (agent, id) =>
         {
