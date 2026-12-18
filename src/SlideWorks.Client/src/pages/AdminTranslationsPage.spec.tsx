@@ -3,6 +3,7 @@ import { ADMIN_TRANSLATIONS_TEST_IDS as IDS } from '../admin/translations/testId
 import { ADMIN_SPEECH_TEST_IDS as SPEECH } from '../admin/speech/testIds';
 import { AdminTranslationsApplyProbe } from '../test-support/AdminTranslationsApplyProbe';
 import { adminSpeech } from '../test-support/fixtures/adminSpeech';
+import { translationLog } from '../test-support/fixtures/translationLog';
 import { adminTranslations, noModels } from '../test-support/fixtures/adminTranslations';
 import { me } from '../test-support/fixtures/screens';
 import { stubApi } from '../test-support/stubApi';
@@ -12,7 +13,7 @@ const route = { hooksConfig: { route: '/admin/translations' } };
 const admin = { ...me, isAdmin: true, pendingRequests: 1 };
 const VIEW = '/api/admin/translations';
 
-test('admin translations page loads the view and shows three tabs', async ({ mount, page }) => {
+test('admin translations page loads the view and shows four tabs', async ({ mount, page }) => {
   await stubApi(page, { '/api/me': { json: admin } });
   let reads = 0;
   await page.route(`**${VIEW}`, (call) => {
@@ -23,7 +24,12 @@ test('admin translations page loads the view and shows three tabs', async ({ mou
 
   await expect(page.getByRole('heading', { name: 'Translations' })).toBeVisible();
   await expect(page.getByText('Which model translates which languages.')).toBeVisible();
-  await expect(page.getByRole('tab')).toHaveText(['Models and pairs', 'Try it', 'Speech to text']);
+  await expect(page.getByRole('tab')).toHaveText([
+    'Models and pairs',
+    'Try it',
+    'Speech to text',
+    'Translation log',
+  ]);
   await expect(page.getByTestId(IDS.tabModels)).toHaveAttribute('aria-selected', 'true');
   for (const id of [IDS.modelCards, IDS.defaultPicker, IDS.pairsTable, IDS.pairMap]) {
     await expect(page.getByTestId(id)).toBeAttached();
@@ -48,8 +54,35 @@ test('the tab row moves with the arrow keys', async ({ mount, page }) => {
   await expect(page.getByTestId(IDS.tabTry)).toHaveAttribute('aria-selected', 'true');
   await page.keyboard.press('ArrowLeft');
   await page.keyboard.press('ArrowLeft');
+  await expect(page.getByTestId(IDS.tabLog)).toBeFocused();
+  await expect(page.getByTestId(IDS.logPanel)).toBeVisible();
+  await page.keyboard.press('ArrowLeft');
   await expect(page.getByTestId(IDS.tabSpeech)).toBeFocused();
   await expect(page.getByTestId(IDS.speechPanel)).toBeVisible();
+});
+
+test('AdminTranslationsPage_WhenTabParamIsLog_ShouldOpenLogTab', async ({ mount, page }) => {
+  await stubApi(page, {
+    '/api/me': { json: admin },
+    [VIEW]: { json: adminTranslations },
+    '/api/admin/translation-log': { json: translationLog() },
+  });
+  await mount(<AdminTranslationsPage />, { hooksConfig: { route: '/admin/translations?tab=log' } });
+
+  await expect(page.getByTestId(IDS.tabLog)).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByTestId(IDS.logPanel)).toBeVisible();
+  await expect(page.getByTestId(IDS.modelCards)).toHaveCount(0);
+});
+
+test('AdminTranslationsPage_WhenTabParamUnknown_ShouldOpenModels', async ({ mount, page }) => {
+  await stubApi(page, { '/api/me': { json: admin }, [VIEW]: { json: adminTranslations } });
+  await mount(<AdminTranslationsPage />, {
+    hooksConfig: { route: '/admin/translations?tab=nope' },
+  });
+
+  await expect(page.getByTestId(IDS.tabModels)).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByTestId(IDS.modelCards)).toBeAttached();
+  await expect(page.getByTestId(IDS.logPanel)).toHaveCount(0);
 });
 
 test('admin translations page shows Admins only on 403', async ({ mount, page }) => {
@@ -81,7 +114,7 @@ test('admin translations page shows no-models state', async ({ mount, page }) =>
       'Add an OpenRouter model here, or add self-hosted models under Translation:Models in the server config. Until then nothing is translated.' +
       'Add OpenRouter model',
   );
-  await expect(page.getByRole('tab')).toHaveCount(3);
+  await expect(page.getByRole('tab')).toHaveCount(4);
   await expect(page.getByTestId(IDS.modelCards)).toHaveCount(0);
   await expect(page.getByTestId(IDS.pairsTable)).toHaveCount(0);
 });
@@ -172,7 +205,7 @@ test('screenshot: admin translations page shell', async ({ mount, page }) => {
   await stubApi(page, { '/api/me': { json: admin }, [VIEW]: { json: adminTranslations } });
   await mount(<AdminTranslationsPage />, route);
   await expect(page.getByRole('link', { name: 'People (1 waiting)' })).toBeVisible();
-  await expect(page.getByRole('tab')).toHaveCount(3);
+  await expect(page.getByRole('tab')).toHaveCount(4);
 
   await expect(page.getByTestId(IDS.page)).toHaveScreenshot('admin-translations-page.png');
 });

@@ -29,6 +29,42 @@ public sealed class AdminTranslationsPage(IPage page)
 
     public ILocator SpeechPanel => page.GetByTestId("admin-translations-speech-panel");
 
+    public ILocator TabLog => page.GetByTestId("admin-translations-tab-log");
+
+    public ILocator LogPanel => page.GetByTestId("admin-translations-log-panel");
+
+    // The Translation log tab (SW-1462, admin/translations/log/testIds.ts): the switch, the talks list (one logRow and
+    // one logTalkLink per talk; tell them apart by text) and Clear all logs with its confirm.
+    public ILocator LogSwitch => page.GetByTestId("translation-log-switch");
+
+    public ILocator LogSwitchToggle => page.GetByTestId("translation-log-switch-toggle");
+
+    public ILocator LogSwitchError => page.GetByTestId("translation-log-switch-error");
+
+    public ILocator LogLoading => page.GetByTestId("translation-log-loading");
+
+    public ILocator LogFailed => page.GetByTestId("translation-log-failed");
+
+    public ILocator LogRetry => page.GetByTestId("translation-log-retry");
+
+    public ILocator LogEmpty => page.GetByTestId("translation-log-empty");
+
+    public ILocator LogTable => page.GetByTestId("translation-log-table");
+
+    public ILocator LogRow => page.GetByTestId("translation-log-row");
+
+    public ILocator LogTalkLink => page.GetByTestId("translation-log-talk-link");
+
+    public ILocator LogClearAll => page.GetByTestId("translation-log-clear-all");
+
+    public ILocator LogClearDialog => page.GetByTestId("translation-log-clear-dialog");
+
+    public ILocator LogClearConfirm => page.GetByTestId("translation-log-clear-confirm");
+
+    public ILocator LogClearCancel => page.GetByTestId("translation-log-clear-cancel");
+
+    public ILocator LogClearError => page.GetByTestId("translation-log-clear-error");
+
     // The Speech to text tab's cleanup table (one cleanupRow per cleanup model; tell them apart by text) and what shows in
     // place of it when no line was cleaned.
     public ILocator SpeechCleanup => page.GetByTestId("admin-speech-cleanup");

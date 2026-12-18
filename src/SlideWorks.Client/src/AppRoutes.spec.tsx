@@ -423,7 +423,7 @@ test('/admin/translations renders inside the shell with the admin sub-nav', asyn
   await expect(
     page.getByRole('navigation', { name: 'Admin' }).getByRole('link', { name: 'Translations' }),
   ).toHaveAttribute('aria-current', 'page');
-  await expect(page.getByRole('tab')).toHaveCount(3);
+  await expect(page.getByRole('tab')).toHaveCount(4);
 });
 
 const guestJoinPath = '/api/join/482913';

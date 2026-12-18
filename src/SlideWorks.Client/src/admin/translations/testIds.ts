@@ -11,7 +11,9 @@ export const ADMIN_TRANSLATIONS_TEST_IDS = {
   tabModels: 'admin-translations-tab-models',
   tabTry: 'admin-translations-tab-try',
   tabSpeech: 'admin-translations-tab-speech',
+  tabLog: 'admin-translations-tab-log',
   speechPanel: 'admin-translations-speech-panel',
+  logPanel: 'admin-translations-log-panel',
   // Model cards.
   modelCards: 'admin-translations-model-cards',
   modelCard: 'admin-translations-model-card',

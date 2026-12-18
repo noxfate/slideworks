@@ -1,5 +1,7 @@
 import { useState, type KeyboardEvent } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { CaptionDebugSwitch } from '../admin/translations/CaptionDebugSwitch';
+import { TranslationLogTab } from '../admin/translations/log/TranslationLogTab';
 import { PartErrorBoundary } from '../admin/translations/PartErrorBoundary';
 import { ModelsTab } from '../admin/translations/ModelsTab';
 import { SpeechTab } from '../admin/translations/SpeechTab';
@@ -11,13 +13,17 @@ import { AdminSubNav } from '../components/AdminSubNav';
 import { Toast } from '../components/Toast';
 import { useToast } from '../components/useToast';
 
-type Tab = 'models' | 'try' | 'speech';
+type Tab = 'models' | 'try' | 'speech' | 'log';
 
 const TABS: { tab: Tab; label: string; testId: string }[] = [
   { tab: 'models', label: 'Models and pairs', testId: IDS.tabModels },
   { tab: 'try', label: 'Try it', testId: IDS.tabTry },
   { tab: 'speech', label: 'Speech to text', testId: IDS.tabSpeech },
+  { tab: 'log', label: 'Translation log', testId: IDS.tabLog },
 ];
+
+// ?tab=models|try|speech|log opens that tab; a missing or unknown value opens Models and pairs (SW-1462 C6).
+const tabOf = (value: string | null): Tab => TABS.find(({ tab }) => tab === value)?.tab ?? 'models';
 
 const tabId = (tab: Tab) => `admin-translations-tab-button-${tab}`;
 const panelId = (tab: Tab) => `admin-translations-panel-${tab}`;
@@ -28,7 +34,8 @@ const panelId = (tab: Tab) => `admin-translations-panel-${tab}`;
 export function AdminTranslationsPage() {
   const { state, apply } = useAdminTranslations();
   const { message, toast } = useToast();
-  const [open, setOpen] = useState<Tab>('models');
+  const [params] = useSearchParams();
+  const [open, setOpen] = useState<Tab>(() => tabOf(params.get('tab')));
 
   // Left and Right move along the tab row and wrap; Home and End go to its ends.
   const onTabKey = (event: KeyboardEvent<HTMLButtonElement>, from: Tab) => {
@@ -112,6 +119,7 @@ export function AdminTranslationsPage() {
               {open === 'models' && <ModelsTab {...props} />}
               {open === 'try' && <TryTab {...props} />}
               {open === 'speech' && <SpeechTab />}
+              {open === 'log' && <TranslationLogTab {...props} />}
             </PartErrorBoundary>
           </div>
         </>
