@@ -191,6 +191,9 @@ public class TranslationLogWriteTests : TranslationSettingsFixture
         public async Task SetTranslationLog_WhenTwoAdminsSwitchAtOnce_ShouldKeepOneRowWithTheLogOn()
         {
             using var second = ClientFor(TestUser.Ada);
+            // Ada signs in before the race, so the two switches race each other and not her first sign-in.
+            (await Client.GetAsync(BASE)).EnsureSuccessStatusCode();
+            (await DebugRowsAsync(Factory.Services)).ShouldBeEmpty();
 
             var answers = await Task.WhenAll(PutLogAsync(Client, true), PutLogAsync(second, true));
 
