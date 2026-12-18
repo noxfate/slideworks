@@ -5,6 +5,7 @@ import { languageName } from '../../../speech/languageName';
 import { useTheme } from '../../../theme';
 import { Button, Card, Chip, SectionLabel, Sheet } from '../../../ui';
 import { talkTestIds } from '../testIds';
+import { LOGGED_NOTICE } from './loggedNotice';
 import { MicPicker } from './MicPicker';
 import { MIC_TIP_SEEN_KEY, MicTip } from './MicTip';
 import type { SetupSheetProps } from './props';
@@ -29,6 +30,7 @@ export function SetupSheet({
   microphone,
   microphones,
   keepTranscript,
+  logging,
   error,
   disabled,
   onDownload,
@@ -220,11 +222,16 @@ export function SetupSheet({
             onTips={() => setTipReopened(true)}
           />
 
+          {logging && (
+            <Card testID={talkTestIds.setupLogged}>
+              <Text style={[type.small, { color: colors.muted }]}>{LOGGED_NOTICE}</Text>
+            </Card>
+          )}
           <Card>
             <View style={[styles.row, { gap: space.sm }]}>
               <View style={styles.rowText}>
                 <Text style={[type.body, { color: colors.text }]}>Keep the transcript</Text>
-                {!keepTranscript && (
+                {!keepTranscript && !logging && (
                   <Text style={[type.small, { color: colors.muted }]}>
                     Off: no text is kept after the talk
                   </Text>

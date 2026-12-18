@@ -39,9 +39,11 @@ public class McpWireCoverageTests : ApiTestFixture
     [Test]
     public async Task ToolCase_WhenCalledOnTheWire_ShouldMatchTheCallToolResultShape([ValueSource(nameof(CaseNames))] string tool)
     {
-        await using var agent = await McpTestClient.ConnectAsAsync(Factory, TestUser.Sam, "Claude");
-        var seed = await McpWireContext.SeedAsync(Factory, Client, agent);
         var wireCase = McpWireCases.All[tool];
+        var caller = wireCase.Caller ?? TestUser.Sam;
+        await using var agent = await McpTestClient.ConnectAsAsync(Factory, caller, "Claude");
+        using var owner = wireCase.Caller == null ? null : ClientFor(caller);
+        var seed = await McpWireContext.SeedAsync(Factory, owner ?? Client, agent);
 
         var result = await seed.CallOnWireAsync(tool, await wireCase.Arguments(seed));
 

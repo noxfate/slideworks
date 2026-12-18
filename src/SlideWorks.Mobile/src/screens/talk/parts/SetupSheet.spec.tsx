@@ -48,6 +48,7 @@ function props(overrides: Partial<SetupSheetProps> = {}): SetupSheetProps {
     microphone: null,
     microphones: [{ id: 'b1', name: 'This phone', kind: 'phone' }],
     keepTranscript: false,
+    logging: false,
     error: null,
     disabled: false,
     onDownload: jest.fn(),
@@ -62,6 +63,24 @@ function props(overrides: Partial<SetupSheetProps> = {}): SetupSheetProps {
 }
 
 describe('SetupSheet', () => {
+  it('SetupSheet_WhenLogging_ShouldShowLoggedNoticeAndHideKeepHint', async () => {
+    await renderScreen(<SetupSheet {...props({ logging: true, keepTranscript: false })} />);
+    expect(screen.getByTestId(talkTestIds.setupLogged)).toBeOnTheScreen();
+    expect(
+      screen.getByText(
+        'This server keeps a log of what you say and its translations. An admin can read it.',
+      ),
+    ).toBeOnTheScreen();
+    expect(screen.queryByText('Off: no text is kept after the talk')).toBeNull();
+    expect(screen.getByTestId(talkTestIds.subtitlesKeepTranscript)).toBeOnTheScreen();
+  });
+
+  it('SetupSheet_WhenNotLogging_ShouldShowKeepHintAndNoNotice', async () => {
+    await renderScreen(<SetupSheet {...props({ logging: false, keepTranscript: false })} />);
+    expect(screen.queryByTestId(talkTestIds.setupLogged)).toBeNull();
+    expect(screen.getByText('Off: no text is kept after the talk')).toBeOnTheScreen();
+  });
+
   beforeEach(() => {
     mockStorage.kv.set(MIC_TIP_SEEN_KEY, '1');
   });

@@ -355,6 +355,22 @@ public static class ScreenShapes
         ],
     };
 
+    // SW-1462 C4: GET /api/admin/translation-log and both clears (admin-translation-log.json): no nulls.
+    public static readonly JsonShapeOptions AdminTranslationLog = new();
+
+    // SW-1462 C4: one talk's log (admin-translation-log-talk.json). Row 0 of the sample has every nullable path set; a line
+    // that was never revised or cleaned has no revised text and no cleanup outcome, and a line sent as heard has no model.
+    public static readonly JsonShapeOptions AdminTranslationLogTalk = new()
+    {
+        NullablePaths =
+        [
+            "lines[].heard", "lines[].cleaned", "lines[].revised", "lines[].cleanupOutcome", "lines[].deliveries[].text", "lines[].deliveries[].model",
+        ],
+    };
+
+    // SW-1462 C3: GET /api/decks/{id}/captions/log (captions-log-status.json): no nulls.
+    public static readonly JsonShapeOptions CaptionsLogStatus = new();
+
     // L6: POST /api/auth/device-sessions/pairings (pairing.json): no nulls.
     public static readonly JsonShapeOptions Pairing = new();
 
@@ -427,6 +443,9 @@ public static class ScreenShapes
         "captions.json" => Captions,
         "speech-models.json" => SpeechModels,
         "admin-speech.json" => AdminSpeech,
+        "admin-translation-log.json" => AdminTranslationLog,
+        "admin-translation-log-talk.json" => AdminTranslationLogTalk,
+        "captions-log-status.json" => CaptionsLogStatus,
         "pairing.json" => Pairing,
         "pair-exchange.json" => PairExchange,
         "speaker-view-token.json" => SpeakerViewToken,

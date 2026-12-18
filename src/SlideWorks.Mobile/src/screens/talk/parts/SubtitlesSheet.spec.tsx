@@ -20,6 +20,7 @@ function props(overrides: Partial<SubtitlesSheetProps> = {}): SubtitlesSheetProp
     screenLanguage: null,
     screenLanguages: [],
     corrections: { status: 'ready', items: [] },
+    logging: false,
     disabled: false,
     onStart: jest.fn(),
     onPause: jest.fn(),
@@ -37,6 +38,22 @@ function props(overrides: Partial<SubtitlesSheetProps> = {}): SubtitlesSheetProp
 }
 
 describe('SubtitlesSheet', () => {
+  it('SubtitlesSheet_WhenLogging_ShouldShowLoggedNotice', async () => {
+    await renderScreen(<SubtitlesSheet {...props({ logging: true })} />);
+    expect(screen.getByTestId(talkTestIds.subtitlesLogged)).toBeOnTheScreen();
+    expect(
+      screen.getByText(
+        'This server keeps a log of what you say and its translations. An admin can read it.',
+      ),
+    ).toBeOnTheScreen();
+    expect(screen.queryByText('Off: no text is kept after the talk')).toBeNull();
+  });
+
+  it('SubtitlesSheet_WhenNotLogging_ShouldShowNoNotice', async () => {
+    await renderScreen(<SubtitlesSheet {...props({ logging: false })} />);
+    expect(screen.queryByTestId(talkTestIds.subtitlesLogged)).toBeNull();
+  });
+
   it('SubtitlesSheet_WhenTipsTappedUnderPhoneMic_ShouldShowTipThenReturnOnGotIt', async () => {
     const p = props({
       captions: aCaptionsSnapshot({

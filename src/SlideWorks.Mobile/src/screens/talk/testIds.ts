@@ -93,4 +93,7 @@ export const talkTestIds = {
   layoutPhone: 'talk-layout-phone',
   notesMore: 'talk-notes-more',
   notesSheet: 'talk-notes-sheet',
+  // the talk is logged (SW-1462)
+  setupLogged: 'talk-setup-logged',
+  subtitlesLogged: 'talk-subtitles-logged',
 } as const;

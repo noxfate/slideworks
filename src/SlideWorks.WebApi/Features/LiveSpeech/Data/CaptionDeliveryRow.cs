@@ -20,4 +20,8 @@ public class CaptionDeliveryRow
     public int TranslateMs { get; set; }
 
     public int SendMs { get; set; }
+
+    // The text this language was sent at revision 0: the translation, or the heard text when the line went out as heard
+    // (Outcome tells which). Written only when the line is Logged; revisions add no delivery rows (SW-1462 C1, D6).
+    public string? Text { get; set; }
 }

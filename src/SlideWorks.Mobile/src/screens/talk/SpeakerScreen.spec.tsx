@@ -6,6 +6,7 @@ import {
   fakeModelStore,
   fakeSpeakerSession,
 } from '../../test-support/liveSpeech/fakes';
+import { aCaptionsLogStatus } from '../../test-support/captionsLogStatus';
 import { fakeApi } from '../../test-support/fakeApi';
 import { talkTestIds } from './testIds';
 import { SpeakerScreen } from './SpeakerScreen';
@@ -263,5 +264,55 @@ describe('SpeakerScreen', () => {
     await waitFor(() =>
       expect(mockReceived.SubtitlesSheet?.corrections).toEqual({ status: 'failed', items: [] }),
     );
+  });
+  it('SpeakerScreen_WhenStatusSaysLogging_ShouldPassLoggingToSetup', async () => {
+    const server = fakeApi({
+      'GET /api/decks/7Kq2abcdEFGH/captions/log': aCaptionsLogStatus({ logging: true }),
+    });
+    await renderScreen(<SpeakerScreen deckId="7Kq2abcdEFGH" />, {
+      liveSpeech: {
+        session: fakeSpeakerSession(),
+        captions: fakeCaptionsController(aCaptionsSnapshot()),
+      },
+    });
+    await waitFor(() => expect(mockReceived.SetupSheet?.logging).toBe(true));
+    expect(mockReceived.SubtitlesSheet?.logging).toBe(true);
+    expect(server.callsTo('GET /api/decks/7Kq2abcdEFGH/captions/log')).toHaveLength(1);
+  });
+
+  it('SpeakerScreen_WhenStatusFails_ShouldShowNoNotice', async () => {
+    const server = fakeApi({
+      'GET /api/decks/7Kq2abcdEFGH/captions/log': {
+        status: 404,
+        body: { error: 'Deck not found' },
+      },
+    });
+    await renderScreen(<SpeakerScreen deckId="7Kq2abcdEFGH" />, {
+      liveSpeech: {
+        session: fakeSpeakerSession(),
+        captions: fakeCaptionsController(aCaptionsSnapshot()),
+      },
+    });
+    await waitFor(() =>
+      expect(server.callsTo('GET /api/decks/7Kq2abcdEFGH/captions/log')).toHaveLength(1),
+    );
+    expect(mockReceived.SetupSheet?.logging).toBe(false);
+    expect(mockReceived.SubtitlesSheet?.logging).toBe(false);
+    expect(screen.queryByTestId(talkTestIds.setupLogged)).toBeNull();
+    expect(screen.queryByTestId(talkTestIds.subtitlesLogged)).toBeNull();
+  });
+
+  it('SpeakerScreen_WhenDeckIdNeedsEncoding_ShouldEncodeIt', async () => {
+    const server = fakeApi({
+      'GET /api/decks/a%2Fb%20c/captions/log': aCaptionsLogStatus({ logging: true }),
+    });
+    await renderScreen(<SpeakerScreen deckId="a/b c" />, {
+      liveSpeech: {
+        session: fakeSpeakerSession(),
+        captions: fakeCaptionsController(aCaptionsSnapshot()),
+      },
+    });
+    await waitFor(() => expect(mockReceived.SetupSheet?.logging).toBe(true));
+    expect(server.callsTo('GET /api/decks/a%2Fb%20c/captions/log')).toHaveLength(1);
   });
 });

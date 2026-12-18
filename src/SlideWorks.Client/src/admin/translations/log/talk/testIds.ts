@@ -1,0 +1,27 @@
+// The translation log's talk page test ids (SW-1462 C6). The acceptance page object (Pages/TranslationLogTalkPage.cs)
+// mirrors every one; add an id here and there together.
+export const TRANSLATION_LOG_TALK_TEST_IDS = {
+  page: 'translation-log-talk-page',
+  loading: 'translation-log-talk-loading',
+  failed: 'translation-log-talk-failed',
+  retry: 'translation-log-talk-retry',
+  back: 'translation-log-talk-back',
+  title: 'translation-log-talk-title',
+  subline: 'translation-log-talk-subline',
+  modelsToggle: 'translation-log-talk-models-toggle',
+  downloadCsv: 'translation-log-talk-download-csv',
+  downloadJson: 'translation-log-talk-download-json',
+  clear: 'translation-log-talk-clear',
+  table: 'translation-log-talk-table',
+  row: 'translation-log-talk-row',
+  heard: 'translation-log-talk-heard',
+  cleaned: 'translation-log-talk-cleaned',
+  revised: 'translation-log-talk-revised',
+  cleanupOutcome: 'translation-log-talk-cleanup-outcome',
+  delivery: 'translation-log-talk-delivery',
+  deliveryModel: 'translation-log-talk-delivery-model',
+  clearDialog: 'translation-log-talk-clear-dialog',
+  clearConfirm: 'translation-log-talk-clear-confirm',
+  clearCancel: 'translation-log-talk-clear-cancel',
+  clearError: 'translation-log-talk-clear-error',
+} as const;

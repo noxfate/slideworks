@@ -44,7 +44,7 @@ public class CaptionRecordsTests : ApiTestFixture
         var deck = await NewDeckAsync();
         var id = await Records.LineAsync(deck, Segment(1), Room(Guid.NewGuid(), false), Clock.GetUtcNow(), CancellationToken.None);
 
-        await Records.DeliveryAsync(id, "th", TranslationOutcome.Translated, "gemma", 120, 8, CancellationToken.None);
+        await Records.DeliveryAsync(id, "th", TranslationOutcome.Translated, "gemma", 120, 8, "text", CancellationToken.None);
 
         await using var scope = Factory.Services.CreateAsyncScope();
         var rows = await scope.ServiceProvider.GetRequiredService<AppDbContext>().CaptionDeliveries.Where(d => d.LineId == id).ToListAsync();
@@ -69,7 +69,7 @@ public class CaptionRecordsTests : ApiTestFixture
     {
         var missingLine = Guid.NewGuid();
 
-        var delivery = async () => await Records.DeliveryAsync(missingLine, "th", TranslationOutcome.TimedOut, null, 1, 1, CancellationToken.None);
+        var delivery = async () => await Records.DeliveryAsync(missingLine, "th", TranslationOutcome.TimedOut, null, 1, 1, "text", CancellationToken.None);
 
         await Should.NotThrowAsync(delivery);
         await using var scope = Factory.Services.CreateAsyncScope();

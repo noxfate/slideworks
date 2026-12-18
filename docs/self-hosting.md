@@ -581,7 +581,7 @@ Read the generation speed (`tg` tokens per second) and take the time for a typic
 
 ### Metrics and logs
 
-Every translation call records its model, language pair, outcome, source (`live` or `try`), latency and token counts, and nothing else. **The text being translated, and its translation, is never logged, stored or put in a metric or trace**, in either the console or Seq logs.
+Every translation call records its model, language pair, outcome, source (`live` or `try`), latency and token counts, and nothing else. **The text being translated, and its translation, is never logged or put in a metric or trace**, in either the console or Seq logs. It is stored only while an admin keeps a [translation log](live-speech.md#translation-log), which is off by default.
 
 Metrics are `System.Diagnostics.Metrics` instruments in the meter `SlideWorks.Translation` (`slideworks.translation.requests`, `slideworks.translation.duration`, `slideworks.translation.tokens.in` and `slideworks.translation.tokens.out`). There is no public `/metrics` endpoint. Set `SLIDEWORKS_OTLP_ENDPOINT` to export them over OTLP (http/protobuf), every 30 seconds. The value is the full metrics URL, used as is: for VictoriaMetrics it is `http://<host>:8428/opentelemetry/v1/metrics`. Unset, nothing is exported. The export uses cumulative temporality, which VictoriaMetrics accepts.
 

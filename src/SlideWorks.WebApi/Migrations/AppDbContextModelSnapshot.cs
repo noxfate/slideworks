@@ -399,6 +399,9 @@ namespace SlideWorks.WebApi.Migrations
                     b.Property<int>("SendMs")
                         .HasColumnType("INTEGER");
 
+                    b.Property<string>("Text")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("TranslateModelId")
                         .HasColumnType("TEXT");
 
@@ -419,6 +422,9 @@ namespace SlideWorks.WebApi.Migrations
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("CleanedText")
                         .HasColumnType("TEXT");
 
                     b.Property<string>("CleanupModelId")
@@ -444,8 +450,17 @@ namespace SlideWorks.WebApi.Migrations
                         .IsRequired()
                         .HasColumnType("TEXT");
 
+                    b.Property<long?>("LogClearedAt")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("Logged")
+                        .HasColumnType("INTEGER");
+
                     b.Property<long>("ReceivedAt")
                         .HasColumnType("INTEGER");
+
+                    b.Property<string>("RevisedText")
+                        .HasColumnType("TEXT");
 
                     b.Property<Guid>("RunId")
                         .HasColumnType("TEXT");
@@ -469,6 +484,8 @@ namespace SlideWorks.WebApi.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("DeckId");
+
+                    b.HasIndex("Logged", "RunId");
 
                     b.HasIndex("RunId", "Seq")
                         .IsUnique();
@@ -1804,6 +1821,9 @@ namespace SlideWorks.WebApi.Migrations
 
                     b.Property<Guid?>("ChangedByUserId")
                         .HasColumnType("TEXT");
+
+                    b.Property<bool>("TranslationLog")
+                        .HasColumnType("INTEGER");
 
                     b.HasKey("Id");
 

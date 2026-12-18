@@ -46,6 +46,8 @@ bld/
 [Oo]ut/
 [Ll]og/
 [Ll]ogs/
+# The translation log's client folder is named log (SW-1462).
+!src/SlideWorks.Client/src/admin/translations/log/
 
 # Build results on 'Bin' directories
 **/[Bb]in/*
