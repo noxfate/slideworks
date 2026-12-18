@@ -53,6 +53,13 @@ export function SpeakerScreen({ deckId }: { deckId: string }) {
     status: corrections.isError ? 'failed' : corrections.data ? 'ready' : 'loading',
     items: corrections.data?.corrections ?? [],
   };
+  // GET /api/decks/{id}/captions/log (captions-log-status.json): false while loading or after an error.
+  const captionsLog = useQuery({
+    queryKey: signedInKey('captionsLog', deckId),
+    queryFn: () =>
+      api.get<{ logging: boolean }>(`/api/decks/${encodeURIComponent(deckId)}/captions/log`),
+  });
+  const logging = captionsLog.data?.logging === true;
   const [sheet, setSheet] = useState<Sheet>(null);
   // Before captions start, the Subtitles button opens setup; once they leave off/needsSetup (Start pressed), setup
   // closes so the speaker sees speaker mode with the ticker (C5, mockup screen 7). A start that falls back to
@@ -240,6 +247,7 @@ export function SpeakerScreen({ deckId }: { deckId: string }) {
         screenLanguage={session.screenLanguage}
         screenLanguages={session.screenLanguages}
         corrections={correctionsView}
+        logging={logging}
         disabled={!inControl}
         onStart={() => void controller.start()}
         onPause={() => void controller.pause()}
@@ -263,6 +271,7 @@ export function SpeakerScreen({ deckId }: { deckId: string }) {
         microphone={captions.microphone}
         microphones={captions.microphones}
         keepTranscript={captions.keepTranscript}
+        logging={logging}
         error={captions.error}
         disabled={!inControl}
         onDownload={(ids, options) => void models.download(ids, options)}

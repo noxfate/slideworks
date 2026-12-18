@@ -6,6 +6,7 @@ import { languageName } from '../../../speech/languageName';
 import { useTheme } from '../../../theme';
 import { Button, Card, Chip, Pill, SectionLabel, Sheet } from '../../../ui';
 import { talkTestIds } from '../testIds';
+import { LOGGED_NOTICE } from './loggedNotice';
 import { MicPicker } from './MicPicker';
 import { MIC_TIP_SEEN_KEY, MicTip } from './MicTip';
 import type { SubtitlesSheetProps } from './props';
@@ -27,6 +28,7 @@ export function SubtitlesSheet({
   screenLanguage,
   screenLanguages,
   corrections,
+  logging,
   disabled,
   onPause,
   onResume,
@@ -211,11 +213,16 @@ export function SubtitlesSheet({
           </View>
         )}
       </Card>
+      {logging && (
+        <Card testID={talkTestIds.subtitlesLogged}>
+          <Text style={[type.small, { color: colors.muted }]}>{LOGGED_NOTICE}</Text>
+        </Card>
+      )}
       <Card>
         <View style={[styles.switchRow, { gap: space.sm }]}>
           <View style={styles.switchLabel}>
             <Text style={[type.body, { color: colors.text }]}>Keep the transcript</Text>
-            {!captions.keepTranscript && (
+            {!captions.keepTranscript && !logging && (
               <Text style={[type.small, { color: colors.muted }]}>
                 Off: no text is kept after the talk
               </Text>

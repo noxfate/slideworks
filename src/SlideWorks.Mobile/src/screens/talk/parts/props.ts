@@ -108,6 +108,8 @@ export type SubtitlesSheetProps = {
   screenLanguage: string | null;
   screenLanguages: string[];
   corrections: CorrectionsView;
+  // True while the server keeps a translation log: the sheet says so and hides the keep-transcript hint.
+  logging: boolean;
   // True while another phone holds control: Start, Pause, Resume and Stop do nothing then.
   disabled: boolean;
   onStart(): void;
@@ -152,6 +154,8 @@ export type SetupSheetProps = {
   microphone: CaptionsSnapshot['microphone'];
   microphones: CaptionsSnapshot['microphones'];
   keepTranscript: boolean;
+  // True while the server keeps a translation log: the sheet says so and hides the keep-transcript hint.
+  logging: boolean;
   // The captions controller's error after a failed start; null otherwise.
   error: string | null;
   // True while another phone holds control: onStart does nothing then.
