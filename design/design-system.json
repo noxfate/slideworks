@@ -1,0 +1,54 @@
+{
+  "name": "Cobalt",
+  "tier": 0,
+  "tokens": "src/SlideWorks.Client/src/theme/tokens.css",
+  "themes": { "default": "light" },
+  "roles": {
+    "background": "--sw-paper",
+    "foreground": "--sw-ink",
+    "card": "--sw-card",
+    "border": "--sw-grid",
+    "muted-foreground": "--sw-muted",
+    "primary": "--sw-accent",
+    "primary-foreground": "--sw-on-accent",
+    "destructive": "--sw-bad",
+    "success": "--sw-good",
+    "warning": "--sw-warn",
+    "ring": "--sw-accent",
+    "muted": "--sw-chip",
+    "accent": "--sw-accent-light",
+    "accent-foreground": "--sw-accent-dark",
+    "font-body": "--sw-font-body",
+    "font-mono": "--sw-font-mono"
+  },
+  "scales": {
+    "type": [],
+    "space": ["--sw-space-1", "--sw-space-2", "--sw-space-3", "--sw-space-4", "--sw-space-5", "--sw-space-6"],
+    "radius": ["--sw-radius-sm", "--sw-radius-md", "--sw-radius-lg", "--sw-radius-xl", "--sw-radius-pill"],
+    "shadow": ["--sw-lift"]
+  },
+  "fonts": [
+    "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap"
+  ],
+  "logo": {
+    "mark": "design/brand/logo/mark.svg",
+    "mark-dark": "design/brand/logo/mark-dark.svg",
+    "lockup-light": "design/brand/logo/lockup-light.svg",
+    "lockup-dark": "design/brand/logo/lockup-dark.svg",
+    "mono": "design/brand/logo/mark-mono.svg",
+    "favicon": "design/brand/logo/favicon.svg"
+  },
+  "screens": {
+    "web": [
+      "src/SlideWorks.Client/src/pages",
+      "src/SlideWorks.Client/src/guest",
+      "src/SlideWorks.Client/src/playbooks",
+      "src/SlideWorks.Client/src/templates",
+      "src/SlideWorks.Client/src/admin"
+    ]
+  },
+  "app": {
+    "web": { "theme": "src/SlideWorks.Client/src/index.css" },
+    "mobile": { "theme": "src/SlideWorks.Mobile/src/theme" }
+  }
+}
