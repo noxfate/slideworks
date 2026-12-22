@@ -10,6 +10,16 @@ import { GUEST_TEST_IDS, JOIN_CODE_TEST_IDS, joinCodeBoxTestId } from './testIds
 
 const miss = { status: 404, json: { error: 'no_session' } };
 
+test('the keypad sits clear of a phone status bar', async ({ mount, page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await stubApi(page, {});
+  await mount(<AppRoutes />, { hooksConfig: { route: '/join' } });
+  const pad = await page
+    .getByTestId(JOIN_CODE_TEST_IDS.page)
+    .evaluate((el) => parseFloat(getComputedStyle(el).paddingTop));
+  expect(pad).toBeGreaterThanOrEqual(64);
+});
+
 test('the first box has focus and the boxes use the numeric keypad', async ({ mount, page }) => {
   await stubApi(page, {});
   await mount(<AppRoutes />, { hooksConfig: { route: '/join' } });
