@@ -210,6 +210,46 @@ test('phone at 360px → nothing scrolls sideways', async ({ mount, page }) => {
   expect(overflow).toBe(false);
 });
 
+// 4rem, the shell's top pad: tall enough to clear an iPhone 16 status bar (and the Android phones that draw the same way).
+const STATUS_BAR_PAD_PX = 64;
+
+test('the top chips sit clear of a phone status bar', async ({ mount, page }) => {
+  await page.clock.install({ time: 0 });
+  await page.clock.pauseAt(1000);
+  const view = guestView('live');
+  await mount(
+    <GuestScreens
+      view={view}
+      state={view.state}
+      status="live"
+      onRetry={noop}
+      setListening={noListening}
+    />,
+  );
+  await page.clock.runFor(2100);
+  const chip = await page.getByTestId(GUEST_TEST_IDS.chip).boundingBox();
+  expect(chip!.y).toBeGreaterThanOrEqual(STATUS_BAR_PAD_PX);
+});
+
+test('a short landscape screen gives the top pad back so the slide can fill it', async ({
+  mount,
+  page,
+}) => {
+  await page.setViewportSize({ width: 844, height: 390 });
+  const view = guestView('lobby');
+  await mount(
+    <GuestScreens
+      view={view}
+      state={view.state}
+      status="live"
+      onRetry={noop}
+      setListening={noListening}
+    />,
+  );
+  const shell = page.getByTestId(GUEST_TEST_IDS.lobby).locator('..');
+  expect(await shell.evaluate((el) => getComputedStyle(el).paddingTop)).toBe('0px');
+});
+
 test('the shell paints the night surface, not a transparent background', async ({
   mount,
   page,
