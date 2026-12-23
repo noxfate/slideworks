@@ -17,6 +17,11 @@ public static class McpWireCases
     {
         // Decks
         ["create_deck"] = Plain(_ => """{"title":"Wire check","parts":["One","Two"]}"""),
+        ["delete_deck"] = Plain(async c =>
+        {
+            var made = await c.SetUpAsync("create_deck", new { title = "Delete on the wire" });
+            return Json(new { deck = made.GetProperty("deck").GetString(), confirmed = true });
+        }),
         ["get_deck"] = Plain(c => Json(new { deck = c.Deck })),
         ["get_deck_url"] = Plain(c => Json(new { deck = c.Deck, slide = 2, step = 0 })),
         ["list_decks"] = Plain(_ => "{}"),

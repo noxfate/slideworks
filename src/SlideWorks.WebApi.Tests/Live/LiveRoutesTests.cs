@@ -1,12 +1,10 @@
-using SlideWorks.WebApi.Tests.Support.Storage;
+using SlideWorks.WebApi.Tests.Support.Timing;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using System.Threading.Channels;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.EntityFrameworkCore;
 using SlideWorks.Core.Rendering;
-using SlideWorks.WebApi.Data;
 using SlideWorks.WebApi.Features.Live;
 using SlideWorks.WebApi.Features.Render;
 using SlideWorks.WebApi.Realtime;
@@ -22,13 +20,12 @@ namespace SlideWorks.WebApi.Tests.Live;
 [TestFixture]
 public class LiveRoutesTests : ApiTestFixture
 {
-    private readonly OneShotSaveGate _gate = new();
+    private readonly Gate _gate = new();
 
     protected override Action<IServiceCollection>? ConfigureTestServices => services =>
     {
-        services.ConfigureAppDbContext(options => options.AddInterceptors(_gate));
         FakeAudienceRelay.AddTo(services);
-        services.AddSingleton<PresentationStartSpy>().AddSingleton<IPresentations>(provider => provider.GetRequiredService<PresentationStartSpy>());
+        services.AddSingleton(new PresentationStartSpy(_gate)).AddSingleton<IPresentationObserver>(provider => provider.GetRequiredService<PresentationStartSpy>());
     };
 
     private FakeAudienceRelay Relay => Factory.Services.GetRequiredService<FakeAudienceRelay>();
@@ -111,9 +108,18 @@ public class LiveRoutesTests : ApiTestFixture
     {
         var deck = await SharingApi.CreateDeckAsync(Client);
         JsonElement? winner = null;
-        _gate.Before = async () => winner = await PostLiveAsync(deck);
-
-        var loser = await PostLiveAsync(deck);
+        _gate.Arm(deck);
+        var opening = PostLiveAsync(deck);
+        try
+        {
+            await _gate.EnteredAsync();
+            winner = await PostLiveAsync(deck);
+        }
+        finally
+        {
+            _gate.Release();
+        }
+        var loser = await opening;
 
         winner.ShouldNotBeNull();
         loser.GetProperty("sessionId").GetString().ShouldBe(winner.Value.GetProperty("sessionId").GetString());
