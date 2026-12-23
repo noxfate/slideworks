@@ -2,6 +2,7 @@ using Agoda.IoC.Core;
 using Microsoft.EntityFrameworkCore;
 using SlideWorks.WebApi.Data;
 using SlideWorks.WebApi.Features.Activity;
+using SlideWorks.WebApi.Features.Sharing;
 using SlideWorks.WebApi.Infrastructure;
 using SlideWorks.WebApi.Infrastructure.Database;
 using SlideWorks.WebApi.Infrastructure.Identity;
@@ -15,6 +16,7 @@ namespace SlideWorks.WebApi.Features.Decks;
 public class DeckDeletion(
     AppDbContext db,
     ICurrentActor actor,
+    IDeckAccess access,
     IActivityLog activity,
     IDeckEvents events,
     ILiveLocks locks,
@@ -34,8 +36,11 @@ public class DeckDeletion(
         {
             await using var transaction = await db.Database.BeginTransactionAsync();
             await db.LockAsync($"deck:{deckId}");
-            var deck = await db.Decks.SingleOrDefaultAsync(d => d.Id == deckId && d.OwnerId == actor.PresenterId)
-                ?? throw new NotFoundException(DeckReader.NOT_FOUND);
+            if (!await access.IsOwnerAsync(deckId, actor))
+            {
+                throw new NotFoundException(DeckReader.NOT_FOUND);
+            }
+            var deck = await db.RequireDeckAsync(deckId);
             var presentation = await presentations.GetAsync(deckId);
             if (await db.AudienceSessions.AnyAsync(s => s.DeckId == deckId && s.EndedAt == null)
                 || presentation?.Connected.Count > 0)

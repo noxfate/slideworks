@@ -9,7 +9,7 @@ namespace SlideWorks.WebApi.Features.Decks.Mcp;
 public sealed class DeleteDeckTool
 {
     [McpServerTool(Name = DeckDeletion.TOOL, Destructive = true)]
-    [Description("Delete a deck you own. Before calling this tool, ask the person to confirm deletion of the specific deck by its title. Pass confirmed=true only after their explicit approval. Deletion removes access for everyone the deck is shared with too. A false confirmation is rejected. End any live session and close the presentation first. Only the owner can delete a deck.")]
+    [Description("Delete a deck you own. Before calling this tool, ask the person to confirm deletion of the specific deck by its title. Pass confirmed=true only after their explicit approval. Deletion removes access for everyone the deck is shared with too. A false confirmation is rejected. The deck moves to the owner's Trash and remains inaccessible until the owner restores it. End any live session and close the presentation first. Only the owner can delete a deck.")]
     public Task<CallToolResult> DeleteDeck(
         DeckDeletion deletion,
         [Description("The id of the specific deck the person approved deleting.")] string deck,

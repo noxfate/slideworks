@@ -1,6 +1,5 @@
 import { test, expect } from '@playwright/experimental-ct-react';
 import { LocationProbe } from '../../test-support/LocationProbe';
-import { NavigationTypeProbe } from '../../test-support/NavigationTypeProbe';
 import { DeleteDeckButton } from './DeleteDeckButton';
 
 const id = 'DeleteDeck01';
@@ -8,10 +7,9 @@ const title = 'Team planning';
 const path = `/api/decks/${id}`;
 const at = { hooksConfig: { route: `/decks/${id}` } };
 
-const subject = (deckId = id) => (
+const subject = (onDeleted: () => void, deckId = id) => (
   <LocationProbe>
-    <NavigationTypeProbe />
-    <DeleteDeckButton key={deckId} id={deckId} title={title} />
+    <DeleteDeckButton key={deckId} id={deckId} title={title} onDeleted={onDeleted} />
   </LocationProbe>
 );
 
@@ -24,7 +22,11 @@ test('DeleteDeckButton_WhenCancelledOrEscaped_ShouldRestoreFocusWithoutRequest',
     requests.push(route.request().method());
     await route.fulfill({ status: 204 });
   });
-  await mount(subject(), at);
+  const deleted: string[] = [];
+  await mount(
+    subject(() => deleted.push(id)),
+    at,
+  );
   const trigger = page.getByTestId('deck-delete');
   await expect(trigger).toHaveAccessibleName('Delete deck "Team planning"');
   await trigger.click();
@@ -35,7 +37,8 @@ test('DeleteDeckButton_WhenCancelledOrEscaped_ShouldRestoreFocusWithoutRequest',
   await expect(dialog).toBeVisible();
   await expect(dialog).toContainText('removed for everyone');
   await expect(dialog).toContainText('shared links will stop working');
-  await expect(dialog).toContainText('cannot restore it through the app');
+  await expect(dialog).toContainText('move to Trash');
+  await expect(dialog).toContainText('Only the owner can restore it from Trash');
   await expect(cancel).toBeFocused();
   await page.keyboard.press('Shift+Tab');
   await expect(confirm).toBeFocused();
@@ -52,9 +55,10 @@ test('DeleteDeckButton_WhenCancelledOrEscaped_ShouldRestoreFocusWithoutRequest',
   await expect(trigger).toBeFocused();
   await expect(page.getByTestId('location')).toHaveText(`/decks/${id}`);
   expect(requests).toEqual([]);
+  expect(deleted).toEqual([]);
 });
 
-test('DeleteDeckButton_WhenConfirmed_ShouldSendConfirmationAndReplaceWithDeckList', async ({
+test('DeleteDeckButton_WhenConfirmed_ShouldSendConfirmationAndCallOnDeleted', async ({
   mount,
   page,
 }) => {
@@ -69,15 +73,18 @@ test('DeleteDeckButton_WhenConfirmed_ShouldSendConfirmationAndReplaceWithDeckLis
     });
     await route.fulfill({ status: 204 });
   });
-  await mount(subject(), at);
+  const deleted: string[] = [];
+  await mount(
+    subject(() => deleted.push(id)),
+    at,
+  );
   await page.getByTestId('deck-delete').click();
   await expect(page.getByTestId('deck-delete-confirm')).toHaveAccessibleName(
     'Delete deck "Team planning"',
   );
   await page.getByTestId('deck-delete-confirm').click();
 
-  await expect(page.getByTestId('location')).toHaveText('/decks');
-  await expect(page.getByTestId('navigation-type')).toHaveText('REPLACE');
+  await expect.poll(() => deleted).toEqual([id]);
   expect(requests).toEqual([
     {
       method: 'DELETE',
@@ -102,7 +109,11 @@ test('DeleteDeckButton_WhenPending_ShouldBlockDuplicateSubmissionsAndClosing', a
     await gate;
     await route.fulfill({ status: 204 });
   });
-  await mount(subject(), at);
+  const deleted: string[] = [];
+  await mount(
+    subject(() => deleted.push(id)),
+    at,
+  );
   await page.getByTestId('deck-delete').click();
   const confirm = page.getByTestId('deck-delete-confirm');
   const dialog = page.getByRole('dialog');
@@ -123,11 +134,12 @@ test('DeleteDeckButton_WhenPending_ShouldBlockDuplicateSubmissionsAndClosing', a
     await confirm.dispatchEvent('click');
     await expect(dialog).toBeVisible();
     await expect(page.getByTestId('location')).toHaveText(`/decks/${id}`);
+    expect(deleted).toEqual([]);
   } finally {
     release();
   }
 
-  await expect(page.getByTestId('location')).toHaveText('/decks');
+  await expect.poll(() => deleted).toEqual([id]);
   expect(requests).toEqual([{ confirmed: true }]);
 });
 
@@ -147,7 +159,11 @@ test('DeleteDeckButton_WhenServerFails_ShouldKeepErrorInDialogAndAllowRetry', as
       await route.fulfill({ status: 204 });
     }
   });
-  await mount(subject(), at);
+  const deleted: string[] = [];
+  await mount(
+    subject(() => deleted.push(id)),
+    at,
+  );
   await page.getByTestId('deck-delete').click();
   await page.getByTestId('deck-delete-confirm').click();
 
@@ -157,14 +173,42 @@ test('DeleteDeckButton_WhenServerFails_ShouldKeepErrorInDialogAndAllowRetry', as
   await expect(page.getByTestId('location')).toHaveText(`/decks/${id}`);
   await expect(dialog.getByRole('button', { name: 'Cancel', exact: true })).toBeEnabled();
   await expect(page.getByTestId('deck-delete-confirm')).toBeEnabled();
+  expect(deleted).toEqual([]);
   await page.getByTestId('deck-delete-confirm').click();
 
-  await expect(page.getByTestId('location')).toHaveText('/decks');
-  await expect(page.getByTestId('navigation-type')).toHaveText('REPLACE');
+  await expect.poll(() => deleted).toEqual([id]);
   expect(requests).toEqual([{ confirmed: true }, { confirmed: true }]);
 });
 
-test('DeleteDeckButton_WhenDeckChangesBeforeCompletion_ShouldNotNavigateAwayFromNewDeck', async ({
+test('DeleteDeckButton_WhenReopenedAfterFailure_ShouldStartWithFreshDialogState', async ({
+  mount,
+  page,
+}) => {
+  await page.route(`**${path}`, (route) =>
+    route.fulfill({ status: 500, json: { error: 'Try deleting again.' } }),
+  );
+  const deleted: string[] = [];
+  await mount(
+    subject(() => deleted.push(id)),
+    at,
+  );
+  await page.getByTestId('deck-delete').click();
+  await page.getByTestId('deck-delete-confirm').click();
+  await expect(page.getByRole('alert')).toHaveText('Try deleting again.');
+  await page.getByTestId('deck-delete-cancel').click();
+  await expect(page.getByTestId('deck-delete-dialog')).toHaveCount(0);
+
+  await page.getByTestId('deck-delete').click();
+
+  await expect(page.getByTestId('deck-delete-dialog')).toBeVisible();
+  await expect(page.getByRole('alert')).toHaveCount(0);
+  await expect(page.getByTestId('deck-delete-confirm')).toBeEnabled();
+  await expect(page.getByTestId('deck-delete-confirm')).toHaveText('Delete deck');
+  await expect(page.getByTestId('deck-delete-cancel')).toBeFocused();
+  expect(deleted).toEqual([]);
+});
+
+test('DeleteDeckButton_WhenDeckChangesBeforeCompletion_ShouldCallOriginalCallbackWithoutChangingNewDeck', async ({
   mount,
   page,
 }) => {
@@ -181,14 +225,18 @@ test('DeleteDeckButton_WhenDeckChangesBeforeCompletion_ShouldNotNavigateAwayFrom
   await page.route('**/api/decks/OtherDeck02', (route) =>
     route.fulfill({ status: 500, json: { error: "The new deck couldn't be deleted." } }),
   );
-  const component = await mount(subject(), at);
+  const deleted: string[] = [];
+  const component = await mount(
+    subject(() => deleted.push(id)),
+    at,
+  );
   await page.getByTestId('deck-delete').click();
   const sent = page.waitForRequest(`**${path}`);
   await page.getByTestId('deck-delete-confirm').click();
   await sent;
 
   try {
-    await component.update(subject('OtherDeck02'));
+    await component.update(subject(() => deleted.push('OtherDeck02'), 'OtherDeck02'));
     await page.getByTestId('deck-delete').click();
     await expect(page.getByRole('dialog')).toBeVisible();
     await expect(page.getByTestId('deck-delete-confirm')).toBeEnabled();
@@ -197,10 +245,11 @@ test('DeleteDeckButton_WhenDeckChangesBeforeCompletion_ShouldNotNavigateAwayFrom
   }
 
   await expect.poll(() => oldAnswered).toBe(true);
+  await expect.poll(() => deleted).toEqual([id]);
   await page.getByTestId('deck-delete-confirm').click();
   await expect(page.getByRole('dialog').getByRole('alert')).toHaveText(
     "The new deck couldn't be deleted.",
   );
   await expect(page.getByTestId('location')).toHaveText(`/decks/${id}`);
-  await expect(page.getByTestId('navigation-type')).toHaveText('POP');
+  expect(deleted).toEqual([id]);
 });

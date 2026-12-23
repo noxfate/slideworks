@@ -6,7 +6,7 @@ namespace SlideWorks.AcceptanceTests.Journeys;
 
 public partial class DeleteDeckJourney : AcceptanceTest
 {
-    [TestCase(TestName = "screenshot: DeleteDeck_WhenOwnerCancelsThenConfirms_ShouldKeepThenRemoveTheDeck")]
+    [Test]
     public async Task DeleteDeck_WhenOwnerCancelsThenConfirms_ShouldKeepThenRemoveTheDeck()
     {
         const string title = "Planning draft";
@@ -36,11 +36,6 @@ public partial class DeleteDeckJourney : AcceptanceTest
         await deck.Delete.ClickAsync();
         await Expect(deck.DeleteDialog).ToBeVisibleAsync();
         await Expect(deck.DeleteCancel).ToBeFocusedAsync();
-
-        var evidence = Path.Combine(Path.GetTempPath(), $"slideworks-deck-delete-confirmation-{Guid.NewGuid():N}.png");
-        await Page.ScreenshotAsync(new() { Path = evidence, FullPage = true });
-        TestContext.AddTestAttachment(evidence, "Deck deletion confirmation on the real app");
-        await TestContext.Progress.WriteLineAsync($"Deletion confirmation screenshot: {evidence}");
 
         await deck.DeleteConfirm.ClickAsync();
         await Expect(Page).ToHaveURLAsync(new Regex($"{Regex.Escape(DecksPage.PATH)}$"));

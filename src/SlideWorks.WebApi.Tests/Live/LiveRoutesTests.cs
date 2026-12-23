@@ -1,4 +1,5 @@
 using SlideWorks.WebApi.Tests.Support.Timing;
+using SlideWorks.WebApi.Tests.Support.ApiOnly.TranslationEngine;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
@@ -21,12 +22,20 @@ namespace SlideWorks.WebApi.Tests.Live;
 public class LiveRoutesTests : ApiTestFixture
 {
     private readonly Gate _gate = new();
+    private readonly TransactionStartGate _transactions = new();
 
     protected override Action<IServiceCollection>? ConfigureTestServices => services =>
     {
+        _transactions.AddTo(services);
         FakeAudienceRelay.AddTo(services);
         services.AddSingleton(new PresentationStartSpy(_gate)).AddSingleton<IPresentationObserver>(provider => provider.GetRequiredService<PresentationStartSpy>());
     };
+
+    [SetUp]
+    public void NewTransactionGate() => _transactions.NewGate();
+
+    [TearDown]
+    public void ReleaseTransactionGate() => _transactions.Gate.Release();
 
     private FakeAudienceRelay Relay => Factory.Services.GetRequiredService<FakeAudienceRelay>();
 
@@ -113,11 +122,15 @@ public class LiveRoutesTests : ApiTestFixture
         try
         {
             await _gate.EnteredAsync();
+            _transactions.Gate.Arm(TransactionStartGate.START);
+            _gate.Release();
+            await _transactions.Gate.EnteredAsync();
             winner = await PostLiveAsync(deck);
         }
         finally
         {
             _gate.Release();
+            _transactions.Gate.Release();
         }
         var loser = await opening;
 

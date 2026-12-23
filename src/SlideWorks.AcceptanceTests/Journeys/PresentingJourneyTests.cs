@@ -25,7 +25,7 @@ public class PresentingJourneyTests : AcceptanceTest
         await SignIn.AsAsync(Page, TestUser.Sam);
         var viewResponse = await Page.APIRequest.GetAsync($"/api/decks/{talk.Id}/presenter");
         viewResponse.Status.ShouldBe(200, await viewResponse.TextAsync());
-        var view = (await viewResponse.JsonAsync()).ShouldNotBeNull();
+        var view = (await viewResponse.JsonAsync())!.Value;
 
         // 1. The deck page's Present menu → Presenter view: this tab becomes the presenter window, and the audience
         // window opens as a popup in the same click.

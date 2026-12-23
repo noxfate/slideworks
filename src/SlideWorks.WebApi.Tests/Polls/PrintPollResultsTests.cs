@@ -221,6 +221,6 @@ public class PrintPollResultsTests : PollTestFixture
     private async Task<Guid> NewestSessionAsync(string deckId)
     {
         using var scope = Factory.Services.CreateScope();
-        return (await scope.ServiceProvider.GetRequiredService<PrintSessions>().NewestAsync(deckId, CancellationToken.None)).ShouldNotBeNull();
+        return (await scope.ServiceProvider.GetRequiredService<PrintSessions>().NewestAsync(deckId, CancellationToken.None))!.Value;
     }
 }

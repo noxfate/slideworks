@@ -244,6 +244,85 @@ public class DeleteDeckRaceTests
         }
     }
 
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task Restore_WhenOverlappingDeletion_ShouldApplyBothInLockOrder(bool deleteFirst)
+    {
+        await using var pods = await StartAsync();
+        await using var agent = await McpTestClient.ConnectAsAsync(pods.A.Factory, TestUser.Sam);
+        using var firstOwner = pods.A.ClientFor(TestUser.Sam);
+        using var secondOwner = pods.B.ClientFor(TestUser.Sam);
+        var deck = await DeckSeed.CreateDeckAsync(agent);
+        if (!deleteFirst)
+        {
+            using var removed = await DeleteAsync(firstOwner, deck);
+            removed.StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        }
+        try
+        {
+            _afterLock.Arm($"lock-after:{LiveKeys.PresentLock(deck)}");
+            var first = deleteFirst
+                ? DeleteAsync(firstOwner, deck)
+                : firstOwner.PostAsJsonAsync($"/api/decks/{deck}/restore", new { confirmed = true });
+            await _afterLock.EnteredAsync();
+            _beforeLock.Arm(LiveKeys.PresentLock(deck));
+            var second = deleteFirst
+                ? secondOwner.PostAsJsonAsync($"/api/decks/{deck}/restore", new { confirmed = true })
+                : DeleteAsync(secondOwner, deck);
+            await _beforeLock.EnteredAsync();
+            _beforeLock.Release();
+            _afterLock.Release();
+            using var firstResult = await FinishAsync(first);
+            using var secondResult = await FinishAsync(second);
+
+            firstResult.StatusCode.ShouldBe(HttpStatusCode.NoContent, await firstResult.Content.ReadAsStringAsync());
+            secondResult.StatusCode.ShouldBe(HttpStatusCode.NoContent, await secondResult.Content.ReadAsStringAsync());
+            using var page = await secondOwner.GetAsync($"/api/decks/{deck}");
+            page.StatusCode.ShouldBe(deleteFirst ? HttpStatusCode.OK : HttpStatusCode.NotFound);
+            var trash = await secondOwner.GetFromJsonAsync<System.Text.Json.JsonElement>("/api/decks/trash");
+            trash.GetProperty("decks").EnumerateArray().Any(d => d.GetProperty("id").GetString() == deck).ShouldBe(!deleteFirst);
+        }
+        finally
+        {
+            ReleaseGates();
+        }
+    }
+
+    [Test]
+    public async Task Restore_WhenTwoInstancesRestoreTogether_ShouldRestoreOnceAndRecordOneChange()
+    {
+        await using var pods = await StartAsync();
+        await using var agent = await McpTestClient.ConnectAsAsync(pods.A.Factory, TestUser.Sam);
+        using var firstOwner = pods.A.ClientFor(TestUser.Sam);
+        using var secondOwner = pods.B.ClientFor(TestUser.Sam);
+        var deck = await DeckSeed.CreateDeckAsync(agent);
+        using var removed = await DeleteAsync(firstOwner, deck);
+        removed.StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        try
+        {
+            _afterLock.Arm($"lock-after:{LiveKeys.PresentLock(deck)}");
+            var first = firstOwner.PostAsJsonAsync($"/api/decks/{deck}/restore", new { confirmed = true });
+            await _afterLock.EnteredAsync();
+            _beforeLock.Arm(LiveKeys.PresentLock(deck));
+            var second = secondOwner.PostAsJsonAsync($"/api/decks/{deck}/restore", new { confirmed = true });
+            await _beforeLock.EnteredAsync();
+            _beforeLock.Release();
+            _afterLock.Release();
+            using var firstResult = await FinishAsync(first);
+            using var secondResult = await FinishAsync(second);
+
+            firstResult.StatusCode.ShouldBe(HttpStatusCode.NoContent, await firstResult.Content.ReadAsStringAsync());
+            secondResult.StatusCode.ShouldBe(HttpStatusCode.NotFound, await secondResult.Content.ReadAsStringAsync());
+            var page = await secondOwner.GetFromJsonAsync<System.Text.Json.JsonElement>($"/api/decks/{deck}");
+            page.GetProperty("revision").GetInt64().ShouldBe(2);
+            page.GetProperty("activity").EnumerateArray().Count(a => a.GetProperty("summary").GetString() == "restored the deck").ShouldBe(1);
+        }
+        finally
+        {
+            ReleaseGates();
+        }
+    }
+
     private Task<TwoInstances> StartAsync()
         => TwoInstances.StartAsync(_clock, configureServices: services =>
         {

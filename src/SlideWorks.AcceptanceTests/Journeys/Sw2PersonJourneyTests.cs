@@ -104,7 +104,7 @@ public partial class Sw2PersonJourneyTests : AcceptanceTest
     {
         var response = await Page.APIRequest.GetAsync("/api/looks");
         response.Status.ShouldBe(200, await response.TextAsync());
-        return (await response.JsonAsync()).ShouldNotBeNull();
+        return (await response.JsonAsync())!.Value;
     }
 
     private static string DefaultPalette(JsonElement looks) =>
