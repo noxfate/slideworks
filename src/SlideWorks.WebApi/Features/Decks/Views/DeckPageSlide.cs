@@ -20,14 +20,15 @@ public sealed record DeckPageSlide(
     int Steps,
     string? Notes,
     string Link,
-    JsonElement Slots)
+    JsonElement Slots,
+    int OpenComments = 0)
 {
     private const int QUOTE_HEADLINE_LENGTH = 80;
 
     // What a qa slide with no title shows (the client draws the same words).
     private const string QA_TITLE = "Questions from the room";
 
-    public static DeckPageSlide From(Deck deck, Slide slide, ResolvedTemplate template)
+    public static DeckPageSlide From(Deck deck, Slide slide, ResolvedTemplate template, int openComments = 0)
     {
         var number = slide.Position + 1;
         var slots = SlideJson.Slots(slide);
@@ -41,7 +42,8 @@ public sealed record DeckPageSlide(
             slide.Steps,
             DeckNotes.Of(slide),
             DeckLinks.Slide(deck.Id, deck.Slug, number),
-            slots);
+            slots,
+            openComments);
     }
 
     // Also the presenter view's headline (PresenterSlide), so the two lists name a slide the same way.

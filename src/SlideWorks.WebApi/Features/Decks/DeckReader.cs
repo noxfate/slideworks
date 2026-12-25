@@ -6,6 +6,7 @@ using SlideWorks.Core.Translations;
 using SlideWorks.WebApi.Data;
 using SlideWorks.WebApi.Features.Decks.Mcp;
 using SlideWorks.WebApi.Features.Decks.Views;
+using SlideWorks.WebApi.Features.Feedback;
 using SlideWorks.WebApi.Features.Live;
 using SlideWorks.WebApi.Features.Look;
 using SlideWorks.WebApi.Features.Qa.Data;
@@ -76,9 +77,17 @@ public class DeckReader(
         var translationsView = translationSettings.Enabled ? await translationsSummary.ForDeckAsync(deckId) : null;
         IReadOnlyList<LineView>? LinesOf(Slide slide) =>
             translated is null ? null : TranslationMerge.For(slide, template, translationSettings, translated).Lines;
-        return summary
-            ? GetDeckSummary.From(deck, slides, template, url, settings, reactions, translationsView, LinesOf)
-            : GetDeckResult.From(deck, slides, template, url, settings, reactions, translationsView, LinesOf);
+        if (summary)
+        {
+            return GetDeckSummary.From(deck, slides, template, url, settings, reactions, translationsView, LinesOf);
+        }
+        var slideIds = slides.Select(s => s.Id).ToList();
+        var commentCounts = await db.SlideComments
+            .Where(c => slideIds.Contains(c.SlideId) && c.Status == CommentStatus.Open)
+            .GroupBy(c => c.SlideId)
+            .Select(g => new { SlideId = g.Key, Count = g.Count() })
+            .ToDictionaryAsync(x => x.SlideId, x => x.Count);
+        return GetDeckResult.From(deck, slides, template, url, settings, reactions, translationsView, LinesOf, commentCounts);
     }
 
     // Each session's reaction totals per slide of this deck, newest session first. The totals are rows of the Q&A feature,

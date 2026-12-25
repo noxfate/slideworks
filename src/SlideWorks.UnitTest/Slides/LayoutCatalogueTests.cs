@@ -188,13 +188,19 @@ public class LayoutCatalogueTests
                 }
 
                 break;
+#pragma warning disable S8969 // null-forgiving needed: pattern matching does not narrow JsonNode?
             case "enum" when value!.AsArray().Count == 0:
+#pragma warning restore S8969
                 problems.Add($"{path}: empty enum");
                 break;
             case "pattern":
+#pragma warning disable S8969
                 _ = new Regex(value!.GetValue<string>(), RegexOptions.None, TimeSpan.FromSeconds(1));
+#pragma warning restore S8969
                 break;
+#pragma warning disable S8969 // null-forgiving needed: analyzer and compiler disagree on nullability here
             case "minItems" or "maxItems" or "minLength" or "maxLength" when value!.GetValue<int>() < 0:
+#pragma warning restore S8969
                 problems.Add($"{path}: negative");
                 break;
             default:
