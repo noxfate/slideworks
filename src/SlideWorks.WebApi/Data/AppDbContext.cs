@@ -29,6 +29,7 @@ using SlideWorks.WebApi.Features.Templates.Data;
 using SlideWorks.WebApi.Infrastructure.Identity;
 using SlideWorks.WebApi.Features.TranslationEngine;
 using SlideWorks.WebApi.Features.TranslationEngine.Data;
+using SlideWorks.WebApi.Features.Feedback;
 
 namespace SlideWorks.WebApi.Data;
 
@@ -42,6 +43,8 @@ public abstract class AppDbContext(DbContextOptions options) : DbContext(options
     public DbSet<Deck> Decks => Set<Deck>();
 
     public DbSet<Slide> Slides => Set<Slide>();
+
+    public DbSet<SlideComment> SlideComments => Set<SlideComment>();
 
     public DbSet<ActivityEntryRow> ActivityEntries => Set<ActivityEntryRow>();
 
@@ -229,6 +232,7 @@ public abstract class AppDbContext(DbContextOptions options) : DbContext(options
 
         ConfigureTranslationEngine(modelBuilder);
         ConfigureLiveSpeech(modelBuilder);
+        ConfigureFeedback(modelBuilder);
     }
 
     // SW-6's poll tables (V1, V2), made general by SW-9 (Q2): a poll is a slide's poll or the deck's one Q&A poll, and a
@@ -671,6 +675,31 @@ public abstract class AppDbContext(DbContextOptions options) : DbContext(options
             code.HasIndex(c => c.CodeHash).IsUnique();
             code.HasOne<User>().WithMany().HasForeignKey(c => c.UserId).OnDelete(DeleteBehavior.Restrict);
             code.HasIndex(c => c.UserId);
+        });
+    }
+
+    // Per-slide feedback comments (SW-feedback). Every foreign key is Restrict; soft-delete via DeletedAt, excluded by the
+    // query filter. Status is stored as a camelCase string ('open', 'resolved', 'rejected') — do NOT use OneOf<T> here
+    // because that helper reads PascalCase enum names, while the stored values are camelCase constants.
+    private static void ConfigureFeedback(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity<SlideComment>(comment =>
+        {
+            comment.HasQueryFilter(c => c.DeletedAt == null);
+            comment.Property(c => c.DeckId).HasMaxLength(12);
+            comment.Property(c => c.AuthorName).HasMaxLength(FeedbackLimits.AUTHOR_NAME_MAX);
+            comment.Property(c => c.Text).HasMaxLength(FeedbackLimits.TEXT_MAX);
+            comment.HasOne<Deck>().WithMany().HasForeignKey(c => c.DeckId).OnDelete(DeleteBehavior.Restrict);
+            comment.HasOne<Slide>().WithMany().HasForeignKey(c => c.SlideId).OnDelete(DeleteBehavior.Restrict);
+            comment.HasOne<User>().WithMany().HasForeignKey(c => c.AuthorId).OnDelete(DeleteBehavior.Restrict);
+            comment.HasIndex(c => c.DeckId);
+            comment.HasIndex(c => c.SlideId);
+            comment.ToTable(table =>
+            {
+                table.HasCheckConstraint("CK_SlideComments_Status", "\"Status\" IN ('open','resolved','rejected')");
+                table.HasCheckConstraint("CK_SlideComments_Text_Length", $"length(\"Text\") BETWEEN 1 AND {FeedbackLimits.TEXT_MAX}");
+                table.HasCheckConstraint("CK_SlideComments_AuthorName_Length", $"length(\"AuthorName\") <= {FeedbackLimits.AUTHOR_NAME_MAX}");
+            });
         });
     }
 

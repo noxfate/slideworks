@@ -20,8 +20,9 @@ public sealed record GetDeckSlide(
     long Revision,
     JsonElement Slots,
     string? Notes,
+    [property: JsonPropertyName("open_comments")] int OpenComments = 0,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<LineView>? Lines = null)
 {
-    public static GetDeckSlide From(Slide slide, ResolvedTemplate template, IReadOnlyList<LineView>? lines)
-        => new(slide.Position + 1, slide.Layout, slide.Part, slide.DeepDive, DeckPlaySlide.SurfaceOf(slide, template), slide.Steps, slide.Revision, SlideJson.Slots(slide), DeckNotes.Of(slide), lines);
+    public static GetDeckSlide From(Slide slide, ResolvedTemplate template, IReadOnlyList<LineView>? lines, int openComments = 0)
+        => new(slide.Position + 1, slide.Layout, slide.Part, slide.DeepDive, DeckPlaySlide.SurfaceOf(slide, template), slide.Steps, slide.Revision, SlideJson.Slots(slide), DeckNotes.Of(slide), openComments, lines);
 }

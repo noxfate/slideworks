@@ -115,6 +115,22 @@ public static class McpWireCases
         ["try_page"] = Plain(async c => Json(new { page = await MadePageAsync(c) })),
         ["update_page"] = Plain(async c => Json(new { page = await MadePageAsync(c), purpose = "Changed." })),
         ["delete_page"] = Plain(async c => Json(new { page = await MadePageAsync(c) })),
+
+        // Feedback
+        ["get_slide_feedback"] = Plain(c => Json(new { deck = c.Deck })),
+        ["add_slide_feedback"] = Plain(c => Json(new { deck = c.Deck, slide = 1, text = "The headline is too vague." })),
+        ["resolve_slide_feedback"] = Plain(async c =>
+        {
+            var added = await c.SetUpAsync("add_slide_feedback", new { deck = c.Deck, slide = 1, text = "Resolve me." });
+            var commentId = added.GetProperty("id").GetString()!;
+            return Json(new { deck = c.Deck, slide = 1, comment_id = commentId });
+        }),
+        ["reject_slide_feedback"] = Plain(async c =>
+        {
+            var added = await c.SetUpAsync("add_slide_feedback", new { deck = c.Deck, slide = 1, text = "Reject me." });
+            var commentId = added.GetProperty("id").GetString()!;
+            return Json(new { deck = c.Deck, slide = 1, comment_id = commentId });
+        }),
     };
 
     // What an agent does before it names a playbook: creates one, and the tool under test uses the id that answers.

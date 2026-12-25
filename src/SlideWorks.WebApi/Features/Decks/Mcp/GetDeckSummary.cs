@@ -25,7 +25,7 @@ public sealed record GetDeckSummary(
     IReadOnlyList<GetDeckReactionSession> Reactions,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] TranslationsSettingsView? Translations = null)
 {
-    public static GetDeckSummary From(Deck deck, IEnumerable<Slide> slides, ResolvedTemplate template, string url, QaSettings qa, IReadOnlyList<GetDeckReactionSession> reactions, TranslationsSettingsView? translations, Func<Slide, IReadOnlyList<LineView>?> linesOf)
+    public static GetDeckSummary From(Deck deck, IEnumerable<Slide> slides, ResolvedTemplate template, string url, QaSettings qa, IReadOnlyList<GetDeckReactionSession> reactions, TranslationsSettingsView? translations, Func<Slide, IReadOnlyList<LineView>?> linesOf, Func<Slide, int>? openCommentsOf = null)
         => new(
             deck.Id,
             deck.Slug,

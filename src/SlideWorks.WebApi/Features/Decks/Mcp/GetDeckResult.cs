@@ -26,7 +26,7 @@ public sealed record GetDeckResult(
     IReadOnlyList<GetDeckReactionSession> Reactions,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] TranslationsSettingsView? Translations = null)
 {
-    public static GetDeckResult From(Deck deck, IEnumerable<Slide> slides, ResolvedTemplate template, string url, QaSettings qa, IReadOnlyList<GetDeckReactionSession> reactions, TranslationsSettingsView? translations, Func<Slide, IReadOnlyList<LineView>?> linesOf)
+    public static GetDeckResult From(Deck deck, IEnumerable<Slide> slides, ResolvedTemplate template, string url, QaSettings qa, IReadOnlyList<GetDeckReactionSession> reactions, TranslationsSettingsView? translations, Func<Slide, IReadOnlyList<LineView>?> linesOf, Func<Slide, int>? openCommentsOf = null)
         => new(
             deck.Id,
             deck.Slug,
@@ -38,7 +38,7 @@ public sealed record GetDeckResult(
             url,
             GetDeckLook.From(deck, template),
             deck.TalkMinutes,
-            slides.Select(slide => GetDeckSlide.From(slide, template, linesOf(slide))).ToList(),
+            slides.Select(slide => GetDeckSlide.From(slide, template, linesOf(slide), openCommentsOf?.Invoke(slide) ?? 0)).ToList(),
             qa,
             reactions,
             translations);
