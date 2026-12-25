@@ -143,6 +143,15 @@ const UNUSED_TEST_IDS: Record<string, string> = {
     'SW-1147 email form: the shared acceptance host runs without the review account; covered by PasswordSignInForm.spec.tsx and WebApi Identity/Password',
   'signin-password-input':
     'SW-1147 email form: the shared acceptance host runs without the review account; covered by PasswordSignInForm.spec.tsx and WebApi Identity/Password',
+  'feedback-panel': 'per-slide feedback; acceptance journey lands with the feedback feature',
+  'feedback-add-form': 'per-slide feedback; acceptance journey lands with the feedback feature',
+  'feedback-add-input': 'per-slide feedback; acceptance journey lands with the feedback feature',
+  'feedback-submit': 'per-slide feedback; acceptance journey lands with the feedback feature',
+  'feedback-comment-': 'per-slide feedback; acceptance journey lands with the feedback feature',
+  'feedback-resolve-': 'per-slide feedback; acceptance journey lands with the feedback feature',
+  'feedback-reject-': 'per-slide feedback; acceptance journey lands with the feedback feature',
+  'feedback-edit-': 'per-slide feedback; acceptance journey lands with the feedback feature',
+  'feedback-delete-': 'per-slide feedback; acceptance journey lands with the feedback feature',
 };
 
 interface TestId {

@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import type { DeckPageSlide } from '../../api/types';
 import type { SlideFinding } from '../../api/types';
 import { NotesText } from '../../presentation/NotesText';
+import { FeedbackPanel } from '../../feedback/FeedbackPanel';
 import { SlideChecksList } from './SlideChecksList';
 
 // The selected slide's details: layout, steps, the link that opens the player
@@ -10,12 +11,19 @@ export function SelectedSlide({
   slide,
   findings,
   unchecked,
+  deckId,
+  canEdit = false,
+  isOwner = false,
 }: {
   slide: DeckPageSlide;
   // The slide's checks; left out where there is nothing to check (the list is then not drawn).
   findings?: SlideFinding[];
   // Measuring this slide threw.
   unchecked?: boolean;
+  // When set, renders the feedback panel for the slide.
+  deckId?: string;
+  canEdit?: boolean;
+  isOwner?: boolean;
 }) {
   return (
     <section data-testid="selected-slide" className="panel grid gap-3 p-4">
@@ -52,6 +60,14 @@ export function SelectedSlide({
       )}
       {findings && (
         <SlideChecksList slide={slide.number} findings={findings} unchecked={unchecked} />
+      )}
+      {deckId !== undefined && (
+        <FeedbackPanel
+          deckId={deckId}
+          slideNumber={slide.number}
+          canEdit={canEdit}
+          isOwner={isOwner}
+        />
       )}
     </section>
   );

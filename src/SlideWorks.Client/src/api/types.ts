@@ -88,6 +88,7 @@ export type DeckPageSlide = WithSlots<{
   steps: number;
   notes: string | null;
   link: string;
+  openComments: number;
 }>;
 
 export type ActivityRow = {
@@ -551,6 +552,28 @@ export type DeckChecksView = {
   findings: SlideFinding[];
   measured: boolean;
   error: string | null;
+};
+
+// Per-slide feedback (comments) that reviewers leave on a deck.
+export type CommentStatus = 'open' | 'resolved' | 'rejected';
+
+export type SlideCommentView = {
+  id: string;
+  author: string;
+  isOwn: boolean;
+  text: string;
+  status: CommentStatus;
+  createdAt: string;
+  editedAt: string | null;
+};
+
+export type SlideCommentGroup = {
+  number: number;
+  comments: SlideCommentView[];
+};
+
+export type DeckFeedbackView = {
+  slides: SlideCommentGroup[];
 };
 
 // SW-173's print view, appended (P1).

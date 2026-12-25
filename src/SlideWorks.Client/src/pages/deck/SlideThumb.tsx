@@ -46,6 +46,18 @@ export function SlideThumb({
         <div className="pointer-events-none absolute top-1 right-1">
           <SlideChecksBadge slide={slide.number} findings={findings} />
         </div>
+        {slide.openComments > 0 && (
+          <div className="pointer-events-none absolute bottom-1 right-1">
+            <span
+              data-testid="feedback-open-count"
+              role="img"
+              aria-label={`Slide ${slide.number}: ${slide.openComments} open comment${slide.openComments === 1 ? '' : 's'}`}
+              className="rounded-full bg-chip px-1.5 text-xs font-semibold text-ink"
+            >
+              {slide.openComments}
+            </span>
+          </div>
+        )}
         <button
           type="button"
           data-testid="deck-thumb-select"

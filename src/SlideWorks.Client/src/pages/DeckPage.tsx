@@ -144,6 +144,9 @@ export function DeckPage({ measure = measureSlide }: { measure?: Measure }) {
                 slide={slide}
                 findings={checks.bySlide.get(slide.number) ?? []}
                 unchecked={checks.unchecked.has(slide.number)}
+                deckId={view.id}
+                canEdit={view.canEdit}
+                isOwner={view.isOwner}
               />
             )}
             <ActivityFeed rows={view.activity} />

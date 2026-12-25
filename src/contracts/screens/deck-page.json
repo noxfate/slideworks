@@ -172,6 +172,7 @@
       "steps": 0,
       "notes": "Say: one sentence on why this matters to this room. Keep it under 30 seconds.",
       "link": "/d/7Kq2xYp9LmQa/ship-smaller#1",
+      "openComments": 0,
       "slots": {
         "kicker": "Team offsite · 2026",
         "title": "Ship smaller",
@@ -192,6 +193,7 @@
       "steps": 0,
       "notes": "Say: ask the room for last month's biggest story, and slice it live on the whiteboard.",
       "link": "/d/7Kq2xYp9LmQa/ship-smaller#2",
+      "openComments": 0,
       "slots": {
         "kicker": "Slice it",
         "headline": "Slice by what a customer can do, not by layer",
@@ -236,6 +238,7 @@
       "steps": 0,
       "notes": "Deep dive. Skip if short of time. End on the ask. Then questions.",
       "link": "/d/7Kq2xYp9LmQa/ship-smaller#3",
+      "openComments": 0,
       "slots": {
         "headline": "Pick one story.\nShip half of it by Friday.",
         "sub": "Then tell us what you learned at the next demo.",

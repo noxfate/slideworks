@@ -150,6 +150,7 @@ const DECK_PAGE_SLIDE = keys<DeckPageSlide>({
   notes: true,
   link: true,
   slots: true,
+  openComments: true,
 });
 const ACTIVITY = keys<ActivityRow>({
   actor: true,
