@@ -25,7 +25,7 @@ public class DatabaseTests : ApiTestFixture
     }
 
     // Postgres has its own migration set (Migrations/Postgres); a new migration for both contexts goes at the end of both lists.
-    private static readonly string[] KNOWN_POSTGRES_MIGRATIONS = ["_PostgresInitial", "_Sw1261OpenRouterModels", "_CaptionDebug", "_AddPlaybooks", "_AddPages", "_Sw944QuestionLanguages", "_Sw1462TranslationLog"];
+    private static readonly string[] KNOWN_POSTGRES_MIGRATIONS = ["_PostgresInitial", "_Sw1261OpenRouterModels", "_CaptionDebug", "_AddPlaybooks", "_AddPages", "_Sw944QuestionLanguages", "_Sw1462TranslationLog", "_SlideCommentAdded"];
 
     // A new migration is added to the end of KNOWN_MIGRATIONS, the one list to update.
     private static readonly string[] KNOWN_MIGRATIONS =
@@ -34,6 +34,7 @@ public class DatabaseTests : ApiTestFixture
         "_Sw9Qa", "_Sw50Templates", "_Sw556PaletteTokens", "_Sw568OpenAnswers", "_Sw8OpenResponses", "_Sw8OpenResponseSlideKey",
         "_ProfileAndSharing", "_Sw672OpenEntryFirstSent", "_ActivityActorUserId", "_SlideTranslations", "_DeviceSessions", "_TranslationEngine", "_LiveSpeech",
         "_OptionalGoogleSubject", "_LineCleanup", "_Sw1261OpenRouterModels", "_CaptionDebug", "_AddPlaybooks", "_AddPages", "_Sw944QuestionLanguages", "_Sw1462TranslationLog",
+        "_SlideCommentAdded",
     ];
 
     [Test]

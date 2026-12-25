@@ -108,6 +108,22 @@ public static class McpWireCases
         ["update_playbook"] = Plain(async c => Json(new { playbook = await MadePlaybookAsync(c), purpose = "Changed." })),
         ["delete_playbook"] = Plain(async c => Json(new { playbook = await MadePlaybookAsync(c) })),
 
+        // Feedback
+        ["get_slide_feedback"] = Plain(c => Json(new { deck = c.Deck })),
+        ["add_slide_feedback"] = Plain(c => Json(new { deck = c.Deck, slide = 1, text = "Wire feedback check." })),
+        ["resolve_slide_feedback"] = Plain(async c =>
+        {
+            var result = await c.SetUpAsync("add_slide_feedback", new { deck = c.Deck, slide = 1, text = "To resolve." });
+            var commentId = result.GetProperty("id").GetString()!;
+            return Json(new { deck = c.Deck, slide = 1, comment_id = commentId });
+        }),
+        ["reject_slide_feedback"] = Plain(async c =>
+        {
+            var result = await c.SetUpAsync("add_slide_feedback", new { deck = c.Deck, slide = 1, text = "To reject." });
+            var commentId = result.GetProperty("id").GetString()!;
+            return Json(new { deck = c.Deck, slide = 1, comment_id = commentId });
+        }),
+
         // Pages: the cases that name a page make one first and use the id it answers.
         ["create_page"] = Plain(_ => Json(new { name = "Wire page", shortName = "wire-page", purpose = "Checks the wire.", text = "Say it plainly." })),
         ["list_pages"] = Plain(_ => "{}"),

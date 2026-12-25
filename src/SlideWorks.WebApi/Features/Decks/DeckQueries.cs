@@ -7,6 +7,7 @@ using SlideWorks.WebApi.Features.Activity;
 using SlideWorks.WebApi.Features.Checks;
 using SlideWorks.WebApi.Features.Decks.Mcp;
 using SlideWorks.WebApi.Features.Decks.Views;
+using SlideWorks.WebApi.Features.Feedback;
 using SlideWorks.WebApi.Features.Live;
 using SlideWorks.WebApi.Features.Look;
 using SlideWorks.WebApi.Features.Sharing;
@@ -55,6 +56,12 @@ public class DeckQueries(
         var entries = await activity.ListAsync(deckId, ACTIVITY_MAX);
         var template = await templates.ForDeckAsync(deck, CancellationToken.None);
         var findings = await storedChecks.CheckAsync(deckId, [.. Enumerable.Range(1, slides.Count)], CancellationToken.None);
+        var slideIds = slides.Select(s => s.Id).ToList();
+        var commentCounts = await db.SlideComments
+            .Where(c => slideIds.Contains(c.SlideId) && c.Status == CommentStatus.Open)
+            .GroupBy(c => c.SlideId)
+            .Select(g => new { SlideId = g.Key, Count = g.Count() })
+            .ToDictionaryAsync(x => x.SlideId, x => x.Count);
         return new DeckPageView(
             deck.Id,
             deck.Slug,
@@ -69,7 +76,7 @@ public class DeckQueries(
             SharingSummary.From(deck.Sharing, viewerCount),
             DeckParts.Read(deck),
             looks.PageOf(deck, template),
-            slides.Select(slide => DeckPageSlide.From(deck, slide, template)).ToList(),
+            slides.Select(slide => DeckPageSlide.From(deck, slide, template, commentCounts.GetValueOrDefault(slide.Id))).ToList(),
             entries.Select(entry => ActivityRow.From(entry, dates.Ago(entry.At), isOwner, actor.PresenterId)).ToList(),
             findings);
     }
