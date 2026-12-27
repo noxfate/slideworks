@@ -2,9 +2,9 @@ using System.Net;
 using Agoda.IoC.Core;
 using Microsoft.EntityFrameworkCore;
 using SlideWorks.Core.Look;
-using SlideWorks.Core.Polls;
 using SlideWorks.WebApi.Data;
 using SlideWorks.WebApi.Features.Look;
+using SlideWorks.WebApi.Features.Quiz;
 using SlideWorks.WebApi.Features.Render;
 using SlideWorks.WebApi.Features.Templates;
 using SlideWorks.WebApi.Features.Translations;
@@ -62,7 +62,7 @@ public class GuestViews(
             joinUrls.JoinUrl(code),
             joinUrls.HostLabel(),
             // Restamped last, after every read, so the clock's now is the moment of sending.
-            state with { Activity = RoundClocks.Restamp(state.Activity, clock.GetUtcNow()) },
+            state with { Activity = ActivityClocks.Restamp(state.Activity, clock.GetUtcNow()) },
             guestTranslations);
     }
 }

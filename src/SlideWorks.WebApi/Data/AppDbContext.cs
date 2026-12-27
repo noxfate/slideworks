@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using SlideWorks.Core.OpenResponses;
 using SlideWorks.Core.Polls;
+using SlideWorks.Core.Polls.Quiz;
 using SlideWorks.Core.Qa;
 using SlideWorks.Core.TranslationEngine;
 using SlideWorks.WebApi.Features.Accounts;
@@ -17,6 +18,7 @@ using SlideWorks.WebApi.Features.OAuth;
 using SlideWorks.WebApi.Features.OpenResponses.Data;
 using SlideWorks.WebApi.Features.Polls.Data;
 using SlideWorks.WebApi.Features.Qa.Data;
+using SlideWorks.WebApi.Features.Quiz.Data;
 using SlideWorks.WebApi.Features.Translations.Data;
 using SlideWorks.WebApi.Features.Sharing;
 using SlideWorks.WebApi.Features.Sharing.Email;
@@ -72,6 +74,10 @@ public abstract class AppDbContext(DbContextOptions options) : DbContext(options
     public DbSet<Poll> Polls => Set<Poll>();
 
     public DbSet<PollRound> PollRounds => Set<PollRound>();
+
+    public DbSet<QuizRun> QuizRuns => Set<QuizRun>();
+
+    public DbSet<QuizPlayer> QuizPlayers => Set<QuizPlayer>();
 
     public DbSet<PollAnswer> PollAnswers => Set<PollAnswer>();
 
@@ -251,6 +257,7 @@ public abstract class AppDbContext(DbContextOptions options) : DbContext(options
         });
 
         ConfigurePolls(modelBuilder);
+        ConfigureQuiz(modelBuilder);
 
         ConfigureQa(modelBuilder);
 
@@ -282,8 +289,8 @@ public abstract class AppDbContext(DbContextOptions options) : DbContext(options
     }
 
     // SW-6's poll tables (V1, V2), made general by SW-9 (Q2): a poll is a slide's poll or the deck's one Q&A poll, and a
-    // session has at most one unclosed round of each kind. Kind is stored by name ('Slide', 'Qa'); a check constraint ties
-    // it to SlideId on both the poll and the round. Nothing cascades from a deck, a slide or a session to a poll, a round,
+    // session has at most one unclosed round of each kind. Kind is stored by name ('Slide', 'Qa', and on a round also 'Quiz',
+    // SW-11); a check constraint ties it to SlideId on both the poll and the round. Nothing cascades from a deck, a slide or a session to a poll, a round,
     // an option or an answer: slides are soft-deleted and keep their poll, rounds and answers, and app code removes none
     // of them.
     private static void ConfigurePolls(ModelBuilder modelBuilder)
@@ -312,7 +319,10 @@ public abstract class AppDbContext(DbContextOptions options) : DbContext(options
             round.HasOne<Poll>().WithMany().HasForeignKey(r => r.PollId).OnDelete(DeleteBehavior.Restrict);
             round.HasOne<Slide>().WithMany().HasForeignKey(r => r.SlideId).OnDelete(DeleteBehavior.Restrict);
             round.HasOne<AudienceSession>().WithMany().HasForeignKey(r => r.SessionId).OnDelete(DeleteBehavior.Restrict);
-            round.HasIndex(r => new { r.PollId, r.SessionId, r.Number }).IsUnique();
+            // Number is unique per poll, session and kind (SW-11 C5): a slide that was a quiz and then a poll starts its poll
+            // rounds at 1. Kind stands last and the name is the one from before, which QaRounds and a test match on.
+            round.HasIndex(r => new { r.PollId, r.SessionId, r.Number, r.Kind }).IsUnique().HasDatabaseName("IX_PollRounds_PollId_SessionId_Number");
+            round.HasOne<QuizRun>().WithMany().HasForeignKey(r => r.QuizRunId).OnDelete(DeleteBehavior.Restrict);
             // At most one round per session and kind without ClosedAt (draft or open, D12; SW-9 Q2), so two opens can never
             // both land, and a slide round and a Q&A round can be open side by side.
             round.HasIndex(r => new { r.SessionId, r.Kind }).IsUnique().HasFilter("\"ClosedAt\" IS NULL").HasDatabaseName("IX_PollRounds_SessionId_Kind_Open");
@@ -321,7 +331,7 @@ public abstract class AppDbContext(DbContextOptions options) : DbContext(options
                 final => final == null ? null : JsonSerializer.Serialize(final, JsonSerializerOptions.Web),
                 json => json == null ? null : JsonSerializer.Deserialize<PollFinal>(json, JsonSerializerOptions.Web));
             round.ToTable(table => table.HasCheckConstraint(
-                "CK_PollRounds_Kind_SlideId", "(\"Kind\" = 'Slide' AND \"SlideId\" IS NOT NULL) OR (\"Kind\" = 'Qa' AND \"SlideId\" IS NULL)"));
+                "CK_PollRounds_Kind_SlideId", "(\"Kind\" IN ('Slide', 'Quiz') AND \"SlideId\" IS NOT NULL) OR (\"Kind\" = 'Qa' AND \"SlideId\" IS NULL)"));
         });
 
         modelBuilder.Entity<PollOption>(option =>
@@ -340,6 +350,28 @@ public abstract class AppDbContext(DbContextOptions options) : DbContext(options
             answer.Property(a => a.Text).HasMaxLength(OpenAnswers.MAX_TEXT);
             answer.ToTable(table => table.HasCheckConstraint(
                 "CK_PollAnswers_Text_Length", $"\"Text\" IS NULL OR length(\"Text\") <= {OpenAnswers.MAX_TEXT}"));
+        });
+    }
+
+    // SW-11's rows (C5): a run of a quiz slide in a session, and a guest's name in it, unique by guest and by name key so
+    // two guests who make one name at once leave one row. A run's rounds are PollRounds. Nothing cascades and no row is
+    // removed.
+    private static void ConfigureQuiz(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity<QuizRun>(run =>
+        {
+            run.HasOne<Slide>().WithMany().HasForeignKey(r => r.SlideId).OnDelete(DeleteBehavior.Restrict);
+            run.HasOne<AudienceSession>().WithMany().HasForeignKey(r => r.SessionId).OnDelete(DeleteBehavior.Restrict);
+            run.HasIndex(r => new { r.SlideId, r.SessionId, r.Number }).IsUnique();
+            run.Property(r => r.Scoring).HasConversion<string>();
+            run.ToTable(table => table.HasCheckConstraint("CK_QuizRuns_Scoring", OneOf<QuizScoringMode>("Scoring")));
+        });
+
+        modelBuilder.Entity<QuizPlayer>(player =>
+        {
+            player.HasOne<AudienceSession>().WithMany().HasForeignKey(p => p.SessionId).OnDelete(DeleteBehavior.Restrict);
+            player.HasIndex(p => new { p.SessionId, p.GuestId }).IsUnique();
+            player.HasIndex(p => new { p.SessionId, p.NameKey }).IsUnique();
         });
     }
 
