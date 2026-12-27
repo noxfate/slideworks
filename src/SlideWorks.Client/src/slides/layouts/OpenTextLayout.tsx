@@ -1,10 +1,12 @@
 import { useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { useT } from '../../i18n/useT';
 import { useOpenResponseScreen } from '../../openResponses/OpenResponseScreenLive';
+import { ClockRing } from '../../time/slides/ClockRing';
 import { SlideHeading } from '../blocks/SlideHeading';
 import type { LayoutProps } from '../slots';
 import type { RoomEvent } from '../../openResponses/useOpenResponse';
 import { OpenResponseFoot, OpenResponseJoin } from './OpenResponseChrome';
+import timing from './timedHeading.module.css';
 import styles from './OpenTextLayout.module.css';
 import chrome from './PollLayout.module.css';
 
@@ -56,10 +58,13 @@ export function OpenTextLayout({ slots }: LayoutProps<'open-text'>) {
   const body = useRef<HTMLDivElement>(null);
   const older = useNewestThatFit(body, screen);
 
+  const clock = screen?.clock;
+  const heading = <SlideHeading layout="open-text" headline={slots.question} />;
   return (
     <div data-testid="layout-open-text" className={`sw-layout ${chrome.poll}`}>
       <OpenResponseJoin />
-      <SlideHeading layout="open-text" headline={slots.question} />
+      {/* The band is a new parent, so the headline is fitted again when the ring comes or goes. */}
+      {clock ? <div className={timing.band}>{heading}</div> : heading}
       <div ref={body} data-testid="open-text-body" className={`sw-body ${styles.body}`}>
         {screen?.phase === 'open' && answers.length === 0 && (
           <p data-testid="open-text-waiting" className={chrome.waiting}>
@@ -92,6 +97,7 @@ export function OpenTextLayout({ slots }: LayoutProps<'open-text'>) {
             : null
         }
       />
+      {clock ? <ClockRing clock={clock} /> : null}
     </div>
   );
 }

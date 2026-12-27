@@ -1,11 +1,17 @@
 import { useRef, useState, type FormEvent } from 'react';
 import { useT } from '../../i18n/useT';
+import { notSent } from '../../questions/guest/texts';
+import { CardClock } from '../../time/guest/CardClock';
+import { LateNote } from '../../time/guest/LateNote';
+import { GUEST_CLOCK_TEST_IDS } from '../../time/testIds';
+import { offlineWithLimit } from '../../time/texts';
 import type { AudienceStatus } from '../../guest/useAudience';
 import { openResponseErrorSentence } from '../errors';
 import { OPEN_RESPONSE_TEST_IDS as IDS } from '../testIds';
-import { useOpenResponse } from '../useOpenResponse';
+import { holdsWords, useOpenResponse } from '../useOpenResponse';
 import { CARD, FIELD, HINT, KIND, SEND } from './cardLook';
 import { PrivacyLine } from './PrivacyLine';
+import { useSendFocus } from './useSendFocus';
 
 const SLOTS = [0, 1, 2] as const;
 const MAX_WORD_LENGTH = 25;
@@ -30,6 +36,15 @@ export function WordCard({
   const first = useRef<HTMLInputElement>(null);
   const view = response.view?.kind === 'word-cloud' ? response.view : null;
   const room = response.room?.type === 'wordCloud' ? response.room : null;
+  // What was typed and not sent before the time ran out, once nothing is on its way. A late answer has its own line.
+  const unsent =
+    response.timedOut &&
+    !response.sending &&
+    !response.late &&
+    drafts.some((word) => word.trim() !== '') &&
+    !holdsWords(view!.mineWords, drafts, response.wordsBefore);
+  const offline = !!view?.clock && status !== 'live';
+  const send = useSendFocus(response.timedOut, first);
 
   const typed = drafts.some((word) => word.trim() !== '');
 
@@ -40,11 +55,21 @@ export function WordCard({
     first.current?.focus();
   };
 
+  const kind = <p className={KIND}>{t('Word cloud')}</p>;
+
   return (
     <section data-testid={IDS.wordCard} className={view ? CARD : 'flex flex-col gap-3 text-sm'}>
       {view && (
         <form onSubmit={submit} className="flex flex-col gap-2">
-          <p className={KIND}>{t('Word cloud')}</p>
+          {view.clock ? (
+            // As on the poll's card: the seconds stand at the end of the label's row, and the bar takes the line below.
+            <div className="flex flex-wrap items-center gap-2">
+              {kind}
+              <CardClock key={view.round} clock={view.clock} />
+            </div>
+          ) : (
+            kind
+          )}
           <h2 data-testid={IDS.question} className="font-head text-base font-bold">
             {view.question}
           </h2>
@@ -74,6 +99,7 @@ export function WordCard({
             })}
           </p>
           <button
+            {...send}
             type="submit"
             data-testid={IDS.submit}
             disabled={view.phase !== 'open' || response.sending || !typed}
@@ -83,13 +109,19 @@ export function WordCard({
           </button>
         </form>
       )}
-      {response.error !== null && (
+      {offline && <p data-testid={GUEST_CLOCK_TEST_IDS.offline}>{offlineWithLimit(t)}</p>}
+      {response.late && (
+        <div role="alert">
+          <LateNote />
+        </div>
+      )}
+      {(response.error !== null || unsent) && (
         <p
           data-testid={IDS.error}
           role="alert"
           className={view ? 'text-[#b91c1c]' : 'text-[#fca5a5]'}
         >
-          {openResponseErrorSentence(response.error.code, t)}
+          {response.error !== null ? openResponseErrorSentence(response.error.code, t) : notSent(t)}
         </p>
       )}
       {view && view.mineWords.length > 0 && (
