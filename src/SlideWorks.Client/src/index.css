@@ -50,6 +50,9 @@
   --text-meta--line-height: 1.45;
 
   --radius-panel: 8px;
+
+  /* Lists are cards below this (`max-list:`) and tables from here (`list:`). */
+  --breakpoint-list: 56.25rem;
 }
 
 @layer base {
@@ -79,6 +82,23 @@
    to be composed into other component classes are declared with @utility. */
 @utility panel {
   @apply bg-panel border border-edge rounded-panel;
+}
+
+/* A text link or a small button that a finger can hit: on a touch screen a box of at least 44 by 44 px with its content
+   centred; with a mouse nothing. */
+@utility tap {
+  @media (pointer: coarse) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 2.75rem;
+    min-width: 2.75rem;
+  }
+}
+
+/* The last block of a dialog that scrolls, with its buttons: it stays at the dialog's foot. */
+@utility dialog-foot {
+  @apply sticky bottom-0 border-t border-edge bg-panel px-5 py-3;
 }
 
 /* A button that can't be used: `disabled` or aria-disabled="true" (kept focusable). The classes also keep their
@@ -142,6 +162,23 @@
     @apply btn-off disabled:hover:border-edge-strong disabled:hover:text-ink-muted
            aria-disabled:hover:border-edge-strong aria-disabled:hover:text-ink-muted;
   }
+
+  /* A finger needs 44 px, and iPhone zooms into a field whose text is under 16 px. With a mouse nothing changes. */
+  @media (pointer: coarse) {
+    .btn-primary,
+    .btn-danger,
+    .btn-ghost {
+      min-height: 2.75rem;
+    }
+
+    /* The bigger text makes an input's own width about 260 px. No minimum and a percentage limit take it out of what a
+       grid or row must be at least as wide as, so it does not push a 320 px dialog sideways. */
+    .field {
+      min-width: 0;
+      max-width: 100%;
+      font-size: max(16px, var(--text-meta));
+    }
+  }
 }
 
 @layer components {
@@ -194,11 +231,11 @@
   word-break: auto-phrase;
 }
 
-/* List tables on a phone (below md): one card per row. Put `cards` on the table; in each row the name's cell is
+/* List tables below `list` (56.25rem): one card per row. Put `cards` on the table; in each row the name's cell is
    `card-title`, a cell that takes a whole line is `card-line` and the actions' cell is `card-actions`. The other cells
    share the line between them, and `data-label` names a value whose column heading is not drawn here. Outside any layer,
    so that it wins over the cells' utility classes. */
-@media (width < 48rem) {
+@media (width < 56.25rem) {
   .cards,
   .cards tbody,
   .cards th[scope='rowgroup'] {

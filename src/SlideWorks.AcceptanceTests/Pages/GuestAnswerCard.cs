@@ -11,6 +11,9 @@ public sealed class GuestAnswerCard(IPage page)
 
     public ILocator Submit => Root.GetByTestId("open-response-submit");
 
+    // The whole card: a closed one has no box, and shows what was typed and not sent as text.
+    public ILocator Card => Root;
+
     public ILocator Mine => Root.GetByTestId("open-response-mine");
 
     public ILocator Room => Root.GetByTestId("open-response-room-entry");

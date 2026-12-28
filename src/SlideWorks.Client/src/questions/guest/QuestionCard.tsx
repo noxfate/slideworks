@@ -1,4 +1,5 @@
-import { useId } from 'react';
+import { bridgeAvailable } from '@slideworks/core/liveSpeech/guestBridge';
+import { useId, useLayoutEffect, useRef, type CSSProperties } from 'react';
 import type { AudienceStatus } from '../../guest/useAudience';
 import { useT } from '../../i18n/useT';
 import { CardClock } from '../../time/guest/CardClock';
@@ -11,6 +12,10 @@ import { privacyNote, roundNumber } from './texts';
 const sameValues = (a: QuestionDraft, b: readonly number[]) =>
   a.length === b.length && a.every((v, i) => v === b[i]);
 
+// The app draws its web page under the status bar, as tall as the guest shell's top pad. What an input pins to the top of
+// a scrolling page stops below it there.
+const BELOW_STATUS_BAR = { '--sticky-top': '4rem' } as CSSProperties;
+
 export type QuestionCardProps = {
   view: QuestionAnswerView;
   status: AudienceStatus;
@@ -19,10 +24,12 @@ export type QuestionCardProps = {
   onSend(): void;
   onClear(): void;
   onEdit(): void;
+  // What scrolls a card longer than its room: the card's own box, or the page it sits in.
+  scroll?: 'own' | 'page';
 };
 
-// A question on a guest's phone: its kind, round and words, the type's input and the foot. The whole card scrolls, with
-// the privacy line, in the space under the slide. Everything about the question is drawn from view.activity, so it always
+// A question on a guest's phone: its kind, round and words, the type's input and the foot, with the privacy line. It
+// scrolls with the page, or in its own box in the space under the slide (scroll). Everything about the question is drawn from view.activity, so it always
 // fits the draft. A new question or round (view.question) is a new card, at the top.
 export function QuestionCard({
   view,
@@ -32,6 +39,7 @@ export function QuestionCard({
   onSend,
   onClear,
   onEdit,
+  scroll = 'own',
 }: QuestionCardProps) {
   const t = useT();
   const questionId = useId();
@@ -42,21 +50,40 @@ export function QuestionCard({
   const sent = mine !== null && sameValues(view.draft, mine.values);
   // The room's numbers show beside an answer that counts, never while one is being filled in.
   const counted = sent && (state === 'sent' || state === 'loading' || activity.phase === 'closed');
+  const page = scroll === 'page';
+  // In its own box the card is already below the shell's pad.
+  const underStatusBar = page && bridgeAvailable(window as Parameters<typeof bridgeAvailable>[0]);
+
+  // A new question or round is read from its top: a page scrolled past it goes back.
+  const box = useRef<HTMLDivElement>(null);
+  const shown = useRef<number>(undefined);
+  useLayoutEffect(() => {
+    if (shown.current === view.question) return;
+    shown.current = view.question;
+    if (page && box.current!.getBoundingClientRect().top < 0) box.current!.scrollIntoView();
+  }, [view.question, page]);
 
   return (
-    // The box takes what is left under the slide whatever the card holds, so the card scrolls and the page doesn't. With
-    // less than 15rem left (large text, or a phone about 800 px high or less) it keeps that height and the page scrolls
-    // too, so a swipe past the card's end must reach the page.
-    <div key={view.question} className="relative min-h-60 flex-1">
+    // In its own box the card takes what is left under the slide whatever it holds, so the card scrolls and the page
+    // doesn't. With less than 15rem left (large text, or a low screen) it keeps that height and the page scrolls too, so
+    // a swipe past the card's end must reach the page. Scrolled by the page, it is as tall as what it holds. The top
+    // margin keeps it clear of the status bar when the page scrolls to it.
+    <div
+      key={view.question}
+      ref={box}
+      className={page ? 'flex flex-1 scroll-mt-16 flex-col' : 'relative min-h-60 flex-1'}
+    >
       <div
         data-testid={IDS.scroll}
-        className="absolute inset-0 flex flex-col gap-2 overflow-y-auto"
+        className={`flex flex-col gap-2 ${page ? 'flex-1' : 'absolute inset-0 overflow-y-auto'}`}
       >
         {/* No overflow of its own: an input may stick to the top of what scrolls. */}
         <article
+          style={underStatusBar ? BELOW_STATUS_BAR : undefined}
           data-testid={IDS.card}
           aria-labelledby={questionId}
-          className="flex shrink-0 grow flex-col gap-[0.5625rem] rounded-[14px] bg-white p-[0.8125rem] text-[#0f172a] shadow-[0_10px_30px_rgb(0_0_0/.25)] [overflow-wrap:anywhere]"
+          // Scrolled by the page, what gets the focus or is scrolled to stops above the pinned reactions and tabs.
+          className={`flex shrink-0 grow flex-col gap-[0.5625rem] rounded-[14px] bg-white p-[0.8125rem] text-[#0f172a] shadow-[0_10px_30px_rgb(0_0_0/.25)] [overflow-wrap:anywhere] ${page ? '[@media(min-height:31rem)]:[html:has(&)]:scroll-pb-[min(9rem,40dvh)]' : ''}`}
         >
           <header className="flex flex-col gap-2">
             <div className="flex flex-wrap items-center justify-between gap-2 text-[0.625rem] font-bold tracking-[.08em] uppercase">

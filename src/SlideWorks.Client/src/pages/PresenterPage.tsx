@@ -7,9 +7,11 @@ import {
   type ReactNode,
   type RefObject,
 } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, Navigate, useParams, useSearchParams } from 'react-router-dom';
 import { ApiError } from '../api/client';
 import { getPresenterView } from '../api/presenter';
+import { usePhone } from '../platform/usePhone';
+import { useWakeLock } from '../remote/speaker/useWakeLock';
 import type { PresenterView } from '../api/types';
 import {
   deepDivesAhead,
@@ -23,8 +25,16 @@ import { KeysDialog, TypedSlide, type KeyRow } from '../presentation/KeysHelp';
 import { Overview } from '../presentation/Overview';
 import { PhoneConnectDialog } from '../presentation/PhoneConnectDialog';
 import { NextPanel } from '../presentation/presenter/NextPanel';
+import { FoldSwitchBar, useFoldChange } from '../presentation/FoldSwitchBar';
+import { notesSlide } from '../presentation/notesPlace';
 import { NotesPanel } from '../presentation/presenter/NotesPanel';
 import { NowPanel } from '../presentation/presenter/NowPanel';
+import { PresenterGrid } from '../presentation/presenter/PresenterGrid';
+import {
+  presenterPageClass,
+  typedSlideClass,
+  usePresenterTablet,
+} from '../presentation/presenter/presenterLayout';
 import { PresenterTopBarLive } from '../presentation/presenter/PresenterTopBarLive';
 import {
   usePresenterKeys,
@@ -33,12 +43,10 @@ import {
 import type { PresentationState, PresentationUpdate, TimerCommand } from '../presentation/types';
 import { usePresentation, type Presentation } from '../presentation/usePresentation';
 import { OpenResponseControlLive } from '../openResponses/presenter/OpenResponseControlLive';
-import { useOpenResponsePanel } from '../openResponses/presenter/useOpenResponseControl';
 import { PresenterOpenPanel } from '../openResponses/presenter/PresenterOpenPanel';
 import { PollControlLive } from '../polls/presenter/PollControlLive';
 import { PollPanel } from '../polls/presenter/PollPanel';
 import { QuizShowProvider } from '../quiz/presenter/QuizShow';
-import { usePollControl } from '../polls/presenter/usePollControl';
 import { QaControlLive } from '../qa/presenter/QaControlLive';
 import { QaPanel } from '../qa/presenter/QaPanel';
 import { QuestionsToolBar } from '../qa/presenter/QuestionsToolBar';
@@ -78,12 +86,25 @@ const PRESENTER_KEYS: KeyRow[] = [
 const MOVE_FAILED = "Couldn't move the presentation. Check your connection and try again.";
 const TIMER_FAILED = "Couldn't change the timer. Check your connection and try again.";
 
-// /decks/:id/present, the presenter window (P8): signed in, with no Shell chrome. It joins the deck's presentation as
+// /decks/:id/present (C6). A phone is sent on to its remote before anything joins the talk, so it never appears there
+// as a presenter window; ?window=1 opens the window anyway. Judged once, as the page opens: turning moves no one.
+export function PresenterPage() {
+  const { id = '' } = useParams();
+  const [params] = useSearchParams();
+  const phone = usePhone();
+  const [sendOn] = useState(() => phone && params.get('window') !== '1');
+  // A replace, so Back goes to where the person came from.
+  if (sendOn) return <Navigate to={`/remote/${id}`} replace state={{ presenterWindow: true }} />;
+  return <PresenterWindow />;
+}
+
+// The presenter window (P8): signed in, with no Shell chrome. It joins the deck's presentation as
 // the presenter and shows the slide the audience sees now, what comes next, the notes, the timer and the tools. It never
 // keeps a position of its own: every key and button sends the new position with update, and the window renders the
 // state the server sends back (D4).
-export function PresenterPage() {
+function PresenterWindow() {
   const { id = '' } = useParams();
+  const folded = useFoldChange('remote');
   // Computed once: a new label would rejoin the presentation.
   const [label] = useState(() => deviceLabel(navigator.userAgent, 'Browser'));
   const { load, refreshFailed } = usePresenterView(id);
@@ -102,6 +123,10 @@ export function PresenterPage() {
   const overviewButton = useRef<HTMLButtonElement>(null);
   const phoneButton = useRef<HTMLButtonElement>(null);
   const questionsButton = useRef<HTMLButtonElement>(null);
+  const moreButton = useRef<HTMLButtonElement>(null);
+  const tablet = usePresenterTablet();
+  // A tablet that sleeps in the middle of a talk loses the notes and the way to move on.
+  useWakeLock(tablet !== null && status === 'live');
 
   // Whether an audience window has ever been here, to say "closed" only of one that was.
   const hasAudience =
@@ -139,7 +164,8 @@ export function PresenterPage() {
   );
   useFocusOnReady(ready, mainRef);
   useFocusOnClose(overviewOpen, overviewButton);
-  useFocusOnClose(phoneOpen, phoneButton);
+  // On a tablet the phone dialog is opened from the More panel.
+  useFocusOnClose(phoneOpen, tablet ? moreButton : phoneButton);
   useFocusOnPanelClose(questionsOpen, questionsButton);
 
   if (load.kind === 'notFound' || status === 'refused') {
@@ -182,7 +208,9 @@ export function PresenterPage() {
     );
   }
 
-  const noAudience = status === 'live' && !hasAudience;
+  // A tablet opens no audience window of its own, so it only hears of one that was here and closed.
+  const noAudience = status === 'live' && !hasAudience && (!tablet || hadAudience);
+  const phonesConnected = state.connected.filter((c) => c.role === 'phone').length;
   const message = error || (refreshFailed ? "Couldn't load the deck's latest changes." : '');
 
   // The presenter view is the owner's, so the window is the owner's: its slides know the deck's join, and its top bar
@@ -195,7 +223,7 @@ export function PresenterPage() {
         data-deck-id={id}
         tabIndex={-1}
         aria-label={`Presenting ${view.title}`}
-        className="flex min-h-dvh flex-col bg-[#0a0e16] text-[13px] text-[#e2e8f0] outline-none"
+        className={presenterPageClass(tablet)}
       >
         <PresenterTopBarLive
           view={view}
@@ -207,6 +235,19 @@ export function PresenterPage() {
           joinBar={view.look.joinBar}
           captions={view.look.captions}
           lookRead={view.look}
+          tablet={
+            tablet
+              ? {
+                  notesShown,
+                  onNotes: () => setNotesShown((shown) => !shown),
+                  phonesConnected,
+                  onPhone: () => setPhoneOpen(true),
+                  audience: hasAudience ? 'open' : hadAudience ? 'closed' : 'never',
+                  onAudience: reopenAudience,
+                  moreRef: moreButton,
+                }
+              : undefined
+          }
         />
 
         {status === 'reconnecting' && (
@@ -229,7 +270,7 @@ export function PresenterPage() {
               type="button"
               data-testid="presenter-audience-reopen"
               aria-label={hadAudience ? 'Reopen the audience window' : 'Open the audience window'}
-              className="font-semibold text-[#8ea5ff] underline focus-visible:outline-2 focus-visible:outline-[#8ea5ff]"
+              className="tap relative z-1 font-semibold text-[#8ea5ff] underline pointer-coarse:-my-3 focus-visible:outline-2 focus-visible:outline-[#8ea5ff]"
               onClick={reopenAudience}
             >
               {hadAudience ? 'Reopen' : 'Open'}
@@ -246,15 +287,28 @@ export function PresenterPage() {
           </p>
         )}
 
+        {/* No height: it lies over the top of what is under the messages. */}
+        <div className="relative">
+          <FoldSwitchBar
+            to="remote"
+            changed={folded}
+            connected={status === 'live'}
+            onLostFocus={() => mainRef.current?.focus()}
+          />
+        </div>
+
         <PresenterControls deckId={id} slide={state.slide}>
           <PresenterGrid
+            tablet={tablet}
             deckId={id}
             questionsOpen={questionsOpen}
             notes={
               notesShown && (
                 <NotesPanel
+                  tablet={tablet !== null}
                   notes={view.slides[state.slide - 1]?.notes ?? null}
                   size={notesSize}
+                  place={notesSlide(view, state.slide)}
                   onSmaller={() => changeNotesSize(-NOTES_SIZE.step)}
                   onLarger={() => changeNotesSize(NOTES_SIZE.step)}
                 />
@@ -262,6 +316,8 @@ export function PresenterPage() {
             }
             now={
               <NowPanel
+                tablet={tablet !== null}
+                audience={hasAudience}
                 view={view}
                 slide={state.slide}
                 step={state.step}
@@ -272,14 +328,17 @@ export function PresenterPage() {
                 onPrevious={controls.keys.previous}
               />
             }
-            side={
+            next={
+              <NextPanel
+                tablet={tablet !== null}
+                view={view}
+                preview={controls.preview}
+                deepDivesAhead={controls.deepDivesAhead}
+                skipDeepDives={state.skipDeepDives}
+              />
+            }
+            panels={
               <>
-                <NextPanel
-                  view={view}
-                  preview={controls.preview}
-                  deepDivesAhead={controls.deepDivesAhead}
-                  skipDeepDives={state.skipDeepDives}
-                />
                 <QuizShowProvider
                   slides={view.slides}
                   slide={state.slide}
@@ -296,6 +355,7 @@ export function PresenterPage() {
             {overviewOpen && (
               <div className="absolute inset-0 z-10 overflow-auto bg-[#0a0e16]">
                 <Overview
+                  tablet={tablet !== null}
                   view={view}
                   current={state.slide}
                   skipDeepDives={state.skipDeepDives}
@@ -315,7 +375,7 @@ export function PresenterPage() {
             notesShown={notesShown}
             skipDeepDives={state.skipDeepDives}
             black={state.black}
-            phonesConnected={state.connected.filter((c) => c.role === 'phone').length}
+            phonesConnected={phonesConnected}
             onOverview={() => setOverviewOpen((open) => !open)}
             onNotes={() => setNotesShown((shown) => !shown)}
             onSkip={controls.keys.toggleSkip}
@@ -326,6 +386,16 @@ export function PresenterPage() {
             overviewRef={overviewButton}
             phoneRef={phoneButton}
             questionsRef={questionsButton}
+            tablet={
+              tablet
+                ? {
+                    nextName: controls.nextName,
+                    previousName: controls.previousName,
+                    onNext: controls.keys.next,
+                    onPrevious: controls.keys.previous,
+                  }
+                : undefined
+            }
           />
         </PresenterControls>
         <PhoneConnectDialog
@@ -334,7 +404,7 @@ export function PresenterPage() {
           onClose={closePhone}
           phones={state.connected.filter((c) => c.role === 'phone')}
         />
-        <TypedSlide digits={typed} className="fixed inset-x-0 bottom-20" />
+        <TypedSlide digits={typed} className={typedSlideClass(tablet)} />
         {keysShown && <KeysDialog rows={PRESENTER_KEYS} onClose={() => setKeysShown(false)} />}
       </main>
     </JoinProvider>
@@ -359,51 +429,6 @@ function PresenterControls({
         </OpenResponseControlLive>
       </PollControlLive>
     </QaControlLive>
-  );
-}
-
-// The window's two columns: the slide now, and what is next with the panels and the notes. While a poll, a word cloud, open
-// answers or the Questions panel is open, the notes go under the slide on a wide window, so they stay on screen.
-function PresenterGrid({
-  deckId,
-  questionsOpen,
-  now,
-  side,
-  notes,
-  children,
-}: {
-  deckId: string;
-  questionsOpen: boolean;
-  now: ReactNode;
-  side: ReactNode;
-  notes: ReactNode;
-  children: ReactNode;
-}) {
-  const poll = usePollControl(deckId);
-  const open = useOpenResponsePanel(deckId);
-  const panelOpen = questionsOpen || poll.control !== null || open.control !== null;
-  // The notes keep one parent and only change their grid cell: drawn anew, they would scroll back to the top.
-  return (
-    <div className="relative grid flex-1 content-start gap-4 p-4 lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)] lg:grid-rows-[auto_1fr] lg:content-stretch">
-      <div
-        className={`grid min-w-0 lg:col-start-1 lg:row-start-1 ${panelOpen ? '' : 'lg:row-span-2'}`}
-      >
-        {now}
-      </div>
-      <div
-        className={`flex min-w-0 flex-col gap-4 lg:col-start-2 lg:row-start-1 ${panelOpen ? 'lg:row-span-2' : ''}`}
-      >
-        {side}
-      </div>
-      {notes && (
-        <div
-          className={`flex min-w-0 flex-col lg:row-start-2 ${panelOpen ? 'lg:col-start-1' : 'lg:col-start-2'}`}
-        >
-          {notes}
-        </div>
-      )}
-      {children}
-    </div>
   );
 }
 

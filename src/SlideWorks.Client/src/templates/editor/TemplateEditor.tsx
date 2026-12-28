@@ -8,16 +8,19 @@ import {
   type KeyboardEvent,
 } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
+import { UnsavedBar } from '../../components/unsaved/UnsavedBar';
+import { useLeaveGuard } from '../../components/unsaved/useLeaveGuard';
 import { bundleUrl } from '../bundle';
 import { TemplateShareDialog } from '../TemplateShareDialog';
 import { TEMPLATES_TEST_IDS, editorTabButtonTestId } from '../testIds';
 import type { EditorTab, TemplateChecklistRow, TemplateManifest, TemplateStatus } from '../types';
 import { useTemplateDraft, type ChangeOutcome } from '../useTemplateDraft';
 import { DiscardDraftDialog } from './DiscardDraftDialog';
+import { EditorColumns } from './EditorColumns';
 import { EditorPreview } from './EditorPreview';
 import { EditorSlideTypes } from './EditorSlideTypes';
 import { PublishChecklist } from './PublishChecklist';
-import { EDITOR_TABS, TAB_PARAM, tabOf, type EditorTabProps } from './tabProps';
+import { EDITOR_TABS, TAB_PARAM, panelId, tabOf, type EditorTabProps } from './tabProps';
 import { BasicsTab } from './tabs/BasicsTab';
 import { FontsTab } from './tabs/FontsTab';
 import { LayoutsTab } from './tabs/LayoutsTab';
@@ -37,6 +40,23 @@ const TAB_CONTENT: { [T in EditorTab]: ComponentType<EditorTabProps> } = {
   palette: PaletteTab,
   layouts: LayoutsTab,
 };
+
+// A tab drawn anew starts from the draft with the changes that have no answer yet on top, so that
+// its next change is built on them. They stay on top only until each is answered.
+function Redrawn({
+  tab: Tab,
+  unanswered,
+  draft,
+  ...props
+}: EditorTabProps & {
+  tab: ComponentType<EditorTabProps>;
+  unanswered: Partial<TemplateManifest>;
+}) {
+  const [carried] = useState(() => Object.keys(unanswered));
+  const still = Object.entries(unanswered).filter(([key]) => carried.includes(key));
+  const manifest = { ...draft.manifest, ...Object.fromEntries(still) };
+  return <Tab {...props} draft={{ ...draft, manifest }} />;
+}
 
 const TABS = EDITOR_TABS;
 const OFFERED = TABS.map(({ tab }) => tab);
@@ -67,7 +87,6 @@ const DOT: Record<CheckState, { tone: string; words: string | undefined }> = {
   todo: { tone: 'bg-warn', words: 'Something here is left to do' },
 };
 
-const panelId = (tab: EditorTab) => `template-editor-panel-${tab}`;
 const tabId = (tab: EditorTab) => `template-editor-tab-${tab}`;
 
 const STALE = 'Someone else changed this template. Reload to see their changes.';
@@ -76,9 +95,11 @@ const NOT_SAVED = 'Could not save. Your change is still here.';
 // Why the last change did not save, for the alert under the header.
 type Failure =
   | { kind: 'stale' }
-  | { kind: 'retry'; patch: Partial<TemplateManifest> }
-  // `holds`: the refused save also carried an earlier change that got no answer.
-  | { kind: 'refused'; message: string; holds: boolean };
+  // `attempt`: the number of the save that got no answer, so that each failure is announced.
+  | { kind: 'retry'; attempt: number }
+  // `holds`: an earlier change that got no answer is still not saved. `moved`: the box no longer
+  // holds the refused value, so the refusal goes once nothing is held.
+  | { kind: 'refused'; message: string; holds: boolean; moved?: boolean };
 
 // /templates/:id/edit. Keyed by the template's id, so that moving to another template starts a
 // new editor: a save still in flight for the old one can never put its state on the new one.
@@ -100,16 +121,23 @@ function OpenEditor({ id }: { id: string }) {
   // Where the checklist puts its Publish button.
   const [publishSlot, setPublishSlot] = useState<HTMLDivElement | null>(null);
   const [failure, setFailure] = useState<Failure | null>(null);
+  const [retrying, setRetrying] = useState(false);
+  // Goes up when a change the frame sent by itself is answered: its tab draws the draft again.
+  const [settled, setSettled] = useState(0);
   // The open tab still shows a typed value the server refused.
   const [held, setHeld] = useState(false);
   const wasHeld = useRef(false);
+  // The open tab has typed text that has not been sent.
+  const [typing, setTyping] = useState(false);
   // What the preview shows ahead of the server, until each save is read back.
   const [optimistic, setOptimistic] = useState<Partial<TemplateManifest>>({});
   const [sharing, setSharing] = useState(false);
   const stale = useRef(false);
-  // A change that failed with no answer from the server: sent again under the next change.
+  // Changes that got no answer from the server: sent again under the next change.
   const failed = useRef<Partial<TemplateManifest> | null>(null);
   const counter = useRef(0);
+  // A save from before a discard must not send anything again.
+  const discardRun = useRef({ count: 0, running: false });
   const newest = useRef<Partial<Record<string, number>>>({});
   const shareButton = useRef<HTMLButtonElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -118,13 +146,18 @@ function OpenEditor({ id }: { id: string }) {
   const loaded = load.kind === 'loaded' ? load.draft : null;
 
   // Every tab saves through this. After a stale revision nothing more is sent until Reload.
+  // An empty `asked` sends what has no answer on its own: Retry, or `alone` after a refusal.
   const save = useCallback(
-    async (asked: Partial<TemplateManifest>): Promise<ChangeOutcome> => {
+    async function send(asked: Partial<TemplateManifest>, alone = false): Promise<ChangeOutcome> {
       if (stale.current) return { ok: false, code: 'stale_revision', message: STALE };
       const patch = failed.current === null ? asked : { ...failed.current, ...asked };
+      // Retry sends the newest of what has no answer, not what failed first.
+      if (failed.current !== null) failed.current = patch;
+      const era = discardRun.current.count;
       counter.current += 1;
       const mine = counter.current;
       const keys = Object.keys(patch);
+      const own = Object.keys(asked);
       for (const key of keys) newest.current[key] = mine;
       if (failed.current === null) setFailure(null);
       setOptimistic((current) => ({ ...current, ...patch }));
@@ -135,12 +168,23 @@ function OpenEditor({ id }: { id: string }) {
           return next as Partial<TemplateManifest>;
         });
       const outcome = await change(patch);
+      let holds = false;
+      // A change made inside the same round trip was built without the failed ones: what this
+      // save did not carry, or had refused, stays.
+      const without = (done: string[]) => {
+        const rest: Record<string, unknown> = { ...failed.current };
+        for (const key of done) delete rest[key];
+        return Object.keys(rest).length === 0 ? null : (rest as Partial<TemplateManifest>);
+      };
       if (outcome.ok) {
-        // A change made inside the same round trip was built without the failed patch: when this
-        // save did not carry all of it, it and its alert stay until a save does.
-        if (failed.current === null || Object.keys(failed.current).every((k) => keys.includes(k))) {
-          failed.current = null;
-          setFailure(null);
+        failed.current = without(keys);
+        if (failed.current === null) {
+          // The refusal that led to this save is still the word on the refused value.
+          setFailure((current) =>
+            alone && current?.kind === 'refused' && !current.moved
+              ? { ...current, holds: false }
+              : null,
+          );
         }
         forget(false);
       } else if (outcome.code === 'stale_revision') {
@@ -149,22 +193,49 @@ function OpenEditor({ id }: { id: string }) {
         setFailure({ kind: 'stale' });
         forget(true);
       } else if (outcome.code === null) {
-        failed.current = patch;
-        setFailure({ kind: 'retry', patch });
+        // A key that a newer save carries is that save's to report: an old value never comes back.
+        const kept: Record<string, unknown> = { ...failed.current };
+        for (const [key, value] of Object.entries(patch))
+          if (newest.current[key] === mine) kept[key] = value;
+        if (Object.keys(kept).length > 0) {
+          failed.current = kept as Partial<TemplateManifest>;
+          setFailure({ kind: 'retry', attempt: mine });
+        }
       } else {
-        failed.current = null;
-        const holds = keys.some((key) => !(key in asked));
+        // The server refuses a patch as a whole: the rest goes once more without the one it names,
+        // or else without what was just asked. Each time drops one or more, so this cannot loop.
+        const named = outcome.path?.split(/[.[]/)[0];
+        failed.current = without(
+          named !== undefined && keys.includes(named) ? [named] : own.length > 0 ? own : keys,
+        );
+        holds = failed.current !== null;
         setFailure({ kind: 'refused', message: outcome.message, holds });
         forget(false);
+        const discarded = discardRun.current.running || discardRun.current.count !== era;
+        if (holds && !discarded) void send({}, true);
       }
+      // While something is still held, its tab keeps drawing it.
+      if (own.length === 0 && !holds && (outcome.ok || outcome.code !== null))
+        setSettled((n) => n + 1);
       return outcome;
     },
     [change],
   );
 
+  const retry = async () => {
+    if (retrying) return;
+    setRetrying(true);
+    await save({});
+    setRetrying(false);
+  };
+
   // A refusal of a value that is no longer typed has nothing left to say.
   const dropRefusal = useCallback(
-    () => setFailure((current) => (current?.kind === 'refused' && !current.holds ? null : current)),
+    () =>
+      setFailure((current) => {
+        if (current?.kind !== 'refused') return current;
+        return current.holds ? { ...current, moved: true } : null;
+      }),
     [],
   );
 
@@ -182,10 +253,27 @@ function OpenEditor({ id }: { id: string }) {
     await reload();
     stale.current = false;
     setFailure(null);
+    // A change that had no answer before the refusal is given up too: the draft is as the server has it.
+    setOptimistic({});
   };
 
   const discardDraft = async () => {
-    await discard();
+    discardRun.current.count += 1;
+    discardRun.current.running = true;
+    try {
+      await discard();
+    } catch (error) {
+      // The draft is still there, and so is what had no answer: it needs its Retry again.
+      const unsent = failed.current;
+      if (unsent !== null) {
+        counter.current += 1;
+        setOptimistic((current) => ({ ...current, ...unsent }));
+        setFailure({ kind: 'retry', attempt: counter.current });
+      }
+      throw error;
+    } finally {
+      discardRun.current.running = false;
+    }
     failed.current = null;
     stale.current = false;
     setFailure(null);
@@ -203,6 +291,10 @@ function OpenEditor({ id }: { id: string }) {
     () => loaded && { ...loaded, manifest: { ...loaded.manifest, ...optimistic } },
     [loaded, optimistic],
   );
+
+  // A refused tick, chip or shape is drawn back as it was saved, so only typed text holds Publish.
+  const unsaved = held || (failure !== null && (failure.kind !== 'refused' || failure.holds));
+  const { dialog } = useLeaveGuard({ unsaved: typing || unsaved, busy: saving, what: 'template' });
 
   const show = (tab: EditorTab) =>
     setSearch(
@@ -251,16 +343,34 @@ function OpenEditor({ id }: { id: string }) {
 
   const draft = loaded;
   if (draft === null || preview === null) return null;
-  const props = { draft, change: save, reload, saving };
+  const props = { draft, change: save, reload, saving, settled };
   const alert =
     failure?.kind === 'stale'
       ? STALE
       : failure?.kind === 'retry'
         ? NOT_SAVED
         : (failure?.message ?? (saveError?.code === null ? saveError.message : null));
-  const state = saving ? 'Saving…' : alert !== null || held ? 'Not saved' : 'Saved';
-  // A refused tick, chip or shape is drawn back as it was saved, so only typed text holds Publish.
-  const unsaved = held || (failure !== null && (failure.kind !== 'refused' || failure.holds));
+  const state = saving
+    ? 'Saving…'
+    : alert !== null || held
+      ? 'Not saved'
+      : typing
+        ? 'Not saved yet'
+        : 'Saved';
+  // A save that failed or went stale. Below 1024 px the bar at the foot of the screen says it, and the panel under
+  // the header is left out, so that it is announced once.
+  const saveFailed = alert !== null && failure?.kind !== 'refused';
+  // Its button, drawn by the header's panel and by the bar.
+  const wayOut =
+    failure?.kind === 'stale' ? (
+      <button type="button" className="btn-ghost" onClick={() => void reloadAfterStale()}>
+        Reload
+      </button>
+    ) : failure?.kind === 'retry' ? (
+      <button type="button" className="btn-ghost" onClick={() => void retry()}>
+        Retry
+      </button>
+    ) : null;
 
   return (
     <section data-testid={TEMPLATES_TEST_IDS.editor} className="grid gap-5">
@@ -303,19 +413,11 @@ function OpenEditor({ id }: { id: string }) {
         <div
           role="alert"
           data-testid={TEMPLATES_TEST_IDS.editorSaveError}
-          className="panel flex flex-wrap items-center gap-3 px-4 py-3 text-meta text-bad"
+          className={`panel flex flex-wrap items-center gap-3 px-4 py-3 text-meta text-bad ${saveFailed ? 'max-lg:hidden' : ''}`}
         >
-          <p>{alert}</p>
-          {failure?.kind === 'stale' && (
-            <button type="button" className="btn-ghost" onClick={() => void reloadAfterStale()}>
-              Reload
-            </button>
-          )}
-          {failure?.kind === 'retry' && (
-            <button type="button" className="btn-ghost" onClick={() => void save(failure.patch)}>
-              Retry
-            </button>
-          )}
+          {/* A new node for each failure, so that the alert says it again. */}
+          <p key={failure?.kind === 'retry' ? failure.attempt : 0}>{alert}</p>
+          {wayOut}
         </div>
       )}
 
@@ -343,76 +445,104 @@ function OpenEditor({ id }: { id: string }) {
         </div>
       )}
 
-      <div className="grid items-start gap-5 lg:grid-cols-[11rem_minmax(0,1fr)_minmax(0,1fr)]">
-        <div className="grid min-w-0 gap-2">
-          <div
-            role="tablist"
-            aria-label={`Sections of ${draft.name}`}
-            data-testid={TEMPLATES_TEST_IDS.editorTabs}
-            className="flex flex-wrap gap-1 lg:flex-col"
-          >
-            {TABS.map(({ tab, label }) => {
-              const state = tabState(draft.checklist, tab);
-              return (
-                <button
-                  key={tab}
-                  type="button"
-                  title={DOT[state].words}
-                  aria-describedby={state === 'pass' ? undefined : `${tabId(tab)}-state`}
-                  role="tab"
-                  id={tabId(tab)}
-                  aria-selected={tab === open}
-                  aria-controls={tab === open ? panelId(tab) : undefined}
-                  tabIndex={tab === open ? 0 : -1}
-                  onKeyDown={(event) => onTabKey(event, tab)}
-                  data-testid={editorTabButtonTestId(tab)}
-                  className={`flex items-center gap-2 rounded-md border px-3 py-1.5 text-left text-meta font-medium ${
-                    tab === open
-                      ? 'border-edge bg-panel font-semibold text-ink'
-                      : 'border-transparent text-ink-muted hover:text-ink'
-                  }`}
-                  onClick={() => show(tab)}
-                >
-                  {/* The dot says which tab has a check to fix; the title says it in words. */}
+      <EditorColumns
+        tabs={
+          <div className="grid min-w-0 gap-2">
+            <div
+              role="tablist"
+              aria-label={`Sections of ${draft.name}`}
+              data-testid={TEMPLATES_TEST_IDS.editorTabs}
+              className="flex flex-wrap gap-1 lg:flex-col"
+            >
+              {TABS.map(({ tab, label }) => {
+                const state = tabState(draft.checklist, tab);
+                return (
+                  <button
+                    key={tab}
+                    type="button"
+                    title={DOT[state].words}
+                    aria-describedby={state === 'pass' ? undefined : `${tabId(tab)}-state`}
+                    role="tab"
+                    id={tabId(tab)}
+                    aria-selected={tab === open}
+                    aria-controls={tab === open ? panelId(tab) : undefined}
+                    tabIndex={tab === open ? 0 : -1}
+                    onKeyDown={(event) => onTabKey(event, tab)}
+                    data-testid={editorTabButtonTestId(tab)}
+                    className={`flex items-center gap-2 rounded-md border px-3 py-1.5 text-left text-meta font-medium pointer-coarse:min-h-11 ${
+                      tab === open
+                        ? 'border-edge bg-panel font-semibold text-ink'
+                        : 'border-transparent text-ink-muted hover:text-ink'
+                    }`}
+                    onClick={() => show(tab)}
+                  >
+                    {/* The dot says which tab has a check to fix; the title says it in words. */}
+                    <span
+                      aria-hidden
+                      data-testid="template-editor-tab-dot"
+                      data-state={state}
+                      className={`size-2 shrink-0 rounded-full ${DOT[state].tone}`}
+                    />
+                    {label}
+                  </button>
+                );
+              })}
+            </div>
+            {/* What the dots' colours say, for screen readers, and for phones, which never show a title. */}
+            <p className="sr-only max-md:not-sr-only max-md:text-meta max-md:text-ink-muted">
+              {TABS.map(({ tab, label }) => {
+                const state = tabState(draft.checklist, tab);
+                return state === 'pass' ? null : (
                   <span
-                    aria-hidden
-                    data-testid="template-editor-tab-dot"
-                    data-state={state}
-                    className={`size-2 shrink-0 rounded-full ${DOT[state].tone}`}
-                  />
-                  {label}
-                </button>
-              );
-            })}
+                    key={tab}
+                    id={`${tabId(tab)}-state`}
+                    data-testid="template-editor-tab-words"
+                  >
+                    {label}: {state === 'fail' ? 'failed' : 'to do'}.{' '}
+                  </span>
+                );
+              })}
+            </p>
           </div>
-          {/* What the dots' colours say, for screen readers, and for phones, which never show a title. */}
-          <p className="sr-only max-md:not-sr-only max-md:text-meta max-md:text-ink-muted">
-            {TABS.map(({ tab, label }) => {
-              const state = tabState(draft.checklist, tab);
-              return state === 'pass' ? null : (
-                <span key={tab} id={`${tabId(tab)}-state`} data-testid="template-editor-tab-words">
-                  {label}: {state === 'fail' ? 'failed' : 'to do'}.{' '}
-                </span>
-              );
-            })}
-          </p>
-        </div>
-        <div
-          role="tabpanel"
-          id={panelId(open)}
-          aria-labelledby={tabId(open)}
-          tabIndex={0}
-          data-testid={TEMPLATES_TEST_IDS.editorPanel}
-        >
-          <Tab key={discards} {...props} hold={hold} dropRefusal={dropRefusal} />
-        </div>
-        <div className="grid gap-5">
-          <EditorPreview draft={preview} saved={draft} />
-          <PublishChecklist {...props} headerSlot={publishSlot} unsaved={unsaved} />
-        </div>
-      </div>
+        }
+        panel={
+          <div
+            role="tabpanel"
+            id={panelId(open)}
+            aria-labelledby={tabId(open)}
+            tabIndex={0}
+            data-testid={TEMPLATES_TEST_IDS.editorPanel}
+          >
+            <Redrawn
+              key={`${open}-${discards}`}
+              tab={Tab}
+              unanswered={optimistic}
+              {...props}
+              hold={hold}
+              dropRefusal={dropRefusal}
+              typing={setTyping}
+            />
+          </div>
+        }
+        preview={<EditorPreview draft={preview} saved={draft} />}
+        checklist={<PublishChecklist {...props} headerSlot={publishSlot} unsaved={unsaved} />}
+      />
 
       <EditorSlideTypes draft={preview} saved={draft} />
+
+      {/* Keyed by tone: a new element is announced for certain, and moves the box in use clear of its new height. */}
+      <UnsavedBar
+        key={saveFailed ? 'failed' : 'typing'}
+        show={saveFailed || typing}
+        tone={saveFailed ? 'bad' : 'plain'}
+        text={saveFailed ? (retrying ? 'Trying again…' : (alert ?? '')) : 'Not saved yet'}
+        // The header's state already says "Not saved yet".
+        quiet={!saveFailed}
+      >
+        {saveFailed ? wayOut : null}
+      </UnsavedBar>
+
+      {dialog}
 
       {discarding && (
         <DiscardDraftDialog

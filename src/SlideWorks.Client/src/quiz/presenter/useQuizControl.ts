@@ -1,4 +1,5 @@
 import { useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { usePresenterTablet } from '../../presentation/presenter/presenterLayout';
 import { PollControlSendContext, usePollControl } from '../../polls/presenter/usePollControl';
 import type { PollControlView } from '../../polls/types';
 import {
@@ -51,6 +52,8 @@ export type QuizControlValue = {
   busy: boolean;
   // No press or key acts yet: a press was just made, or the quiz has just moved.
   held: boolean;
+  // Holds them off as a move of the quiz does, when buttons have just come under a finger.
+  hold(): void;
   // The call on its way, if any.
   pending: QuizCallId | null;
   error: string | null;
@@ -73,6 +76,7 @@ type Sent = { action: QuizCallId; from: string | null; left: boolean };
 // with. A call holds off the next one only while the quiz stands where it was made and for 10 s, as does the read that
 // follows a failure.
 export function useQuizControl(deckId: string): QuizControlValue {
+  const tablet = usePresenterTablet() !== null;
   const { control: view, error } = usePollControl(deckId);
   const send = useContext(PollControlSendContext);
   if (send === null) throw new Error('useQuizControl needs a PollControlLive');
@@ -218,6 +222,7 @@ export function useQuizControl(deckId: string): QuizControlValue {
     },
     busy,
     held,
+    hold: guard,
     pending,
     error,
     press(button) {
@@ -234,7 +239,11 @@ export function useQuizControl(deckId: string): QuizControlValue {
       setAsked(null);
       void run(asked.button.action);
     },
-    cancel: () => setAsked(null),
+    cancel: () => {
+      // On a tablet the second tap of a double tap on Cancel would land on what is under the question.
+      if (tablet) guard();
+      setAsked(null);
+    },
     rename: (player) =>
       view === null
         ? Promise.resolve(false)

@@ -13,6 +13,9 @@ import {
 import { HistoryButtons } from '../test-support/HistoryButtons';
 import { LocationProbe } from '../test-support/LocationProbe';
 import { stubPollControlApi } from '../test-support/stubPollControlApi';
+import { stubQaControlApi } from '../test-support/stubQaControlApi';
+import { QA_STRIP_TEST_IDS as QA } from '../qa/testIds';
+import { PHONE } from '../test-support/phone';
 import { POLL_STRIP_TEST_IDS as POLL } from '../polls/testIds';
 import { me } from '../test-support/fixtures/screens';
 import { stubApi } from '../test-support/stubApi';
@@ -163,7 +166,7 @@ test('SpeakerPage_WhenAnotherPhoneHoldsControl_ShouldDisableEveryMutatingControl
   await stubPollControlApi(page, deckId, { polls: [pollControlView('draft', { slide: 9 })] });
   await mount(<AppRoutes />, route);
   await live(page);
-  await expect(page.getByTestId(POLL.open)).toBeEnabled();
+  await expect(page.getByTestId(POLL.fold)).toBeEnabled();
 
   hub.pushPresentationControl({ ...presentationControl(), deckId });
 
@@ -175,7 +178,7 @@ test('SpeakerPage_WhenAnotherPhoneHoldsControl_ShouldDisableEveryMutatingControl
     'speaker-slides',
     'speaker-skip',
     'speaker-blackout',
-    POLL.open,
+    POLL.fold,
   ]) {
     await expect(page.getByTestId(id), id).toBeDisabled();
   }
@@ -215,4 +218,64 @@ test('SpeakerPage_WhenReopenedFromHistoryAfterAPickTap_ShouldNotTakeControlAgain
 
   // The replace that cleared the state left the entry without it: the second visit is like a reload.
   expect(hub.takeControls).toEqual([deckId]);
+});
+
+test('SpeakerPage_WhenAnotherPhoneTakesControlWithTheQuestionsSheetOpen_ShouldCloseItAndFocusTakeControl', async ({
+  mount,
+  page,
+}) => {
+  await stubApi(page, {
+    '/api/me': { json: me },
+    [`/api/decks/${deckId}/presenter`]: { json: view },
+  });
+  const hub = await stubDeckHub(page, {
+    presentation: { state: presentationState({ timer: { state: 'paused', elapsedMs: 0 } }) },
+    audience: { state: guestView('live').state },
+  });
+  await stubPollControlApi(page, deckId, { polls: [] });
+  await stubQaControlApi(page, deckId);
+  await mount(<AppRoutes />, route);
+  await live(page);
+  await page.getByTestId(QA.fold).click();
+  await page.getByTestId(QA.all).click();
+  await expect(page.getByTestId(QA.sheet)).toBeVisible();
+
+  hub.pushPresentationControl({ ...presentationControl(), deckId });
+
+  await expect(page.getByTestId(QA.sheet)).toHaveCount(0);
+  await expect(page.getByTestId(IDS.controlTakeControl)).toBeFocused();
+  // Not forced: a sheet still up would take the tap.
+  await page.getByTestId(IDS.controlTakeControl).click();
+  await expect.poll(() => hub.takeControls).toEqual([deckId]);
+});
+
+test.describe('on a phone', () => {
+  test.use(PHONE);
+
+  for (const holder of ['this', 'another'] as const) {
+    test(`SpeakerPage_WhenTheNoteIsClosedAnd${holder === 'this' ? 'This' : 'Another'}PhoneHasControl_ShouldKeepTheFocus`, async ({
+      mount,
+      page,
+    }) => {
+      const hub = await open(page);
+      await mount(<AppRoutes />, { hooksConfig: { route: `/decks/${deckId}/present` } });
+      await live(page);
+      if (holder === 'another') {
+        hub.pushPresentationControl({ ...presentationControl(), deckId });
+        await expect(page.getByTestId(IDS.controlBanner)).toBeVisible();
+      }
+
+      await page
+        .getByTestId('presenter-window-note')
+        .getByRole('button', { name: 'Close' })
+        .click();
+
+      await expect(page.getByTestId('presenter-window-note')).toHaveCount(0);
+      await expect(
+        holder === 'this'
+          ? page.getByTestId('speaker-next')
+          : page.getByTestId(IDS.controlTakeControl),
+      ).toBeFocused();
+    });
+  }
 });

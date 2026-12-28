@@ -122,9 +122,9 @@ export function GuestTabs({ tab, onTab, activity, room, presenter, children }: G
   const pollDot = openPoll !== null && tab === 'questions';
 
   const on = room !== null && room.questions !== 'off';
-  // A poll's card can be longer than the phone, and the page does the scrolling: the reactions and tabs stay at the
-  // foot of the screen over it. Not on a screen too short to spare the room.
-  const pinned = !two && activity?.type === 'poll' && activity.ask === undefined;
+  // A poll's or a question's card can be longer than the phone, and the page does the scrolling: the reactions and tabs
+  // stay at the foot of the screen over it. Not on a screen too short to spare the room.
+  const pinned = !two && activity?.type === 'poll';
   // For the card under a Q&A slide. Focus was in the panel that hides, so it goes to the tab that is now selected.
   const openQuestions = useCallback(() => {
     setSwitchNote(false);
@@ -183,7 +183,7 @@ export function GuestTabs({ tab, onTab, activity, room, presenter, children }: G
         <div
           className={`empty:hidden [@media(orientation:landscape)_and_(max-height:500px)]:hidden ${two ? `${styles.react} mb-3` : 'order-3 shrink-0'} ${
             pinned
-              ? `z-10 bg-(--sw-night) [@media(min-height:31rem)]:sticky ${on ? '[@media(min-height:31rem)]:bottom-[4.5rem]' : '[@media(min-height:31rem)]:bottom-2'}`
+              ? `z-10 bg-(--sw-night) shadow-[-1rem_0_0_var(--sw-night),1rem_0_0_var(--sw-night)] [@media(min-height:31rem)]:sticky ${on ? '[@media(min-height:31rem)]:bottom-[4.5rem]' : '[@media(min-height:31rem)]:bottom-2'}`
               : ''
           }`}
         >
@@ -216,12 +216,13 @@ export function GuestTabs({ tab, onTab, activity, room, presenter, children }: G
         </div>
       )}
       {on && (
-        // While pinned, a square box behind the bar hides the card sliding under it, round the bar's corners too. It is a
-        // box of its own, so the bar is no taller than its tabs; otherwise it is display: contents.
+        // While pinned, a square box behind the bar hides the card sliding under it, round the bar's corners too. Its shadow
+        // fills the page's side padding, as the reactions' does, so the two look like one bar and not a box on the page. It
+        // is a box of its own, so the bar is no taller than its tabs; otherwise it is display: contents.
         <div
           className={
             pinned
-              ? 'z-10 -mt-3 -mb-2 shrink-0 bg-(--sw-night) pt-3 pb-2 [@media(min-height:31rem)]:sticky [@media(min-height:31rem)]:bottom-0 [@media(orientation:landscape)_and_(max-height:500px)]:hidden'
+              ? 'z-10 -mt-3 -mb-2 shrink-0 bg-(--sw-night) pt-3 pb-2 shadow-[-1rem_0_0_var(--sw-night),1rem_0_0_var(--sw-night)] [@media(min-height:31rem)]:sticky [@media(min-height:31rem)]:bottom-0 [@media(orientation:landscape)_and_(max-height:500px)]:hidden'
               : 'contents'
           }
         >

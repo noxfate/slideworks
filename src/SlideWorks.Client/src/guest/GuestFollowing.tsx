@@ -58,6 +58,7 @@ function MirroredSlide({
   current,
   room,
   dimmed,
+  small,
   lang,
   poll,
   quizOpened,
@@ -66,6 +67,8 @@ function MirroredSlide({
   current: AudienceCurrent;
   room: AudienceState['room'];
   dimmed: boolean;
+  // At most 6rem high and centred, to leave the screen to the card under it. Not where the slide fills the screen.
+  small: boolean;
   // The language the slide is in, so the browser and tokens.css pick that language's glyph forms; undefined while off.
   lang?: string;
   // The counts the card under the slide shows, so the slide's bars match it.
@@ -119,7 +122,7 @@ function MirroredSlide({
       data-black={current.black}
       aria-hidden
       inert
-      className={`relative aspect-video w-full shrink-0 overflow-hidden rounded-[10px] bg-black shadow-[0_10px_30px_rgb(0_0_0/.35)] outline outline-white/10 ${landscapeWidth} [@media(orientation:landscape)_and_(max-height:500px)]:rounded-none ${dimmed ? 'opacity-60' : ''}`}
+      className={`relative aspect-video w-full shrink-0 overflow-hidden rounded-[10px] bg-black shadow-[0_10px_30px_rgb(0_0_0/.35)] outline outline-white/10 ${landscapeWidth} [@media(orientation:landscape)_and_(max-height:500px)]:rounded-none ${dimmed ? 'opacity-60' : ''} ${small ? '[@media(orientation:portrait),(min-height:501px)]:mx-auto [@media(orientation:portrait),(min-height:501px)]:max-w-[calc(6rem*16/9)]' : ''}`}
     >
       {!current.black && (
         <div
@@ -228,9 +231,18 @@ export function GuestFollowing({
   // A poll's card takes the screen on a phone: the slide only repeats its question (and in two panes stays).
   const activity = state.activity;
   const choicePoll = activity?.type === 'poll' && activity.ask === undefined;
+  // A question's card scrolls with the page on one pane, and while it is open the slide above it is small, as it is
+  // over an open card of a word cloud or open question slide, which has its own card in the slot.
+  const question =
+    activity?.type === 'poll' &&
+    activity.ask !== undefined &&
+    current?.layout !== 'word-cloud' &&
+    current?.layout !== 'open-text';
   const quizPhase = activity?.quiz?.phase;
   const quizOpened = quizPhase === 'open' || quizPhase === 'closed' || quizPhase === 'shown';
   const [bars, setBars] = useState<PollBarsSeen | null>(null);
+  // A word cloud's or open question's card is open: the sideways chip says so.
+  const [cardOpen, setCardOpen] = useState(false);
   const pollBars: PollScreenSource =
     current &&
     activity &&
@@ -320,7 +332,8 @@ export function GuestFollowing({
                 state.activity?.ask != null ||
                 // Every screen of a quiz's question: its card needs the room, closed and shown too.
                 state.activity?.quiz?.stage === 'question' ||
-                (choicePoll && state.activity?.phase === 'open')
+                (choicePoll && state.activity?.phase === 'open') ||
+                cardOpen
               }
             />
             {current ? (
@@ -341,6 +354,7 @@ export function GuestFollowing({
                     current={current}
                     room={state.room}
                     dimmed={reconnecting}
+                    small={!two && (cardOpen || (question && activity?.phase === 'open'))}
                     lang={state.language?.code}
                     poll={pollBars}
                     quizOpened={quizOpened}
@@ -352,9 +366,9 @@ export function GuestFollowing({
                   connected={!reconnecting}
                   progress={current.index / current.count}
                   languageChip={landscape ? chip : null}
-                  notice={landscape && <PollChip state={state} />}
+                  notice={landscape && <PollChip state={state} cardOpen={cardOpen} />}
                 />
-                {landscape && <PollChipSaid state={state} />}
+                {landscape && <PollChipSaid state={state} cardOpen={cardOpen} />}
               </>
             ) : (
               <div
@@ -392,7 +406,7 @@ export function GuestFollowing({
               </div>
             )}
             <div
-              className={`order-2 flex min-h-0 flex-1 flex-col [@media(orientation:landscape)_and_(max-height:500px)]:hidden ${two ? `${styles.act} min-h-0` : ''}`}
+              className={`order-2 flex flex-1 flex-col ${question && !two ? '' : 'min-h-0'} [@media(orientation:landscape)_and_(max-height:500px)]:hidden ${two ? `${styles.act} min-h-0` : ''}`}
             >
               {current?.layout === 'word-cloud' ? (
                 <WordCard
@@ -401,6 +415,7 @@ export function GuestFollowing({
                   slide={current.index}
                   status={status}
                   presenter={view.presenterName}
+                  onOpen={setCardOpen}
                 />
               ) : current?.layout === 'open-text' ? (
                 <OpenAnswerCard
@@ -409,6 +424,7 @@ export function GuestFollowing({
                   slide={current.index}
                   status={status}
                   presenter={view.presenterName}
+                  onOpen={setCardOpen}
                 />
               ) : (
                 <ActivitySlot
@@ -420,6 +436,7 @@ export function GuestFollowing({
                   presenter={view.presenterName}
                   onPollBars={setBars}
                   onPollPicked={onPollPicked}
+                  questionScroll={two ? 'own' : 'page'}
                 />
               )}
             </div>

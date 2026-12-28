@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { QA_PANEL_TEST_IDS as IDS, qaPanelRowTestId } from '../testIds';
 import type { QaAction, QaControlView, QaQuestion } from '../types';
 import { languageOf } from '../../translations/languages';
+import { usePresenterTablet } from '../../presentation/presenter/presenterLayout';
 import { QaPanelRow } from './QaPanelRow';
 import { QaPanelTabs, type QaPanelSort, type QaPanelTab } from './QaPanelTabs';
 import { QaSettingsStrip } from './QaSettingsStrip';
@@ -51,6 +52,7 @@ const languageNameOf = (code: string) => languageOf(code)?.englishName ?? code.t
 export function QaPanel({ deckId }: Props) {
   const qa = useQaControl(deckId);
   const { control, error } = qa;
+  const tablet = usePresenterTablet() !== null;
   const [chosen, setChosen] = useState<QaPanelTab>('open');
   const [sort, setSort] = useState<QaPanelSort>('top');
   const [busy, setBusy] = useState(false);
@@ -108,7 +110,8 @@ export function QaPanel({ deckId }: Props) {
       data-testid={IDS.panel}
       aria-label="Questions"
       tabIndex={-1}
-      className="grid min-w-0 content-start gap-2 outline-none"
+      // On a tablet at least as high as the box the panels scroll in, so its heading can be scrolled to the top of it.
+      className={`grid min-w-0 content-start gap-2 outline-none ${tablet ? 'min-h-full' : ''}`}
     >
       <h2 className="text-[11px] font-semibold tracking-[0.12em] text-[#94a3b8] uppercase">
         Questions
@@ -150,7 +153,8 @@ export function QaPanel({ deckId }: Props) {
               id={panelId}
               role="tabpanel"
               aria-labelledby={tabId(tab)}
-              className="max-h-80 overflow-y-auto"
+              // On a tablet the panel's own box scrolls, so the list doesn't scroll inside it.
+              className={tablet ? undefined : 'max-h-80 overflow-y-auto'}
             >
               {shown.length > 0 ? (
                 <ul ref={rowsRef} data-testid={IDS.rows} className="grid content-start gap-1.5">

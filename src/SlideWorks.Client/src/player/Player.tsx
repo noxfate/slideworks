@@ -7,13 +7,16 @@ import {
   useState,
   useSyncExternalStore,
 } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import type { DeckPlayView } from '../api/types';
+import { PortraitHint } from '../guest/landscape/PortraitHint';
 import { useLiveDrive } from '../live/useLiveDrive';
 import { useLiveSessionContext } from '../live/LiveSessionProvider';
 import { deepDivesOf } from '../look/deepDivesOf';
 import { KeysDialog, TypedSlide, type KeyRow } from '../presentation/KeysHelp';
 import { nextPosition, previousPosition } from '../presentation/navigate';
+import { usePhone } from '../platform/usePhone';
+import { usePresenterTablet } from '../presentation/presenter/presenterLayout';
 import type { PresentationUpdate } from '../presentation/types';
 import type { SlideDeck } from '../slides/slots';
 import { BackToDeckLink } from './BackToDeckLink';
@@ -176,16 +179,20 @@ export function Player({
   }, []);
 
   // P, for the owner outside the audience window: as the deck page's Presenter view, the audience window opens in the
-  // same key press that goes to the presenter window, so the popup blocker lets it through.
+  // same key press that goes to the presenter window, so the popup blocker lets it through. A phone goes on to the
+  // remote from there, so it opens no audience window, and a tablet opens none either.
+  const phone = usePhone();
+  const tablet = usePresenterTablet() !== null;
+  const touch = phone || tablet;
   const navigate = useNavigate();
   const canPresent = deck.isOwner && !audience;
   const presenterView = useMemo(() => {
     if (!canPresent) return undefined;
     return () => {
-      window.open(`/d/${deck.id}/${deck.slug}?present`, `sw-audience-${deck.id}`);
+      if (!touch) window.open(`/d/${deck.id}/${deck.slug}?present`, `sw-audience-${deck.id}`);
       void navigate(`/decks/${deck.id}/present`);
     };
-  }, [canPresent, deck.id, deck.slug, navigate]);
+  }, [canPresent, deck.id, deck.slug, navigate, touch]);
   const [keysShown, setKeysShown] = useState(false);
   const help = useCallback(() => setKeysShown(true), []);
 
@@ -212,6 +219,12 @@ export function Player({
     <BackToDeckLink deckId={deck.id} slide={position.slide} to={backTo} />
   );
 
+  // The guests' turn-sideways hint, for a phone that holds the player itself: never the room's window (?present), even
+  // one that doesn't follow the talk.
+  const audienceWindow = new URLSearchParams(useLocation().search).has('present');
+  const turnHint = phone && !audience && !audienceWindow;
+  const nextButton = useRef<HTMLButtonElement>(null);
+
   return (
     <section
       ref={root}
@@ -229,6 +242,19 @@ export function Player({
           onNext={driven ? noop : next}
           onPrevious={driven ? noop : previous}
         />
+        {/* Over the stage's black margin and no part of it, so the slide stays in the middle and a tap here moves
+            nothing. With large text it reaches over the slide, so its ground is solid. It is put off where the bar or
+            the slide is for the room. Closing it sends the focus to Next. */}
+        {turnHint && (
+          <div
+            className="absolute inset-x-2 top-2 rounded-[10px] bg-[#05070d] print:hidden"
+            onClick={(event) => {
+              if ((event.target as Element).closest('button')) nextButton.current?.focus();
+            }}
+          >
+            <PortraitHint putOff={fullscreen || control?.black} />
+          </div>
+        )}
         <TypedSlide digits={typed} className="absolute inset-x-0 top-3" />
         {/* The audience window and the owner's live player both show the room's black screen. */}
         {control?.black && <Blackout />}
@@ -239,7 +265,20 @@ export function Player({
             role="status"
             className="absolute inset-x-0 bottom-3 px-4 text-center font-sans text-sm text-white/80"
           >
-            Black screen · B to bring the slide back
+            {touch ? (
+              <>
+                Black screen{' '}
+                <button
+                  type="button"
+                  className="tap ml-2 rounded-panel border border-white/40 px-4 font-semibold text-white focus-visible:outline-2 focus-visible:outline-white"
+                  onClick={black}
+                >
+                  Bring the slide back
+                </button>
+              </>
+            ) : (
+              'Black screen · B to bring the slide back'
+            )}
           </p>
         )}
       </div>
@@ -258,6 +297,7 @@ export function Player({
           liveChip={!audience}
           owner={canPresent}
           leading={back}
+          nextRef={nextButton}
         />
       )}
       {control?.connecting && !audience && (

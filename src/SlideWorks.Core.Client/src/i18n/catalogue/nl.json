@@ -436,6 +436,7 @@
   "You can't edit a question after sending it.": "Je kunt een vraag na het versturen niet meer bewerken.",
   "You didn’t send an answer for this one.": "Je hebt hierop geen antwoord verstuurd.",
   "You didn’t tap Send, so nothing was sent.": "Je hebt niet op ‘Antwoord versturen’ getikt, dus er is niets verstuurd.",
+  "You didn’t tap {button}, so nothing was sent.": "Je hebt niet op ‘{button}’ getikt, dus er is niets verstuurd.",
   "You got it.": "Goed zo.",
   "You got it. {points, plural, one {+# point} other {+# points}}. You’re {place, selectordinal, one {#st} two {#nd} few {#rd} other {#th}} of {total, number, integer}.": "Goed zo. {points, plural, one {+# punt} other {+# punten}}. Je staat {place, selectordinal, other {#e}} van de {total, number, integer}.",
   "You hadn’t finished, so nothing was sent.": "Je was nog niet klaar, dus er is niets verstuurd.",

@@ -2,6 +2,7 @@ import { useCallback, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { createPlaybook, getPlaybook, playbookFailure, savePlaybook } from '../api';
 import type { PlaybookEditorView, PlaybookFailure, PlaybookWrite } from '../types';
+import { useStillHere } from '../useStillHere';
 
 export type PlaybookSaveOptions = {
   // The playbook the form loaded: its id and revision are what a save goes against.
@@ -11,6 +12,8 @@ export type PlaybookSaveOptions = {
   onSaved(next: PlaybookEditorView): void;
   // The router state the saved new playbook is opened with.
   carried?(): unknown;
+  // Opens the saved new playbook past the leave guard: what isn't saved goes with it, in `carried`.
+  leave(go: () => void): void;
 };
 
 export type PlaybookSave = {
@@ -73,8 +76,10 @@ export function usePlaybookSave({
   isNew,
   onSaved,
   carried,
+  leave,
 }: PlaybookSaveOptions): PlaybookSave {
   const navigate = useNavigate();
+  const here = useStillHere();
   const [saving, setSaving] = useState(false);
   const [failure, setFailure] = useState<PlaybookFailure | null>(null);
   const [conflict, setConflict] = useState<PlaybookEditorView | null>(null);
@@ -92,9 +97,9 @@ export function usePlaybookSave({
       if (outcome.kind === 'saved') {
         setConflict(null);
         onSaved(outcome.view);
-        if (isNew) {
+        if (isNew && here.current) {
           const path = `/playbooks/${encodeURIComponent(outcome.view.id)}`;
-          void navigate(path, { state: carried?.() });
+          leave(() => void navigate(path, { state: carried?.() }));
         }
       } else if (outcome.kind === 'conflict') {
         setConflict(outcome.fresh);
@@ -105,7 +110,7 @@ export function usePlaybookSave({
         setFailure(outcome.failure);
       }
     },
-    [isNew, view.id, onSaved, navigate, carried],
+    [isNew, view.id, onSaved, navigate, carried, leave, here],
   );
 
   return {

@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, type FocusEvent } from 'react';
 import type { EditorTab, TemplateEditorView, TemplateManifest } from '../types';
 import type { ChangeOutcome } from '../useTemplateDraft';
 
@@ -12,10 +12,15 @@ export type EditorTabProps = {
   change(patch: Partial<TemplateManifest>): Promise<ChangeOutcome>;
   reload(): Promise<void>;
   saving: boolean;
+  // Goes up when the frame has sent again, by itself, what had no answer, and been answered.
+  settled?: number;
   // Says whether the tab still shows a typed value the server refused: Publish waits for it.
   hold?(held: boolean): void;
   // A refusal came for a value the box no longer holds: the frame's alert about it goes.
   dropRefusal?(): void;
+  // A tab calls it with true while a text box holds something that differs from the saved value and has not been sent,
+  // and with false once it no longer does.
+  typing?(typing: boolean): void;
 };
 
 // Whether the box has moved on from the text that was sent, so that its refusal marks nothing.
@@ -31,9 +36,23 @@ export function useHold(hold: EditorTabProps['hold'], held: boolean) {
   useEffect(() => () => hold?.(false), [hold]);
 }
 
+// Reports `typing`. `isTyping` is asked after every render, so it may read what was sent from a ref.
+export function useTyping(typing: EditorTabProps['typing'], isTyping: () => boolean) {
+  useEffect(() => typing?.(isTyping()));
+  // A tab that closes drops what was typed.
+  useEffect(() => () => typing?.(false), [typing]);
+}
+
+// A box saves when it loses focus, but not to a dialog that opens over it: "Leave without saving?" would save what it
+// asks about, and then leave by itself.
+export const leftForDialog = (event: FocusEvent) => Boolean(event.relatedTarget?.closest('dialog'));
+
 // The open tab is the `tab` search parameter of /templates/:id/edit.
 export const TAB_PARAM = 'tab';
 export const DEFAULT_TAB: EditorTab = 'basics';
+
+// The id of a tab's panel.
+export const panelId = (tab: EditorTab) => `template-editor-panel-${tab}`;
 
 export const EDITOR_TABS: readonly { tab: EditorTab; label: string }[] = [
   { tab: 'basics', label: 'Basics' },

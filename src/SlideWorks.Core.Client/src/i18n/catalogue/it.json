@@ -436,6 +436,7 @@
   "You can't edit a question after sending it.": "Non puoi modificare una domanda dopo averla inviata.",
   "You didn’t send an answer for this one.": "Non hai inviato una risposta per questo.",
   "You didn’t tap Send, so nothing was sent.": "Non hai toccato “Invia risposta”, quindi non è stato inviato nulla.",
+  "You didn’t tap {button}, so nothing was sent.": "Non hai toccato “{button}”, quindi non è stato inviato nulla.",
   "You got it.": "Giusto!",
   "You got it. {points, plural, one {+# point} other {+# points}}. You’re {place, selectordinal, one {#st} two {#nd} few {#rd} other {#th}} of {total, number, integer}.": "Giusto! {points, plural, one {+# punto} many {+# punti} other {+# punti}}. Sei {place, selectordinal, many {#º} other {#º}} su {total, number, integer}.",
   "You hadn’t finished, so nothing was sent.": "Non avevi finito, quindi non è stato inviato nulla.",

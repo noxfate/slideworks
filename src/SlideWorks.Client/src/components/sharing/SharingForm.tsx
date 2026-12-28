@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { ApiError, api } from '../../api/client';
 import type { SharingLevel, SharingPeopleRequest, SharingView } from '../../api/types';
 import { CopyLinkRow } from './CopyLinkRow';
@@ -44,6 +44,9 @@ function levelsFor(
 const LIMIT_NOTE =
   'Someone added to several of your decks counts once. Nothing was saved and no emails went out.';
 
+// A refusal in the pinned foot takes at most this much of the screen, so very large text leaves the form in reach.
+const FOOT_REFUSAL = 'max-h-[35dvh] w-full overflow-y-auto';
+
 type SharingFormProps = {
   deckId: string;
   view: SharingView;
@@ -52,8 +55,9 @@ type SharingFormProps = {
 };
 
 // The loaded dialog: the three levels, the share list, the agents note, the link and Save. Save PUTs
-// { level, people, teams }, adding a full email still typed; a partial one stops Save. A 400's message shows under the
-// people field and a 429 shows the server's text; either way nothing moves and focus goes back to a control.
+// { level, people, teams }, adding a full email still typed; a partial one stops Save. A 400 about the list shows under
+// the people field; any other refusal, the 429's server text included, shows by Save. Either way nothing moves and focus
+// goes back to a control.
 export function SharingForm({ deckId, view, onCancel, onSaved }: SharingFormProps) {
   const [level, setLevel] = useState(view.level);
   const [list, setList] = useState<ShareListValue>(() => ({
@@ -68,16 +72,45 @@ export function SharingForm({ deckId, view, onCancel, onSaved }: SharingFormProp
   const inputRef = useRef<HTMLInputElement>(null);
   const saveRef = useRef<HTMLButtonElement>(null);
 
+  // The buttons are pinned over the foot of the dialog, which scrolls: its scroll padding keeps what gets focus, or is
+  // scrolled to, clear of them. Measured, as a refusal makes the foot taller.
+  const footRef = useCallback((foot: HTMLElement) => {
+    const dialog = foot.closest('dialog')!;
+    const observer = new ResizeObserver(() => {
+      dialog.style.scrollPaddingBottom = `${foot.offsetHeight + 8}px`;
+    });
+    observer.observe(foot);
+    return () => {
+      observer.disconnect();
+      dialog.style.scrollPaddingBottom = '';
+    };
+  }, []);
+
+  // The people field and the words under it, a hint or a reason, in the middle of what the buttons leave.
+  const showField = () => {
+    inputRef.current?.focus();
+    inputRef.current?.scrollIntoView({ block: 'center' });
+  };
+
+  // A refusal in the foot is about what was sent: it goes once that changes, and gives the form its room back.
+  const clearFootRefusal = () => {
+    if (error === null || isShareListError(error)) return;
+    setError(null);
+    setLimited(false);
+  };
+
   // Save is disabled while the call runs, so after a failure focus is put back once it is enabled again.
   useEffect(() => {
-    if (failure) (failure.target === 'input' ? inputRef : saveRef).current?.focus();
+    if (!failure) return;
+    if (failure.target === 'input') showField();
+    else saveRef.current?.focus();
   }, [failure]);
 
   const save = async (event: FormEvent) => {
     event.preventDefault();
     const listed = shareListRequest(list, view.owner.email);
     if (!listed) {
-      inputRef.current?.focus();
+      showField();
       return;
     }
     // With no team before or after, teams are left out: the server then keeps any added meanwhile.
@@ -128,17 +161,12 @@ export function SharingForm({ deckId, view, onCancel, onSaved }: SharingFormProp
             {...option}
             checked={level === option.level}
             autoFocus={view.level === option.level}
-            onPick={setLevel}
+            onPick={(next) => {
+              setLevel(next);
+              clearFootRefusal();
+            }}
           />
         ))}
-        {levelError && (
-          <Refusal>
-            <b>Not shared.</b>
-            <p role="alert" data-testid="sharing-error">
-              {refusalWords(levelError)}
-            </p>
-          </Refusal>
-        )}
       </fieldset>
 
       <FamilyNote decksInside={view.decksInside} inside={view.inside} />
@@ -149,18 +177,13 @@ export function SharingForm({ deckId, view, onCancel, onSaved }: SharingFormProp
         directory={view.directory}
         paused={level === 'private'}
         value={list}
-        onChange={setList}
+        onChange={(next) => {
+          setList(next);
+          clearFootRefusal();
+        }}
         error={listError}
         inputRef={inputRef}
       />
-
-      {limited && error && (
-        <Refusal role="alert" data-testid="sharing-limit-error" className="mx-[18px] mb-3">
-          <b>Not shared.</b>
-          <span data-testid="sharing-limit-message">{error}</span>
-          <span>{LIMIT_NOTE}</span>
-        </Refusal>
-      )}
 
       <p
         data-testid="sharing-agents-note"
@@ -181,7 +204,25 @@ export function SharingForm({ deckId, view, onCancel, onSaved }: SharingFormProp
 
       <CopyLinkRow link={view.link} />
 
-      <footer className="flex flex-wrap items-center justify-end gap-2 border-t border-edge px-[18px] py-3">
+      <footer
+        ref={footRef}
+        className="dialog-foot flex flex-wrap items-center justify-end gap-2 px-[18px]"
+      >
+        {levelError && (
+          <Refusal className={FOOT_REFUSAL}>
+            <b>Not shared.</b>
+            <p role="alert" data-testid="sharing-error">
+              {refusalWords(levelError)}
+            </p>
+          </Refusal>
+        )}
+        {limited && error && (
+          <Refusal role="alert" data-testid="sharing-limit-error" className={FOOT_REFUSAL}>
+            <b>Not shared.</b>
+            <span data-testid="sharing-limit-message">{error}</span>
+            <span>{LIMIT_NOTE}</span>
+          </Refusal>
+        )}
         <button type="button" data-testid="sharing-cancel" className="btn-ghost" onClick={onCancel}>
           Cancel
         </button>

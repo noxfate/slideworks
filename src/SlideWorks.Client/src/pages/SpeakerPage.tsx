@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { ApiError, api } from '../api/client';
 import { getPresenterView } from '../api/presenter';
@@ -31,8 +31,11 @@ import { clientId } from '../presentation/usePresentation';
 import { NavButtons } from '../remote/speaker/NavButtons';
 import { NextRow, nextLabel } from '../remote/speaker/NextRow';
 import { NowSlide } from '../remote/speaker/NowSlide';
+import { FoldSwitchBar, useFoldChange } from '../presentation/FoldSwitchBar';
+import { PresenterWindowNote } from '../remote/speaker/PresenterWindowNote';
 import { SpeakerNotes } from '../remote/speaker/SpeakerNotes';
 import { StatusBar } from '../remote/speaker/StatusBar';
+import { StripRow } from '../remote/speaker/StripFold';
 import { useWakeLock } from '../remote/speaker/useWakeLock';
 
 type Load =
@@ -49,9 +52,19 @@ const JOIN_BAR_FAILED = "Couldn't change the join code on the screen. Try again.
 // Dark across the whole screen, with the content kept to a phone's width.
 const PAGE_CLASS =
   'flex h-dvh w-full flex-col bg-slate-950 px-[max(0px,calc(50%-14rem))] text-slate-100';
-// Held sideways, the slide takes the left half and the notes and buttons the right, across the whole screen.
+// Held sideways, or on a wide touch screen, the slide takes the left half and the notes and buttons the right, across
+// the whole screen.
 const SIDEWAYS_CLASS =
-  'sideways:grid sideways:grid-cols-2 sideways:grid-rows-[auto_minmax(0,1fr)_auto] sideways:px-0';
+  'sideways:grid pointer-coarse:[@media(orientation:landscape)_and_(min-width:600px)]:grid sideways:grid-cols-2 pointer-coarse:[@media(orientation:landscape)_and_(min-width:600px)]:grid-cols-2 sideways:grid-rows-[auto_minmax(0,1fr)_auto] pointer-coarse:[@media(orientation:landscape)_and_(min-width:600px)]:grid-rows-[auto_minmax(0,1fr)_auto] sideways:px-0 pointer-coarse:[@media(orientation:landscape)_and_(min-width:600px)]:px-0';
+
+// Where the right column's strips and notes start there: at the top of the screen, or right under the banner.
+const NOTES_FROM_TOP =
+  'sideways:row-span-2 pointer-coarse:[@media(orientation:landscape)_and_(min-width:600px)]:row-span-2 sideways:row-start-1 pointer-coarse:[@media(orientation:landscape)_and_(min-width:600px)]:row-start-1';
+const NOTES_UNDER_BANNER =
+  'sideways:row-start-2 pointer-coarse:[@media(orientation:landscape)_and_(min-width:600px)]:row-start-2';
+
+// On a short touch screen the space between the parts closes up, so two lines of notes stay in view with two strips
+// folded at 320x568. No button gets smaller.
 
 // /remote/:id, the phone's speaker mode (P8): signed in, with no Shell chrome. One request (P3) for the deck and its
 // notes, and the presentation (P6) joined as a phone. The slide comes first, the notes underneath (D6), then Next and
@@ -62,6 +75,7 @@ export function SpeakerPage() {
   // Once per page: a new label would rejoin the presentation.
   const [label] = useState(() => deviceLabel(navigator.userAgent, 'Phone'));
   const presentation = usePresentation(id, 'phone', label);
+  const unfolded = useFoldChange('window');
 
   // A tap on the pick page's card takes control (D39). Its navigation state is read once for this mount, then cleared with
   // a replace, so a reload or a back-navigation to this URL doesn't take it again.
@@ -181,6 +195,7 @@ export function SpeakerPage() {
               state={presentation.state}
               presentation={presentation}
               refreshFailed={refreshFailed}
+              unfolded={unfolded}
             />
           </QaControlLive>
         </OpenResponseControlLive>
@@ -195,8 +210,10 @@ function SpeakerMode({
   state,
   presentation,
   refreshFailed,
+  unfolded,
 }: {
   id: string;
+  unfolded: boolean;
   view: PresenterView;
   state: PresentationState;
   presentation: Presentation;
@@ -216,6 +233,7 @@ function SpeakerMode({
   const previousRef = useRef<HTMLButtonElement>(null);
   const sheetRef = useRef<HTMLDivElement>(null);
   const reconnectingRef = useRef<HTMLDivElement>(null);
+  const remoteRef = useRef<HTMLDivElement>(null);
   const pageRef = useRef<HTMLElement>(null);
   // The last element in the page that had focus, to tell a focus the page took away from one the speaker moved.
   const lastFocused = useRef<Element | null>(null);
@@ -253,6 +271,17 @@ function SpeakerMode({
   // The sheet is only open while live: a jump while reconnecting would go nowhere.
   const showSheet = sheetOpen && canDrive;
 
+  // A modal dialog keeps everything but itself inert. One left open in the part the slides sheet hides (the questions
+  // list, opened while the connection was lost) would stop the sheet; one left open as another phone takes control sits
+  // in the disabled fieldset, so even its Close is off. Layout effects, so it is closed before anything takes the focus.
+  const closeDialogs = () =>
+    remoteRef.current
+      ?.querySelectorAll<HTMLDialogElement>('dialog[open]')
+      .forEach((dialog) => dialog.close());
+  useLayoutEffect(() => {
+    if (showSheet) closeDialogs();
+  }, [showSheet]);
+
   useEffect(() => {
     const target = focusAfter.current;
     focusAfter.current = null;
@@ -263,11 +292,15 @@ function SpeakerMode({
 
   // When control moves to another phone, focus goes to Take control: the controls under the speaker's thumb are disabled.
   const holderId = other?.clientId ?? null;
-  useEffect(() => {
-    if (holderId === null) return;
+  const focusTakeControl = () =>
     pageRef.current
       ?.querySelector<HTMLElement>(`[data-testid="${CAPTIONS_TEST_IDS.controlTakeControl}"]`)
       ?.focus();
+  useLayoutEffect(() => {
+    if (holderId !== null) closeDialogs();
+  }, [holderId]);
+  useEffect(() => {
+    if (holderId !== null) focusTakeControl();
   }, [holderId]);
 
   // When the focused control goes away or is disabled under the speaker (the end or start of the deck, a drop to
@@ -275,12 +308,15 @@ function SpeakerMode({
   // of dropping to the page: into the sheet, to the reconnecting notice, or to whichever of Next and Previous works.
   useEffect(() => {
     const active = document.activeElement;
+    // Behind the slides sheet the page is only hidden, so a focused control there is as good as gone.
+    const gone = (element: Element) =>
+      (element instanceof HTMLButtonElement && element.disabled) ||
+      element.closest('[hidden]') !== null;
     const lost =
-      (active instanceof HTMLButtonElement && active.disabled) ||
-      (active === document.body &&
-        lastFocused.current !== null &&
-        (!lastFocused.current.isConnected ||
-          (lastFocused.current instanceof HTMLButtonElement && lastFocused.current.disabled)));
+      active === document.body
+        ? lastFocused.current !== null &&
+          (!lastFocused.current.isConnected || gone(lastFocused.current))
+        : active !== null && gone(active);
     if (!lost) return;
     const target = showSheet
       ? sheetRef.current?.querySelector('button')
@@ -352,10 +388,10 @@ function SpeakerMode({
         lastFocused.current = event.target;
       }}
     >
-      {showSheet ? (
+      {showSheet && (
         <div
           ref={sheetRef}
-          className="min-h-0 flex-1 overflow-auto sideways:col-span-2 sideways:row-span-3"
+          className="min-h-0 flex-1 overflow-auto sideways:col-span-2 pointer-coarse:[@media(orientation:landscape)_and_(min-width:600px)]:col-span-2 sideways:row-span-3 pointer-coarse:[@media(orientation:landscape)_and_(min-width:600px)]:row-span-3"
         >
           <SlidesSheet
             view={view}
@@ -371,119 +407,128 @@ function SpeakerMode({
             }}
           />
         </div>
-      ) : (
-        <>
-          <div className="min-w-0 sideways:col-start-1 sideways:row-start-1">
-            <StatusBar
-              status={status}
-              timerState={state.timer.state}
-              elapsedMs={elapsedMs}
-              talkMinutes={state.talkMinutes}
+      )}
+      {/* Hidden, not removed, behind the slides sheet: a strip stays folded or open as the speaker left it. */}
+      <div ref={remoteRef} hidden={showSheet} className="contents">
+        <div className="min-w-0 sideways:col-start-1 pointer-coarse:[@media(orientation:landscape)_and_(min-width:600px)]:col-start-1 sideways:row-start-1 pointer-coarse:[@media(orientation:landscape)_and_(min-width:600px)]:row-start-1">
+          <StatusBar
+            status={status}
+            timerState={state.timer.state}
+            elapsedMs={elapsedMs}
+            talkMinutes={state.talkMinutes}
+            slide={state.slide}
+            total={view.slides.length}
+            part={part}
+            readOnly={other !== null}
+            onTimerTap={onTimerTap}
+          />
+        </div>
+        <div className="min-w-0 sideways:col-start-2 pointer-coarse:[@media(orientation:landscape)_and_(min-width:600px)]:col-start-2 sideways:row-start-1 pointer-coarse:[@media(orientation:landscape)_and_(min-width:600px)]:row-start-1 sideways:pt-2 pointer-coarse:[@media(orientation:landscape)_and_(min-width:600px)]:pt-2">
+          {other !== null && <ControlBanner name={other.name} onTakeControl={takeControl} />}
+        </div>
+        {/* The middle scrolls when it is too tall, so the buttons stay on screen and the notes keep some room. */}
+        <div
+          data-testid="speaker-middle"
+          className="flex min-h-0 flex-1 flex-col overflow-y-auto sideways:contents pointer-coarse:[@media(orientation:landscape)_and_(min-width:600px)]:contents"
+        >
+          <div className="mt-2 grid shrink-0 gap-3 pointer-coarse:[@media(max-height:600px)]:mt-1 pointer-coarse:[@media(max-height:600px)]:gap-1 sideways:col-start-1 pointer-coarse:[@media(orientation:landscape)_and_(min-width:600px)]:col-start-1 sideways:row-span-2 pointer-coarse:[@media(orientation:landscape)_and_(min-width:600px)]:row-span-2 sideways:row-start-2 pointer-coarse:[@media(orientation:landscape)_and_(min-width:600px)]:row-start-2 sideways:min-h-0 pointer-coarse:[@media(orientation:landscape)_and_(min-width:600px)]:min-h-0 sideways:content-start pointer-coarse:[@media(orientation:landscape)_and_(min-width:600px)]:content-start sideways:overflow-y-auto pointer-coarse:[@media(orientation:landscape)_and_(min-width:600px)]:overflow-y-auto">
+            {/* Once the screen is no longer a phone's, the line over the slide offers the window instead. */}
+            {!unfolded && (
+              <PresenterWindowNote
+                onClosed={() => (other ? focusTakeControl() : nextRef.current?.focus())}
+              />
+            )}
+            {/* In the scrolling part, so a tall notice never pushes Next or the notes off the screen. */}
+            {status !== 'live' && (
+              <div
+                ref={reconnectingRef}
+                data-testid="speaker-reconnecting"
+                role="status"
+                tabIndex={-1}
+                className="mx-4 flex shrink-0 gap-2.5 rounded-xl border border-red-300/40 bg-red-950/60 px-3 py-2.5 text-sm"
+              >
+                <span
+                  aria-hidden
+                  data-testid="speaker-reconnecting-spinner"
+                  className="mt-0.5 size-4 shrink-0 animate-spin rounded-full border-2 border-red-200/30 border-t-red-100 motion-reduce:animate-none"
+                />
+                <p className="m-0">
+                  <b>This phone lost its connection.</b> The laptop was last on slide {state.slide}.
+                  If it is still connected, its keys work. Taps here do nothing until this
+                  reconnects.
+                </p>
+              </div>
+            )}
+            {/* A foldable's cover screen is wide and short: a narrower slide leaves room for the notes. */}
+            <div className="relative mx-auto w-full pointer-coarse:[@media(orientation:portrait)_and_(min-width:440px)_and_(max-width:599px)_and_(max-height:700px)]:max-w-[calc(75dvh-90px)]">
+              <FoldSwitchBar
+                to="window"
+                changed={unfolded}
+                connected={live}
+                onLostFocus={() => (other ? focusTakeControl() : nextRef.current?.focus())}
+              />
+              <NowSlide view={view} slide={state.slide} step={state.step} black={state.black} />
+            </div>
+            <NextRow
+              view={view}
               slide={state.slide}
-              total={view.slides.length}
-              part={part}
-              readOnly={other !== null}
-              onTimerTap={onTimerTap}
+              preview={preview}
+              deepDives={deepDives}
+              skipDeepDives={skip}
             />
           </div>
-          <div className="min-w-0 sideways:col-start-2 sideways:row-start-1 sideways:pt-2">
-            {other !== null && <ControlBanner name={other.name} onTakeControl={takeControl} />}
-          </div>
-          {/* The middle scrolls when it is too tall, so the buttons stay on screen and the notes keep some room. */}
+          {/* Beside the slide, the status line's row is empty on this side unless the banner is in it. */}
           <div
-            data-testid="speaker-middle"
-            className="flex min-h-0 flex-1 flex-col overflow-y-auto sideways:contents"
+            className={`flex grow flex-col ${other === null ? NOTES_FROM_TOP : NOTES_UNDER_BANNER} sideways:col-start-2 pointer-coarse:[@media(orientation:landscape)_and_(min-width:600px)]:col-start-2 sideways:min-h-0 pointer-coarse:[@media(orientation:landscape)_and_(min-width:600px)]:min-h-0 sideways:overflow-y-auto pointer-coarse:[@media(orientation:landscape)_and_(min-width:600px)]:overflow-y-auto`}
           >
-            <div className="mt-2 grid shrink-0 gap-3 sideways:col-start-1 sideways:row-span-2 sideways:row-start-2 sideways:min-h-0 sideways:content-start sideways:overflow-y-auto">
-              {/* In the scrolling part, so a tall notice never pushes Next or the notes off the screen. */}
-              {status !== 'live' && (
-                <div
-                  ref={reconnectingRef}
-                  data-testid="speaker-reconnecting"
-                  role="status"
-                  tabIndex={-1}
-                  className="mx-4 flex shrink-0 gap-2.5 rounded-xl border border-red-300/40 bg-red-950/60 px-3 py-2.5 text-sm"
-                >
-                  <span
-                    aria-hidden
-                    data-testid="speaker-reconnecting-spinner"
-                    className="mt-0.5 size-4 shrink-0 animate-spin rounded-full border-2 border-red-200/30 border-t-red-100 motion-reduce:animate-none"
-                  />
-                  <p className="m-0">
-                    <b>This phone lost its connection.</b> The laptop was last on slide{' '}
-                    {state.slide}. If it is still connected, its keys work. Taps here do nothing
-                    until this reconnects.
-                  </p>
-                </div>
-              )}
-              <NowSlide view={view} slide={state.slide} step={state.step} black={state.black} />
-              <NextRow
-                view={view}
-                slide={state.slide}
-                preview={preview}
-                deepDives={deepDives}
-                skipDeepDives={skip}
-              />
-            </div>
-            <div className="flex grow flex-col sideways:col-start-2 sideways:row-start-2 sideways:min-h-0 sideways:overflow-y-auto">
-              {/* While another phone holds control, nothing here may change the talk: a disabled fieldset disables
+            {/* While another phone holds control, nothing here may change the talk: a disabled fieldset disables
                   every button inside it, the Q&A sheet's too. */}
-              <fieldset disabled={other !== null} className="m-0 min-w-0 border-0 p-0 contents">
-                <QuizShowProvider
-                  slides={view.slides}
-                  slide={state.slide}
-                  step={state.step}
-                  toStep={(step) => send({ step })}
-                >
-                  <PollStrip deckId={id} />
-                </QuizShowProvider>
-                <SpeakerOpenStrip deckId={id} />
-                <QaStrip deckId={id} />
-              </fieldset>
-              <div className="relative mt-3 min-h-32 shrink-0 grow">
-                <div className="absolute inset-0 flex flex-col">
-                  <SpeakerNotes
-                    view={view}
-                    slide={state.slide}
-                    step={state.step}
-                    lastKnown={!live}
-                  />
-                </div>
+            <StripRow disabled={other !== null}>
+              <QuizShowProvider
+                slides={view.slides}
+                slide={state.slide}
+                step={state.step}
+                toStep={(step) => send({ step })}
+              >
+                <PollStrip deckId={id} />
+              </QuizShowProvider>
+              <SpeakerOpenStrip deckId={id} />
+              <QaStrip deckId={id} />
+            </StripRow>
+            <div className="relative mt-3 min-h-32 shrink-0 grow pointer-coarse:[@media(max-height:600px)]:mt-1">
+              <div className="absolute inset-0 flex flex-col">
+                <SpeakerNotes view={view} slide={state.slide} step={state.step} lastKnown={!live} />
               </div>
             </div>
           </div>
-          <div className="min-w-0 sideways:col-start-2 sideways:row-start-3">
-            {(error || refreshFailed) && (
-              <p
-                data-testid="speaker-error"
-                role="alert"
-                className="mx-4 mt-2 text-sm text-red-300"
-              >
-                {error || REFRESH_FAILED}
-              </p>
-            )}
-            <NavButtons
-              previous={previousLabel}
-              next={nextButtonLabel}
-              disabled={!canDrive}
-              onPrevious={() => send(previous)}
-              onNext={() => send(next)}
-              nextRef={nextRef}
-              previousRef={previousRef}
-            />
-            <ActionRow
-              skipDeepDives={skip}
-              black={state.black}
-              disabled={!canDrive}
-              onSlides={openSheet}
-              onSkip={() => send({ skipDeepDives: !skip })}
-              onBlack={() => send({ black: !state.black })}
-              joinBar={audience.live ? { on: joinBarOn, onToggle: toggleJoinBar } : undefined}
-              slidesRef={slidesRef}
-            />
-          </div>
-        </>
-      )}
+        </div>
+        <div className="min-w-0 sideways:col-start-2 pointer-coarse:[@media(orientation:landscape)_and_(min-width:600px)]:col-start-2 sideways:row-start-3 pointer-coarse:[@media(orientation:landscape)_and_(min-width:600px)]:row-start-3">
+          {(error || refreshFailed) && (
+            <p data-testid="speaker-error" role="alert" className="mx-4 mt-2 text-sm text-red-300">
+              {error || REFRESH_FAILED}
+            </p>
+          )}
+          <NavButtons
+            previous={previousLabel}
+            next={nextButtonLabel}
+            disabled={!canDrive}
+            onPrevious={() => send(previous)}
+            onNext={() => send(next)}
+            nextRef={nextRef}
+            previousRef={previousRef}
+          />
+          <ActionRow
+            skipDeepDives={skip}
+            black={state.black}
+            disabled={!canDrive}
+            onSlides={openSheet}
+            onSkip={() => send({ skipDeepDives: !skip })}
+            onBlack={() => send({ black: !state.black })}
+            joinBar={audience.live ? { on: joinBarOn, onToggle: toggleJoinBar } : undefined}
+            slidesRef={slidesRef}
+          />
+        </div>
+      </div>
     </main>
   );
 }

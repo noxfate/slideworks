@@ -117,7 +117,7 @@ export function NameColourForm({
               role="radiogroup"
               aria-labelledby="profile-colour-label"
               aria-describedby="profile-colour-hint"
-              className="flex flex-wrap gap-2"
+              className="flex flex-wrap gap-2 max-sm:grid max-sm:w-fit max-sm:grid-cols-4"
             >
               {saved.colours.map((key) => (
                 <button
@@ -129,7 +129,7 @@ export function NameColourForm({
                   title={colourName(key)}
                   data-testid={`profile-colour-${key}`}
                   onClick={() => setColour(key)}
-                  className={`rounded-full p-0.5 ${colour === key ? 'ring-2 ring-accent' : 'ring-1 ring-edge'}`}
+                  className={`tap rounded-full p-0.5 ${colour === key ? 'ring-2 ring-accent' : 'ring-1 ring-edge'}`}
                 >
                   <Avatar
                     avatar={{ initials: saved.avatar.initials, colour: key, pictureUrl: null }}

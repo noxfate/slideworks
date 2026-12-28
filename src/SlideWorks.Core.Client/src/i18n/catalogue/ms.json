@@ -436,6 +436,7 @@
   "You can't edit a question after sending it.": "Soalan tidak boleh disunting selepas dihantar.",
   "You didn’t send an answer for this one.": "Anda tidak menghantar jawapan untuk yang ini.",
   "You didn’t tap Send, so nothing was sent.": "Anda tidak mengetik “Hantar jawapan”, jadi tiada apa-apa dihantar.",
+  "You didn’t tap {button}, so nothing was sent.": "Anda tidak mengetik “{button}”, jadi tiada apa-apa dihantar.",
   "You got it.": "Tepat sekali.",
   "You got it. {points, plural, one {+# point} other {+# points}}. You’re {place, selectordinal, one {#st} two {#nd} few {#rd} other {#th}} of {total, number, integer}.": "Tepat. {points, plural, other {+# mata}}. Anda di tempat {place, selectordinal, one {ke-#} other {ke-#}} daripada {total, number, integer}.",
   "You hadn’t finished, so nothing was sent.": "Anda belum selesai, jadi tiada apa-apa dihantar.",

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type MouseEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { Link, useLocation } from 'react-router-dom';
 import { templateErrorCode, templateErrorMessage, templatesApi } from '../api';
@@ -6,7 +6,7 @@ import { ApiError } from '../../api/client';
 import { TEMPLATES_TEST_IDS } from '../testIds';
 import type { EditorTab, TemplateChecklistRow } from '../types';
 import { pairSentence } from './names';
-import { TAB_PARAM, type EditorTabProps } from './tabProps';
+import { TAB_PARAM, panelId, type EditorTabProps } from './tabProps';
 
 const MARK: Record<TemplateChecklistRow['state'], { glyph: string; word: string; tone: string }> = {
   pass: { glyph: '✓', word: 'Passed', tone: 'text-ok' },
@@ -50,6 +50,8 @@ export function PublishChecklist({
   const message = useRef<HTMLParagraphElement>(null);
   const publishButton = useRef<HTMLButtonElement>(null);
   const reasonRefused = useRef<HTMLParagraphElement>(null);
+  const fixing = useRef<EditorTab | null>(null);
+  const [fixes, setFixes] = useState(0);
 
   const left = draft.checklist.filter((row) => row.blocks);
   const nextVersion = draft.version + 1;
@@ -78,6 +80,25 @@ export function PublishChecklist({
     search.set(TAB_PARAM, tab);
     return { search: `?${search.toString()}` };
   };
+
+  // A click that opens a new browser tab leaves this page alone.
+  const fix = (event: MouseEvent, tab: EditorTab) => {
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
+      return;
+    fixing.current = tab;
+    setFixes((count) => count + 1);
+  };
+
+  // After Fix: the tab's panel is scrolled under the app's header and takes the focus, also when that tab was
+  // already open. The panel is there once the address has changed.
+  useEffect(() => {
+    if (fixing.current === null) return;
+    const panel = document.getElementById(panelId(fixing.current));
+    if (panel === null) return;
+    fixing.current = null;
+    panel.scrollIntoView({ block: 'start' });
+    panel.focus({ preventScroll: true });
+  }, [fixes, location.search]);
 
   const publish = async () => {
     setPublishing(true);
@@ -152,9 +173,9 @@ export function PublishChecklist({
     <section
       data-testid={TEMPLATES_TEST_IDS.checklist}
       aria-label={`Publish checklist of ${draft.name}`}
-      className="panel grid gap-3 p-4"
+      className="panel grid min-w-0 grid-cols-1 gap-3 p-4 wrap-anywhere"
     >
-      <div className="flex items-baseline justify-between gap-2">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 className="text-sm font-semibold text-ink">Publish checklist</h2>
         <span
           data-testid="checklist-count"
@@ -194,7 +215,8 @@ export function PublishChecklist({
               {row.state !== 'pass' && (
                 <Link
                   to={tabLink(row.tab)}
-                  className="text-accent underline"
+                  onClick={(event) => fix(event, row.tab)}
+                  className="tap text-accent underline"
                   aria-label={`Fix ${row.label}`}
                 >
                   Fix
@@ -213,7 +235,11 @@ export function PublishChecklist({
           {refusal.code === 'rights_not_confirmed' && (
             <>
               {' '}
-              <Link to={tabLink('fonts')} className="underline">
+              <Link
+                to={tabLink('fonts')}
+                onClick={(event) => fix(event, 'fonts')}
+                className="underline"
+              >
                 Go to the Fonts tab
               </Link>
             </>

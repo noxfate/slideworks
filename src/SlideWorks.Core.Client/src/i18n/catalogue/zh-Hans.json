@@ -436,6 +436,7 @@
   "You can't edit a question after sending it.": "问题发送后就不能修改。",
   "You didn’t send an answer for this one.": "这一题你没有发送回答。",
   "You didn’t tap Send, so nothing was sent.": "你没有点按“发送回答”，所以没有发送任何内容。",
+  "You didn’t tap {button}, so nothing was sent.": "你没有点按“{button}”，所以没有发送任何内容。",
   "You got it.": "答对了。",
   "You got it. {points, plural, one {+# point} other {+# points}}. You’re {place, selectordinal, one {#st} two {#nd} few {#rd} other {#th}} of {total, number, integer}.": "答对了。{points, plural, other {+#分}}。你在{total, number, integer}人中排{place, selectordinal, other {第#名}}。",
   "You hadn’t finished, so nothing was sent.": "你还没有填完，所以没有发送任何内容。",

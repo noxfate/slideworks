@@ -27,7 +27,7 @@ function TranslationLogTalkContent({ runId }: { runId: string }) {
   const [clearing, setClearing] = useState(false);
 
   const back = (
-    <Link data-testid={IDS.back} to={LOG_TAB} className="text-meta">
+    <Link data-testid={IDS.back} to={LOG_TAB} className="tap text-meta">
       Back to the log
     </Link>
   );
@@ -70,7 +70,10 @@ function TranslationLogTalkContent({ runId }: { runId: string }) {
       <AdminSubNav />
       <div className="grid gap-1">
         {back}
-        <h2 data-testid={IDS.title} className="text-lg font-bold tracking-tight text-ink">
+        <h2
+          data-testid={IDS.title}
+          className="text-lg font-bold tracking-tight wrap-anywhere text-ink"
+        >
           {view.deckTitle}
         </h2>
         <p data-testid={IDS.subline} className="text-meta text-ink-muted">

@@ -436,6 +436,7 @@
   "You can't edit a question after sending it.": "ส่งแล้วจะแก้ไขคำถามไม่ได้",
   "You didn’t send an answer for this one.": "คุณยังไม่ได้ส่งคำตอบข้อนี้",
   "You didn’t tap Send, so nothing was sent.": "คุณไม่ได้แตะ “ส่งคำตอบ” จึงไม่มีการส่งคำตอบ",
+  "You didn’t tap {button}, so nothing was sent.": "คุณไม่ได้แตะ “{button}” จึงไม่มีการส่งคำตอบ",
   "You got it.": "คุณตอบถูก",
   "You got it. {points, plural, one {+# point} other {+# points}}. You’re {place, selectordinal, one {#st} two {#nd} few {#rd} other {#th}} of {total, number, integer}.": "ตอบถูก {points, plural, other {+# คะแนน}} คุณอยู่อันดับ{place, selectordinal, other {ที่ #}} จาก {total, number, integer} คน",
   "You hadn’t finished, so nothing was sent.": "คุณยังตอบไม่ครบ จึงไม่มีการส่งคำตอบ",

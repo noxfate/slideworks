@@ -436,6 +436,7 @@
   "You can't edit a question after sending it.": "Bạn không thể sửa câu hỏi sau khi gửi.",
   "You didn’t send an answer for this one.": "Bạn chưa gửi câu trả lời cho câu này.",
   "You didn’t tap Send, so nothing was sent.": "Bạn chưa chạm “Gửi câu trả lời” nên không có gì được gửi.",
+  "You didn’t tap {button}, so nothing was sent.": "Bạn chưa chạm “{button}” nên không có gì được gửi.",
   "You got it.": "Bạn đã trả lời đúng.",
   "You got it. {points, plural, one {+# point} other {+# points}}. You’re {place, selectordinal, one {#st} two {#nd} few {#rd} other {#th}} of {total, number, integer}.": "Chính xác. {points, plural, other {+# điểm}}. Bạn đứng {place, selectordinal, one {hạng nhất} other {hạng #}} trên {total, number, integer}.",
   "You hadn’t finished, so nothing was sent.": "Bạn chưa trả lời xong nên không có gì được gửi.",

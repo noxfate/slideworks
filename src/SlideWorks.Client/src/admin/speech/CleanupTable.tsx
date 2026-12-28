@@ -1,3 +1,4 @@
+import { PinnedName, PinnedTable } from '../PinnedTable';
 import { formatMs } from './formatSpeech';
 import { ADMIN_SPEECH_TEST_IDS as IDS } from './testIds';
 import type { AdminCleanupRow } from './types';
@@ -12,7 +13,7 @@ export function CleanupTable({ rows }: { rows: AdminCleanupRow[] }) {
           No lines were cleaned in this period.
         </p>
       ) : (
-        <div className="panel overflow-x-auto">
+        <PinnedTable label="Cleanup table" className="panel">
           <table data-testid={IDS.cleanup} className="w-full text-left text-meta">
             <thead className="text-ink-muted">
               <tr>
@@ -43,7 +44,7 @@ export function CleanupTable({ rows }: { rows: AdminCleanupRow[] }) {
               {rows.map((row) => (
                 <tr key={row.modelId} data-testid={IDS.cleanupRow} className="border-t border-edge">
                   <th scope="row" className="px-3 py-2 font-medium text-ink">
-                    {row.modelId}
+                    <PinnedName>{row.modelId}</PinnedName>
                   </th>
                   <td className="px-3 py-2 text-right">{row.lines}</td>
                   <td className="px-3 py-2 text-right">{formatMs(row.p50Ms)}</td>
@@ -55,7 +56,7 @@ export function CleanupTable({ rows }: { rows: AdminCleanupRow[] }) {
               ))}
             </tbody>
           </table>
-        </div>
+        </PinnedTable>
       )}
     </section>
   );

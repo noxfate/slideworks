@@ -1,3 +1,4 @@
+import { PinnedName, PinnedTable } from '../PinnedTable';
 import { formatMs } from './formatSpeech';
 import { ADMIN_SPEECH_TEST_IDS as IDS } from './testIds';
 import type { AdminSpeechLatencyRow } from './types';
@@ -24,7 +25,7 @@ export function LatencyTable({
       {rows.length === 0 ? (
         <p className="panel px-4 py-3 text-meta text-ink-muted">No subtitle lines yet.</p>
       ) : (
-        <div className="panel overflow-x-auto">
+        <PinnedTable label="Latency table" className="panel">
           <table data-testid={IDS.latency} className="w-full text-left text-meta">
             <thead className="text-ink-muted">
               <tr>
@@ -65,7 +66,7 @@ export function LatencyTable({
                   className="border-t border-edge"
                 >
                   <th scope="row" className="px-3 py-2 font-medium text-ink">
-                    {row.sttModelId}
+                    <PinnedName>{row.sttModelId}</PinnedName>
                   </th>
                   <td className="px-3 py-2">{row.translateModelId ?? AS_HEARD}</td>
                   <td className="px-3 py-2 text-right">{row.lines}</td>
@@ -79,7 +80,7 @@ export function LatencyTable({
               ))}
             </tbody>
           </table>
-        </div>
+        </PinnedTable>
       )}
     </section>
   );

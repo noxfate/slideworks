@@ -5,8 +5,15 @@ import { questionOpenChip } from '../../questions/guest/texts';
 import { quizOpenChip } from '../../quiz/guest/texts';
 import { LISTEN_TEST_IDS as IDS } from './testIds';
 
-function useChipWords({ activity }: AudienceState) {
+type ChipProps = {
+  state: AudienceState;
+  // A word cloud's or open question's card is open. Its words win: that card is what an upright phone shows.
+  cardOpen?: boolean;
+};
+
+function useChipWords({ state: { activity }, cardOpen }: ChipProps) {
   const t = useT();
+  if (cardOpen) return questionOpenChip(t);
   if (activity?.phase !== 'open') return null;
   if (activity.quiz) return quizOpenChip(t);
   return activity.ask ? questionOpenChip(t) : t('Poll open · turn upright to vote');
@@ -14,16 +21,17 @@ function useChipWords({ activity }: AudienceState) {
 
 // The chip's words for a screen reader. The chip itself comes and goes with the tap overlay, so this stays mounted
 // while the phone is sideways and the words are read once.
-export const PollChipSaid: FC<{ state: AudienceState }> = ({ state }) => (
+export const PollChipSaid: FC<ChipProps> = (props) => (
   <p role="status" className="sr-only">
-    {useChipWords(state)}
+    {useChipWords(props)}
   </p>
 );
 
-// Over the top of the slide while a poll or question is open and the phone is sideways (D27): it is answered upright.
-// The words are a question's when the open activity has an `ask`, and a quiz's when it has a `quiz`. The caller mounts it only in landscape.
-export const PollChip: FC<{ state: AudienceState }> = ({ state }) => {
-  const words = useChipWords(state);
+// Over the top of the slide while a poll, question or card is open and the phone is sideways (D27): it is answered
+// upright. The words are a question's when the open activity has an `ask`, or for a card, and a quiz's when it has a
+// `quiz`. The caller mounts it only in landscape.
+export const PollChip: FC<ChipProps> = (props) => {
+  const words = useChipWords(props);
   if (words === null) return null;
   // "Poll open · turn upright to vote": the part before the dot is the bold one, in every language.
   const [what, ...rest] = words.split(' · ');

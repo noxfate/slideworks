@@ -2,6 +2,7 @@ import type { PresenterView } from '../../api/types';
 import type { NextPreview } from '../navigate';
 import { UnliveQuizContext } from '../../quiz/slides/UnliveQuizContext';
 import { PresenterThumb } from '../PresenterThumb';
+import { TABLET_NEXT_CLASSES } from './presenterLayout';
 
 type Props = {
   view: PresenterView;
@@ -9,17 +10,22 @@ type Props = {
   // Deep dives after the current slide, and whether next skips them.
   deepDivesAhead: number;
   skipDeepDives: boolean;
+  // On a tablet the layout may draw Next as one row, with a small picture beside the words.
+  tablet?: boolean;
 };
 
 // What next shows: the slide's next reveal, the next slide (naming the deep dives it skips), or the end of the deck.
-export function NextPanel({ view, preview, deepDivesAhead, skipDeepDives }: Props) {
+export function NextPanel({ view, preview, deepDivesAhead, skipDeepDives, tablet = false }: Props) {
+  const row = (part: keyof typeof TABLET_NEXT_CLASSES) => (tablet ? TABLET_NEXT_CLASSES[part] : '');
   return (
     <section
       data-testid="presenter-next"
       aria-label="Next"
-      className="grid min-w-0 content-start gap-2"
+      className={`grid min-w-0 content-start gap-2 ${row('section')}`}
     >
-      <h2 className="flex items-center text-[11px] font-semibold tracking-[0.12em] text-[#94a3b8] uppercase">
+      <h2
+        className={`flex items-center text-[11px] font-semibold tracking-[0.12em] text-[#94a3b8] uppercase ${row('heading')} ${row('words')}`}
+      >
         Next
         <span
           data-testid="presenter-next-label"
@@ -28,7 +34,7 @@ export function NextPanel({ view, preview, deepDivesAhead, skipDeepDives }: Prop
           {labelOf(view, preview)}
         </span>
       </h2>
-      <div className="overflow-hidden rounded-lg bg-[#111827]">
+      <div className={`overflow-hidden rounded-lg bg-[#111827] ${row('picture')}`}>
         {/* Only the presenter sees it, so a quiz's question shows with its options. */}
         {preview.kind === 'end' ? (
           <p className="grid aspect-video place-content-center text-sm text-[#94a3b8]">
@@ -44,7 +50,10 @@ export function NextPanel({ view, preview, deepDivesAhead, skipDeepDives }: Prop
           </UnliveQuizContext>
         )}
       </div>
-      <p data-testid="presenter-next-note" className="min-h-4 text-xs text-[#94a3b8]">
+      <p
+        data-testid="presenter-next-note"
+        className={`min-h-4 text-xs text-[#94a3b8] ${row('note')} ${row('words')}`}
+      >
         {noteOf(view, preview, deepDivesAhead, skipDeepDives)}
       </p>
     </section>

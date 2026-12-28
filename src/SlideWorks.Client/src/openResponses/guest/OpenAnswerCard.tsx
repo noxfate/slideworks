@@ -1,6 +1,6 @@
-import { useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useT } from '../../i18n/useT';
-import { notSent } from '../../questions/guest/texts';
+import { notOpenYet, notSent } from '../../questions/guest/texts';
 import { CardClock } from '../../time/guest/CardClock';
 import { LateNote } from '../../time/guest/LateNote';
 import { GUEST_CLOCK_TEST_IDS } from '../../time/testIds';
@@ -9,9 +9,11 @@ import type { AudienceStatus } from '../../guest/useAudience';
 import { openResponseErrorSentence } from '../errors';
 import { OPEN_RESPONSE_TEST_IDS as IDS } from '../testIds';
 import { holdsText, useOpenResponse } from '../useOpenResponse';
-import { CARD, FIELD, HINT, KIND, SEND } from './cardLook';
+import { CARD, FIELD, HINT, KIND } from './cardLook';
+import { ClosedLines } from './ClosedLines';
 import { PrivacyLine } from './PrivacyLine';
-import { useSendFocus } from './useSendFocus';
+import { SendRow } from './SendRow';
+import { useClosedFocus } from './useClosedFocus';
 
 const MAX_TEXT_LENGTH = 200;
 
@@ -22,12 +24,15 @@ export function OpenAnswerCard({
   slide,
   status,
   presenter,
+  onOpen,
 }: {
   code: string;
   slide: number;
   status: AudienceStatus;
   // Named on the privacy line.
   presenter?: string;
+  // Told whether the round is open, and false once the card leaves the screen.
+  onOpen?(open: boolean): void;
 }) {
   const t = useT();
   const response = useOpenResponse(code, slide, status);
@@ -35,19 +40,45 @@ export function OpenAnswerCard({
   const box = useRef<HTMLTextAreaElement>(null);
   const view = response.view?.kind === 'open-text' ? response.view : null;
   const room = response.room?.type === 'openText' ? response.room : null;
-  // What was typed and not sent before the time ran out, once nothing is on its way. A late answer has its own line.
-  const unsent =
-    response.timedOut &&
-    !response.sending &&
-    !response.late &&
-    draft.trim() !== '' &&
-    !holdsText(view!.mineText, draft);
+  const closed = view?.phase === 'closed';
+  // What was typed for a round that closed and isn't stored, once nothing is on its way.
+  const left =
+    closed && !response.sending && draft.trim() !== '' && !holdsText(view.mineText, draft);
+  // The text in the box when a Send failed, until it is changed.
+  const [refused, setRefused] = useState<string | null>(null);
+  // Time running out, or a failed Send, is said as such. A late answer has its own line.
+  const failed = left && !response.late && (response.timedOut || refused === draft);
   const offline = !!view?.clock && status !== 'live';
-  const send = useSendFocus(response.timedOut, box);
+  // The round the last send got through for, until the guest types again.
+  const [sentFor, setSentFor] = useState<string | null>(null);
+  // What is typed now, for a Send whose reply comes after more was typed.
+  const newest = useRef(draft);
+  const focus = useClosedFocus(closed);
+
+  const open = view?.phase === 'open';
+  // The newest callback, so a caller that passes a new one on each render is told nothing twice.
+  const tell = useRef(onOpen);
+  useEffect(() => {
+    tell.current = onOpen;
+  });
+  useEffect(() => {
+    tell.current?.(open);
+  }, [open]);
+  useEffect(() => () => tell.current?.(false), []);
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
-    if (await response.sendText(draft)) setDraft('');
+    const round = view && view.phase !== 'draft' ? view.round : null;
+    setSentFor(null);
+    const sent = await response.sendText(draft);
+    if (!sent) setRefused(newest.current);
+    // Typed on while it was on its way: the newer text stays, unsent, with the cursor where it is.
+    if (newest.current !== draft) return;
+    if (sent) {
+      newest.current = '';
+      setDraft('');
+      setSentFor(round);
+    }
     box.current?.focus();
   };
 
@@ -56,7 +87,7 @@ export function OpenAnswerCard({
   return (
     <section data-testid={IDS.answerCard} className={view ? CARD : 'flex flex-col gap-3 text-sm'}>
       {view && (
-        <form onSubmit={submit} className="flex flex-col gap-2">
+        <form {...focus.form} onSubmit={submit} className="flex flex-col gap-2">
           {view.clock ? (
             // As on the poll's card: the seconds stand at the end of the label's row, and the bar takes the line below.
             <div className="flex flex-wrap items-center gap-2">
@@ -66,44 +97,62 @@ export function OpenAnswerCard({
           ) : (
             kind
           )}
-          <h2 data-testid={IDS.question} className="font-head text-base font-bold">
+          <h2
+            {...focus.heading}
+            data-testid={IDS.question}
+            className="font-head text-base font-bold"
+          >
             {view.question}
           </h2>
-          <textarea
-            ref={box}
-            data-testid={IDS.input}
-            aria-label={t('{question} (your answer)', { question: view.question })}
-            placeholder={t('Type your answer')}
-            maxLength={MAX_TEXT_LENGTH}
-            value={draft}
-            onChange={(change) => setDraft(change.target.value)}
-            className={`min-h-20 ${FIELD}`}
-          />
-          <p className={HINT}>{t('Up to {max} characters.', { max: MAX_TEXT_LENGTH })}</p>
-          <button
-            {...send}
-            type="submit"
-            data-testid={IDS.submit}
-            disabled={view.phase !== 'open' || response.sending || draft.trim() === ''}
-            className={SEND}
-          >
-            {t('Send')}
-          </button>
+          {closed ? (
+            <ClosedLines
+              line={focus.line}
+              typed={left ? draft : null}
+              unsent={left && !failed && !response.late && view.mineText === ''}
+            />
+          ) : (
+            <>
+              {view.phase === 'draft' && presenter !== undefined && (
+                <p>{notOpenYet(t, presenter)}</p>
+              )}
+              <textarea
+                ref={box}
+                data-testid={IDS.input}
+                aria-label={t('{question} (your answer)', { question: view.question })}
+                placeholder={t('Type your answer')}
+                maxLength={MAX_TEXT_LENGTH}
+                value={draft}
+                disabled={view.phase !== 'open'}
+                onChange={(change) => {
+                  newest.current = change.target.value;
+                  setSentFor(null);
+                  setDraft(change.target.value);
+                }}
+                className={`min-h-20 ${FIELD}`}
+              />
+              <p className={HINT}>{t('Up to {max} characters.', { max: MAX_TEXT_LENGTH })}</p>
+              <SendRow
+                disabled={view.phase !== 'open' || response.sending || draft.trim() === ''}
+                sent={view.phase === 'open' && sentFor === view.round}
+              />
+            </>
+          )}
         </form>
       )}
+      {/* Right under Send, above what is stored already, so a long answer doesn't push them off the screen. */}
       {offline && <p data-testid={GUEST_CLOCK_TEST_IDS.offline}>{offlineWithLimit(t)}</p>}
       {response.late && (
         <div role="alert">
           <LateNote />
         </div>
       )}
-      {(response.error !== null || unsent) && (
+      {(closed ? failed : response.error !== null) && (
         <p
           data-testid={IDS.error}
           role="alert"
           className={view ? 'text-[#b91c1c]' : 'text-[#fca5a5]'}
         >
-          {response.error !== null ? openResponseErrorSentence(response.error.code, t) : notSent(t)}
+          {closed ? notSent(t) : openResponseErrorSentence(response.error!.code, t)}
         </p>
       )}
       {view && view.mineText !== '' && (

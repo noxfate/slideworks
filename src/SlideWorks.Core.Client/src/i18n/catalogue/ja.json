@@ -436,6 +436,7 @@
   "You can't edit a question after sending it.": "送信後は質問を編集できません。",
   "You didn’t send an answer for this one.": "この質問には回答していません。",
   "You didn’t tap Send, so nothing was sent.": "「回答を送信」をタップしなかったため、何も送信されませんでした。",
+  "You didn’t tap {button}, so nothing was sent.": "「{button}」をタップしなかったため、何も送信されませんでした。",
   "You got it.": "正解です!",
   "You got it. {points, plural, one {+# point} other {+# points}}. You’re {place, selectordinal, one {#st} two {#nd} few {#rd} other {#th}} of {total, number, integer}.": "正解です！{points, plural, other {+#点}}。{total, number, integer}人中{place, selectordinal, other {#位}}です。",
   "You hadn’t finished, so nothing was sent.": "入力が終わっていなかったため、何も送信されませんでした。",

@@ -1,6 +1,6 @@
-import { useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useT } from '../../i18n/useT';
-import { notSent } from '../../questions/guest/texts';
+import { notOpenYet, notSent } from '../../questions/guest/texts';
 import { CardClock } from '../../time/guest/CardClock';
 import { LateNote } from '../../time/guest/LateNote';
 import { GUEST_CLOCK_TEST_IDS } from '../../time/testIds';
@@ -9,9 +9,11 @@ import type { AudienceStatus } from '../../guest/useAudience';
 import { openResponseErrorSentence } from '../errors';
 import { OPEN_RESPONSE_TEST_IDS as IDS } from '../testIds';
 import { holdsWords, useOpenResponse } from '../useOpenResponse';
-import { CARD, FIELD, HINT, KIND, SEND } from './cardLook';
+import { CARD, FIELD, HINT, KIND } from './cardLook';
+import { ClosedLines } from './ClosedLines';
 import { PrivacyLine } from './PrivacyLine';
-import { useSendFocus } from './useSendFocus';
+import { SendRow } from './SendRow';
+import { useClosedFocus } from './useClosedFocus';
 
 const SLOTS = [0, 1, 2] as const;
 const MAX_WORD_LENGTH = 25;
@@ -23,12 +25,15 @@ export function WordCard({
   slide,
   status,
   presenter,
+  onOpen,
 }: {
   code: string;
   slide: number;
   status: AudienceStatus;
   // Named on the privacy line.
   presenter?: string;
+  // Told whether the round is open, and false once the card leaves the screen.
+  onOpen?(open: boolean): void;
 }) {
   const t = useT();
   const response = useOpenResponse(code, slide, status);
@@ -36,22 +41,49 @@ export function WordCard({
   const first = useRef<HTMLInputElement>(null);
   const view = response.view?.kind === 'word-cloud' ? response.view : null;
   const room = response.room?.type === 'wordCloud' ? response.room : null;
-  // What was typed and not sent before the time ran out, once nothing is on its way. A late answer has its own line.
-  const unsent =
-    response.timedOut &&
-    !response.sending &&
-    !response.late &&
-    drafts.some((word) => word.trim() !== '') &&
-    !holdsWords(view!.mineWords, drafts, response.wordsBefore);
-  const offline = !!view?.clock && status !== 'live';
-  const send = useSendFocus(response.timedOut, first);
-
+  const closed = view?.phase === 'closed';
   const typed = drafts.some((word) => word.trim() !== '');
+  // What was typed for a round that closed and isn't stored, once nothing is on its way.
+  const left =
+    closed &&
+    !response.sending &&
+    typed &&
+    !holdsWords(view.mineWords, drafts, response.wordsBefore);
+  // The words in the boxes when a Send failed, until one of them is changed.
+  const [refused, setRefused] = useState<readonly string[] | null>(null);
+  // Time running out, or a failed Send, is said as such. A late answer has its own line.
+  const failed = left && !response.late && (response.timedOut || refused === drafts);
+  const offline = !!view?.clock && status !== 'live';
+  // The round the last send got through for, until the guest types again.
+  const [sentFor, setSentFor] = useState<string | null>(null);
+  // What is typed now, for a Send whose reply comes after more was typed.
+  const newest = useRef(drafts);
+  const focus = useClosedFocus(closed);
+
+  const open = view?.phase === 'open';
+  // The newest callback, so a caller that passes a new one on each render is told nothing twice.
+  const tell = useRef(onOpen);
+  useEffect(() => {
+    tell.current = onOpen;
+  });
+  useEffect(() => {
+    tell.current?.(open);
+  }, [open]);
+  useEffect(() => () => tell.current?.(false), []);
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
+    const round = view && view.phase !== 'draft' ? view.round : null;
+    setSentFor(null);
     const sent = await response.sendWords(drafts.filter((word) => word.trim() !== ''));
-    if (sent) setDrafts(['', '', '']);
+    if (!sent) setRefused(newest.current);
+    // Typed on while they were on their way: the newer words stay, unsent, with the cursor where it is.
+    if (newest.current !== drafts) return;
+    if (sent) {
+      newest.current = ['', '', ''];
+      setDrafts(newest.current);
+      setSentFor(round);
+    }
     first.current?.focus();
   };
 
@@ -60,7 +92,7 @@ export function WordCard({
   return (
     <section data-testid={IDS.wordCard} className={view ? CARD : 'flex flex-col gap-3 text-sm'}>
       {view && (
-        <form onSubmit={submit} className="flex flex-col gap-2">
+        <form {...focus.form} onSubmit={submit} className="flex flex-col gap-2">
           {view.clock ? (
             // As on the poll's card: the seconds stand at the end of the label's row, and the bar takes the line below.
             <div className="flex flex-wrap items-center gap-2">
@@ -70,58 +102,82 @@ export function WordCard({
           ) : (
             kind
           )}
-          <h2 data-testid={IDS.question} className="font-head text-base font-bold">
+          <h2
+            {...focus.heading}
+            data-testid={IDS.question}
+            className="font-head text-base font-bold"
+          >
             {view.question}
           </h2>
-          {SLOTS.map((slot) => (
-            <input
-              key={slot}
-              ref={slot === 0 ? first : undefined}
-              data-testid={IDS.input}
-              aria-label={t('{question} (word {position} of {total})', {
-                question: view.question,
-                position: slot + 1,
-                total: SLOTS.length,
-              })}
-              placeholder={t('Word {position}', { position: slot + 1 })}
-              maxLength={MAX_WORD_LENGTH}
-              value={drafts[slot]}
-              onChange={(change) =>
-                setDrafts(drafts.map((word, at) => (at === slot ? change.target.value : word)))
+          {closed ? (
+            <ClosedLines
+              line={focus.line}
+              typed={
+                left
+                  ? drafts
+                      .filter((word) => word.trim() !== '')
+                      .map((word, at) => <p key={at}>{word}</p>)
+                  : null
               }
-              className={FIELD}
+              unsent={left && !failed && !response.late && view.mineWords.length === 0}
             />
-          ))}
-          <p className={HINT}>
-            {t('Up to {words} words, {max} characters each.', {
-              words: SLOTS.length,
-              max: MAX_WORD_LENGTH,
-            })}
-          </p>
-          <button
-            {...send}
-            type="submit"
-            data-testid={IDS.submit}
-            disabled={view.phase !== 'open' || response.sending || !typed}
-            className={SEND}
-          >
-            {t('Send')}
-          </button>
+          ) : (
+            <>
+              {view.phase === 'draft' && presenter !== undefined && (
+                <p>{notOpenYet(t, presenter)}</p>
+              )}
+              {SLOTS.map((slot) => (
+                <input
+                  key={slot}
+                  ref={slot === 0 ? first : undefined}
+                  data-testid={IDS.input}
+                  aria-label={t('{question} (word {position} of {total})', {
+                    question: view.question,
+                    position: slot + 1,
+                    total: SLOTS.length,
+                  })}
+                  placeholder={t('Word {position}', { position: slot + 1 })}
+                  maxLength={MAX_WORD_LENGTH}
+                  value={drafts[slot]}
+                  disabled={view.phase !== 'open'}
+                  onChange={(change) => {
+                    newest.current = drafts.map((word, at) =>
+                      at === slot ? change.target.value : word,
+                    );
+                    setSentFor(null);
+                    setDrafts(newest.current);
+                  }}
+                  className={FIELD}
+                />
+              ))}
+              <p className={HINT}>
+                {t('Up to {words} words, {max} characters each.', {
+                  words: SLOTS.length,
+                  max: MAX_WORD_LENGTH,
+                })}
+              </p>
+              <SendRow
+                disabled={view.phase !== 'open' || response.sending || !typed}
+                sent={view.phase === 'open' && sentFor === view.round}
+              />
+            </>
+          )}
         </form>
       )}
+      {/* Right under Send, above what is stored already, so a long answer doesn't push them off the screen. */}
       {offline && <p data-testid={GUEST_CLOCK_TEST_IDS.offline}>{offlineWithLimit(t)}</p>}
       {response.late && (
         <div role="alert">
           <LateNote />
         </div>
       )}
-      {(response.error !== null || unsent) && (
+      {(closed ? failed : response.error !== null) && (
         <p
           data-testid={IDS.error}
           role="alert"
           className={view ? 'text-[#b91c1c]' : 'text-[#fca5a5]'}
         >
-          {response.error !== null ? openResponseErrorSentence(response.error.code, t) : notSent(t)}
+          {closed ? notSent(t) : openResponseErrorSentence(response.error!.code, t)}
         </p>
       )}
       {view && view.mineWords.length > 0 && (
