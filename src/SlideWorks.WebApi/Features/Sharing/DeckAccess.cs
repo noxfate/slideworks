@@ -47,6 +47,24 @@ public class DeckAccess(AppDbContext db, IDeckSources sources, IGroupMembership 
                         && g.Access == DeckViewerAccess.Write))));
     }
 
+    // SW-2070: the owner, or a named person/team on the deck's viewer list (read or write, unlike CanEditAsync which
+    // needs write) while Sharing isn't Private. False for a deck shared only by Link with no named entries, and false
+    // for an agent actor.
+    public Task<bool> CanCommentAsync(string deckId, ICurrentActor actor)
+    {
+        if (actor.Kind != ActorKind.Person)
+        {
+            return Task.FromResult(false);
+        }
+        var presenterId = actor.PresenterId;
+        var email = SignedInEmail(actor);
+        var teams = membership.GroupIdsOf(email);
+        return sources.Of(deckId).AnyAsync(source => source.OwnerId == presenterId
+            || (source.Sharing != DeckSharing.Private
+                && (db.DeckViewers.Any(v => v.DeckId == source.Id && v.Email == email)
+                    || db.DeckGroupGrants.Any(g => g.DeckId == source.Id && g.RemovedAt == null && teams.Contains(g.GroupId)))));
+    }
+
     public Task<bool> IsOwnerAsync(string deckId, ICurrentActor actor)
         => OwnsAsync(deckId, actor, deleted: false);
 

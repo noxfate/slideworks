@@ -176,6 +176,8 @@ public class DeleteWhileSharingTests : ApiTestFixture
 
         public Task<bool> CanEditAsync(string deckId, ICurrentActor actor) => inner.CanEditAsync(deckId, actor);
 
+        public Task<bool> CanCommentAsync(string deckId, ICurrentActor actor) => inner.CanCommentAsync(deckId, actor);
+
         public Task<bool> CanPresentAsync(string deckId, ICurrentActor actor) => inner.CanPresentAsync(deckId, actor);
 
         public Task<bool> IsDeletedOwnerAsync(string deckId, ICurrentActor actor) => inner.IsDeletedOwnerAsync(deckId, actor);
