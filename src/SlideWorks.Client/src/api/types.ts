@@ -217,6 +217,8 @@ export type DeckPageView = {
   author: string | null;
   isOwner: boolean;
   canEdit: boolean;
+  // IDeckAccess.CanCommentAsync (SW-2070). The deck page is for editors only, so this is true in practice today.
+  canComment: boolean;
   access: 'owner' | DeckAccessLevel;
   playUrl: string;
   join: JoinView;
@@ -271,6 +273,9 @@ export type DeckPlayView = {
   // True only for a signed-in person who isn't isOwner and is named on a deck that isn't private: the deck is under
   // Shared with you on their Decks page.
   sharedWithMe: boolean;
+  // IDeckAccess.CanCommentAsync (SW-2070). Always false on the render API and the draft/preview path, which have no
+  // real viewer to check it against.
+  canComment: boolean;
 };
 
 export type SharingChange = { actor: string; actorKind: ActorKind; atLabel: string };
