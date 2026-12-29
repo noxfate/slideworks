@@ -278,6 +278,38 @@ export type DeckPlayView = {
   canComment: boolean;
 };
 
+// A reply on a feedback thread (SW-2070). Always approved; replies cannot themselves be replied to.
+export type FeedbackReply = {
+  id: string;
+  authorName: string;
+  byAgent: boolean;
+  // True for a person's reply made by the person looking at the page.
+  isMe: boolean;
+  body: string;
+  atLabel: string;
+};
+
+// A top-level piece of feedback on a slide (SW-2070).
+export type FeedbackThread = {
+  id: string;
+  authorName: string;
+  byAgent: boolean;
+  isMe: boolean;
+  body: string;
+  approvalStatus: 'pending' | 'approved' | 'rejected';
+  // Set only when approvalStatus is 'rejected'.
+  rejectionReason: string | null;
+  resolved: boolean;
+  atLabel: string;
+  replies: FeedbackReply[];
+};
+
+export type DeckFeedbackSlide = { slide: number; threads: FeedbackThread[] };
+
+// GET /api/decks/{id}/feedback, and every feedback write route's response and the feedbackChanged event's view
+// (SW-2070). Feedback on a deleted slide is left out; slides with no feedback are left out too.
+export type DeckFeedbackView = { slides: DeckFeedbackSlide[] };
+
 export type SharingChange = { actor: string; actorKind: ActorKind; atLabel: string };
 
 // GET and PUT /api/decks/{id}/sharing

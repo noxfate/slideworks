@@ -11,6 +11,7 @@ using SlideWorks.WebApi.Features.Activity;
 using SlideWorks.WebApi.Features.Decks;
 using SlideWorks.WebApi.Features.Decks.Folders;
 using SlideWorks.WebApi.Features.DeviceSessions.Data;
+using SlideWorks.WebApi.Features.Feedback;
 using SlideWorks.WebApi.Features.Images;
 using SlideWorks.WebApi.Features.Live;
 using SlideWorks.WebApi.Features.LiveSpeech.Data;
@@ -167,6 +168,10 @@ public abstract class AppDbContext(DbContextOptions options) : DbContext(options
     public DbSet<DeckFolder> DeckFolders => Set<DeckFolder>();
 
     public DbSet<DeckPlacement> DeckPlacements => Set<DeckPlacement>();
+
+    // SW-2070: the migration exists for wave 1's EF-backed IFeedbackReader/IFeedbackCommands; this task's own responses
+    // come from FeedbackInMemoryStore, not this table.
+    public DbSet<FeedbackComment> FeedbackComments => Set<FeedbackComment>();
 
     // The SQL spelling of a boolean in a filter or check: SQLite stores 0 and 1, Postgres has TRUE and FALSE.
     protected abstract string BoolSql(bool value);
