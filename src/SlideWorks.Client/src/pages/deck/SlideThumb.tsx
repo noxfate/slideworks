@@ -3,6 +3,7 @@ import type { DeckPageSlide, SlideFinding } from '../../api/types';
 import { SlideRenderer } from '../../slides/SlideRenderer';
 import type { SlideDeck } from '../../slides/slots';
 import { DeepDiveTag } from './DeepDiveTag';
+import { FeedbackCountBadge } from './feedback/FeedbackCountBadge';
 import { SlideChecksBadge } from './SlideChecksBadge';
 import { useFitWidth } from './useFitWidth';
 
@@ -13,6 +14,8 @@ type SlideThumbProps = {
   deck: SlideDeck;
   total: number;
   findings?: SlideFinding[];
+  // D12: this slide's open feedback count, for its badge next to the slide number. 0 draws nothing.
+  feedbackCount?: number;
   selected: boolean;
   onSelect(slideNumber: number): void;
 };
@@ -25,6 +28,7 @@ export const SlideThumb = memo(function SlideThumb({
   deck,
   total,
   findings = [],
+  feedbackCount = 0,
   selected,
   onSelect,
 }: SlideThumbProps) {
@@ -63,7 +67,10 @@ export const SlideThumb = memo(function SlideThumb({
         </label>
       </div>
       <div className="flex flex-wrap items-center justify-between gap-x-2 text-xs text-ink-muted">
-        <span>{slide.number}</span>
+        <span className="flex items-center gap-1.5">
+          {slide.number}
+          <FeedbackCountBadge slide={slide.number} count={feedbackCount} />
+        </span>
         <span className="flex min-w-0 flex-wrap items-center justify-end gap-1.5">
           <span data-testid="deck-thumb-layout" className="font-mono">
             {slide.layout}

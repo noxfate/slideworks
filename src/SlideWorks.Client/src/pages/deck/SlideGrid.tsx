@@ -9,12 +9,21 @@ type SlideGridProps = {
   measured: boolean;
   selected: number;
   onSelect(slideNumber: number): void;
+  // D12: each slide's open feedback count, for its thumbnail's badge. A slide with none is left out.
+  feedbackCounts: ReadonlyMap<number, number>;
 };
 
 const NO_FINDINGS: SlideFinding[] = [];
 
 // Every slide of the deck as a thumbnail, in order.
-export function SlideGrid({ view, findings, measured, selected, onSelect }: SlideGridProps) {
+export function SlideGrid({
+  view,
+  findings,
+  measured,
+  selected,
+  onSelect,
+  feedbackCounts,
+}: SlideGridProps) {
   const deck = useMemo(() => slideDeckOf(view), [view]);
   if (view.slides.length === 0) {
     return (
@@ -39,6 +48,7 @@ export function SlideGrid({ view, findings, measured, selected, onSelect }: Slid
           deck={deck}
           total={view.slides.length}
           findings={findings.get(slide.number) ?? NO_FINDINGS}
+          feedbackCount={feedbackCounts.get(slide.number) ?? 0}
           selected={slide.number === selected}
           onSelect={onSelect}
         />
