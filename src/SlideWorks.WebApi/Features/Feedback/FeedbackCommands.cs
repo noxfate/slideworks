@@ -11,41 +11,48 @@ using SlideWorks.WebApi.Realtime;
 
 namespace SlideWorks.WebApi.Features.Feedback;
 
-// The real IFeedbackCommands (SW-2070), over FeedbackInMemoryStore for now. Each write records one IActivityLog entry
-// in its own transaction, then publishes one FeedbackChanged. Feedback writes never bump Deck.Revision (metadata, like
-// activity itself). Every answer re-reads through IFeedbackReader, mirroring IQaSettings/QaController.
+// The real IFeedbackCommands (SW-2070), over AppDbContext.FeedbackComments. Each write opens one explicit transaction,
+// saves its row change and records one IActivityLog entry inside it, commits, then (outside the transaction, after the
+// commit) publishes one FeedbackChanged and re-reads through IFeedbackReader, mirroring QaSettingsCommands. Feedback
+// writes never bump Deck.Revision (metadata, like activity itself).
 [RegisterPerRequest(For = typeof(IFeedbackCommands))]
 public sealed class FeedbackCommands(
-    FeedbackInMemoryStore store,
-    IFeedbackReader reader,
     AppDbContext db,
+    IFeedbackReader reader,
     ICurrentActor actor,
     IDeckAccess access,
     IActivityLog activity,
     IDeckEvents events,
     TimeProvider clock) : IFeedbackCommands
 {
+    // The MCP tool AnswerAsync's activity entries are logged under (SW-2083, a sibling task, calls AnswerAsync).
+    public const string ANSWER_TOOL = "answer_feedback";
     public const string SLIDE_NOT_FOUND = "Slide not found";
 
     public async Task<DeckFeedbackView> CreateAsync(string deckId, int slide, string body)
     {
         await RequireCommentAsync(deckId);
         var text = Required(body);
-        var slideId = await SlideIdAsync(deckId, slide);
         var canEdit = await access.CanEditAsync(deckId, actor);
         var now = clock.GetUtcNow();
-        store.Add(new FeedbackComment
+        await using (var transaction = await db.Database.BeginTransactionAsync())
         {
-            Id = Guid.NewGuid(),
-            DeckId = deckId,
-            SlideId = slideId,
-            AuthorEmail = actor.Email ?? "",
-            AuthorName = actor.Name ?? "",
-            Body = text,
-            ApprovedAt = canEdit ? now : null,
-            CreatedAt = now,
-        });
-        await RecordAsync(deckId, $"left feedback on slide {slide}");
+            var slideId = await SlideIdAsync(deckId, slide);
+            db.FeedbackComments.Add(new FeedbackComment
+            {
+                Id = Guid.NewGuid(),
+                DeckId = deckId,
+                SlideId = slideId,
+                AuthorEmail = actor.Email ?? "",
+                AuthorName = actor.Name ?? "",
+                Body = text,
+                ApprovedAt = canEdit ? now : null,
+                CreatedAt = now,
+            });
+            await db.SaveChangesAsync();
+            await RecordAsync(deckId, $"left feedback on slide {slide}");
+            await transaction.CommitAsync();
+        }
         return await AnnouncedAsync(deckId);
     }
 
@@ -53,57 +60,110 @@ public sealed class FeedbackCommands(
     {
         await RequireCommentAsync(deckId);
         var text = Required(body);
-        var parent = RequireTopLevel(deckId, commentId);
         var now = clock.GetUtcNow();
-        store.Add(new FeedbackComment
+        await using (var transaction = await db.Database.BeginTransactionAsync())
         {
-            Id = Guid.NewGuid(),
-            DeckId = deckId,
-            SlideId = parent.SlideId,
-            ParentId = parent.Id,
-            AuthorEmail = actor.Email ?? "",
-            AuthorName = actor.Name ?? "",
-            Body = text,
-            ApprovedAt = now,
-            CreatedAt = now,
-        });
-        await RecordAsync(deckId, $"replied to feedback on slide {await SlideNumberAsync(parent.SlideId)}");
+            var parent = await RequireTopLevelAsync(deckId, commentId);
+            db.FeedbackComments.Add(new FeedbackComment
+            {
+                Id = Guid.NewGuid(),
+                DeckId = deckId,
+                SlideId = parent.SlideId,
+                ParentId = parent.Id,
+                AuthorEmail = actor.Email ?? "",
+                AuthorName = actor.Name ?? "",
+                Body = text,
+                ApprovedAt = now,
+                CreatedAt = now,
+            });
+            await db.SaveChangesAsync();
+            await RecordAsync(deckId, $"replied to feedback on slide {await SlideNumberAsync(parent.SlideId)}");
+            await transaction.CommitAsync();
+        }
         return await AnnouncedAsync(deckId);
     }
 
     public async Task<DeckFeedbackView> ApproveAsync(string deckId, Guid commentId)
     {
         await RequireEditAsync(deckId);
-        var comment = RequireTopLevel(deckId, commentId);
-        comment.ApprovedAt = clock.GetUtcNow();
-        comment.RejectedAt = null;
-        comment.RejectionReason = null;
-        await RecordAsync(deckId, $"approved feedback on slide {await SlideNumberAsync(comment.SlideId)}");
+        await using (var transaction = await db.Database.BeginTransactionAsync())
+        {
+            var comment = await RequireTopLevelAsync(deckId, commentId);
+            comment.ApprovedAt = clock.GetUtcNow();
+            comment.RejectedAt = null;
+            comment.RejectionReason = null;
+            await db.SaveChangesAsync();
+            await RecordAsync(deckId, $"approved feedback on slide {await SlideNumberAsync(comment.SlideId)}");
+            await transaction.CommitAsync();
+        }
         return await AnnouncedAsync(deckId);
     }
 
     public async Task<DeckFeedbackView> RejectAsync(string deckId, Guid commentId, string? reason)
     {
         await RequireEditAsync(deckId);
-        var comment = RequireTopLevel(deckId, commentId);
-        comment.RejectedAt = clock.GetUtcNow();
-        comment.RejectionReason = string.IsNullOrWhiteSpace(reason) ? null : reason.Trim();
-        comment.ApprovedAt = null;
-        await RecordAsync(deckId, $"rejected feedback on slide {await SlideNumberAsync(comment.SlideId)}");
+        await using (var transaction = await db.Database.BeginTransactionAsync())
+        {
+            var comment = await RequireTopLevelAsync(deckId, commentId);
+            comment.RejectedAt = clock.GetUtcNow();
+            comment.RejectionReason = string.IsNullOrWhiteSpace(reason) ? null : reason.Trim();
+            comment.ApprovedAt = null;
+            await db.SaveChangesAsync();
+            await RecordAsync(deckId, $"rejected feedback on slide {await SlideNumberAsync(comment.SlideId)}");
+            await transaction.CommitAsync();
+        }
         return await AnnouncedAsync(deckId);
     }
 
     public async Task<DeckFeedbackView> ReopenAsync(string deckId, Guid commentId)
     {
         await RequireCommentAsync(deckId);
-        var comment = RequireOwnComment(deckId, commentId);
-        if (comment.ResolvedAt is null)
+        await using (var transaction = await db.Database.BeginTransactionAsync())
         {
-            // Idempotent: nothing to record or publish for an already-open comment.
-            return await reader.GetAsync(deckId);
+            var comment = await RequireOwnCommentAsync(deckId, commentId);
+            if (comment.ResolvedAt is not null)
+            {
+                comment.ResolvedAt = null;
+                await db.SaveChangesAsync();
+                await RecordAsync(deckId, $"reopened feedback on slide {await SlideNumberAsync(comment.SlideId)}");
+                await transaction.CommitAsync();
+                return await AnnouncedAsync(deckId);
+            }
         }
-        comment.ResolvedAt = null;
-        await RecordAsync(deckId, $"reopened feedback on slide {await SlideNumberAsync(comment.SlideId)}");
+        // Idempotent: nothing to write, record or publish for a comment that was already open.
+        return await reader.GetAsync(deckId);
+    }
+
+    public async Task<DeckFeedbackView> AnswerAsync(string deckId, Guid commentId, string reply, bool changed)
+    {
+        await RequireEditAsync(deckId);
+        var text = Required(reply, "reply");
+        var now = clock.GetUtcNow();
+        await using (var transaction = await db.Database.BeginTransactionAsync())
+        {
+            var comment = await RequireTopLevelAsync(deckId, commentId);
+            db.FeedbackComments.Add(new FeedbackComment
+            {
+                Id = Guid.NewGuid(),
+                DeckId = deckId,
+                SlideId = comment.SlideId,
+                ParentId = comment.Id,
+                AuthorEmail = actor.Email ?? "",
+                AuthorName = actor.Name ?? "",
+                ByAgent = true,
+                Body = text,
+                ApprovedAt = now,
+                CreatedAt = now,
+            });
+            if (changed)
+            {
+                comment.ResolvedAt = now;
+            }
+            await db.SaveChangesAsync();
+            var slideNumber = await SlideNumberAsync(comment.SlideId);
+            await RecordAsync(deckId, changed ? $"resolved feedback on slide {slideNumber}" : $"replied to feedback on slide {slideNumber}", ANSWER_TOOL);
+            await transaction.CommitAsync();
+        }
         return await AnnouncedAsync(deckId);
     }
 
@@ -124,14 +184,16 @@ public sealed class FeedbackCommands(
     }
 
     // Unknown, or belonging to a different deck: both answer the same NotFoundException (the Feature's refusal rule).
-    private FeedbackComment RequireOwnComment(string deckId, Guid commentId)
-        => store.Find(deckId, commentId) ?? throw new NotFoundException(DeckReader.NOT_FOUND);
+    // Tracked (not AsNoTracking): every caller either reads it as-is or mutates it in the same transaction.
+    private async Task<FeedbackComment> RequireOwnCommentAsync(string deckId, Guid commentId)
+        => await db.FeedbackComments.SingleOrDefaultAsync(c => c.DeckId == deckId && c.Id == commentId)
+            ?? throw new NotFoundException(DeckReader.NOT_FOUND);
 
-    // A reply (ParentId set) is refused the same way: it is not a valid target for a reply, an approval, a rejection or
-    // a resolve/reopen.
-    private FeedbackComment RequireTopLevel(string deckId, Guid commentId)
+    // A reply (ParentId set) is refused the same way: it is not a valid target for a reply, an approval, a rejection,
+    // an answer or a resolve.
+    private async Task<FeedbackComment> RequireTopLevelAsync(string deckId, Guid commentId)
     {
-        var comment = RequireOwnComment(deckId, commentId);
+        var comment = await RequireOwnCommentAsync(deckId, commentId);
         if (comment.ParentId is not null)
         {
             throw new NotFoundException(DeckReader.NOT_FOUND);
@@ -149,13 +211,9 @@ public sealed class FeedbackCommands(
         => 1 + await db.Slides.AsNoTracking().Where(s => s.Id == slideId).Select(s => s.Position).SingleAsync();
 
     // These routes are reached only by a signed-in person (CanCommentAsync/CanEditAsync both require ActorKind.Person),
-    // never an agent, so the activity entry never names a tool.
-    private async Task RecordAsync(string deckId, string summary)
-    {
-        await using var transaction = await db.Database.BeginTransactionAsync();
-        await activity.RecordAsync(deckId, ActivityEntry.By(actor, tool: null, summary));
-        await transaction.CommitAsync();
-    }
+    // never an agent, so the activity entry never names a tool. AnswerAsync passes its own tool name explicitly.
+    private Task RecordAsync(string deckId, string summary, string? tool = null)
+        => activity.RecordAsync(deckId, ActivityEntry.By(actor, tool, summary));
 
     private async Task<DeckFeedbackView> AnnouncedAsync(string deckId)
     {
@@ -163,9 +221,9 @@ public sealed class FeedbackCommands(
         return await reader.GetAsync(deckId);
     }
 
-    private static string Required(string? body)
+    private static string Required(string? body, string field = "body")
     {
         var trimmed = body?.Trim();
-        return string.IsNullOrEmpty(trimmed) ? throw new BadRequestException("body: required") : trimmed;
+        return string.IsNullOrEmpty(trimmed) ? throw new BadRequestException($"{field}: required") : trimmed;
     }
 }

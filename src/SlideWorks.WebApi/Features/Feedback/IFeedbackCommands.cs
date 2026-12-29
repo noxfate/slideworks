@@ -24,4 +24,12 @@ public interface IFeedbackCommands
 
     // Gate: CanCommentAsync. Idempotent: reopening an already-open comment is a no-op.
     Task<DeckFeedbackView> ReopenAsync(string deckId, Guid commentId);
+
+    // SW-2082 addition (SW-2070's Contracts names this "one internal service method" without a signature): the only
+    // path to ResolvedAt (D11). Called once per entry by the answer_feedback MCP tool (Features/Feedback/Mcp, a
+    // sibling task), after that tool has already decided the entry is for an approved, top-level comment. Top-level
+    // only; gate: CanEditAsync (an agent acts as its presenter, so this is reachable only by the deck's own author or
+    // a write-viewer's agent). Posts reply as a new agent reply (ByAgent = true) under commentId; changed additionally
+    // resolves commentId itself. No REST route calls this.
+    Task<DeckFeedbackView> AnswerAsync(string deckId, Guid commentId, string reply, bool changed);
 }

@@ -169,8 +169,7 @@ public abstract class AppDbContext(DbContextOptions options) : DbContext(options
 
     public DbSet<DeckPlacement> DeckPlacements => Set<DeckPlacement>();
 
-    // SW-2070: the migration exists for wave 1's EF-backed IFeedbackReader/IFeedbackCommands; this task's own responses
-    // come from FeedbackInMemoryStore, not this table.
+    // SW-2070: backs the real EF-backed IFeedbackReader/IFeedbackCommands (SW-2082).
     public DbSet<FeedbackComment> FeedbackComments => Set<FeedbackComment>();
 
     // The SQL spelling of a boolean in a filter or check: SQLite stores 0 and 1, Postgres has TRUE and FALSE.

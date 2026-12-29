@@ -9,10 +9,10 @@ using SlideWorks.WebApi.Infrastructure.Identity;
 
 namespace SlideWorks.WebApi.Features.Feedback;
 
-// The real IFeedbackReader (SW-2070), over FeedbackInMemoryStore for now. Deleted slides are never returned (D7): a
+// The real IFeedbackReader (SW-2070), over AppDbContext.FeedbackComments. Deleted slides are never returned (D7): a
 // comment whose slide has DeletedAt set is left out, the same way DeckReader leaves out deleted slides.
 [RegisterPerRequest(For = typeof(IFeedbackReader))]
-public sealed class FeedbackReader(FeedbackInMemoryStore store, AppDbContext db, ICurrentActor actor, IDeckAccess access, IDisplayDates dates) : IFeedbackReader
+public sealed class FeedbackReader(AppDbContext db, ICurrentActor actor, IDeckAccess access, IDisplayDates dates) : IFeedbackReader
 {
     public async Task<DeckFeedbackView> GetAsync(string deckId)
     {
@@ -21,7 +21,8 @@ public sealed class FeedbackReader(FeedbackInMemoryStore store, AppDbContext db,
             throw new NotFoundException(DeckReader.NOT_FOUND);
         }
         var slideNumbers = await LiveSlideNumbersAsync(deckId);
-        var comments = store.ForDeck(deckId).Where(c => slideNumbers.ContainsKey(c.SlideId)).ToList();
+        var all = await db.FeedbackComments.AsNoTracking().Where(c => c.DeckId == deckId).ToListAsync();
+        var comments = all.Where(c => slideNumbers.ContainsKey(c.SlideId)).ToList();
         var slides = comments
             .Where(c => c.ParentId is null)
             .OrderBy(c => c.CreatedAt)
