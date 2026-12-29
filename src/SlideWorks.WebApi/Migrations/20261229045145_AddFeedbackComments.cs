@@ -18,7 +18,7 @@ namespace SlideWorks.WebApi.Migrations
                     Id = table.Column<Guid>(type: "TEXT", nullable: false),
                     DeckId = table.Column<string>(type: "TEXT", nullable: false),
                     SlideId = table.Column<Guid>(type: "TEXT", nullable: false),
-                    ParentId = table.Column<Guid>(type: "TEXT", nullable: true),
+                    ParentCommentId = table.Column<Guid>(type: "TEXT", nullable: true),
                     AuthorEmail = table.Column<string>(type: "TEXT", nullable: false),
                     AuthorName = table.Column<string>(type: "TEXT", nullable: false),
                     ByAgent = table.Column<bool>(type: "INTEGER", nullable: false),

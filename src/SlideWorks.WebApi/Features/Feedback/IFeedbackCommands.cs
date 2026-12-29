@@ -13,7 +13,7 @@ public interface IFeedbackCommands
     Task<DeckFeedbackView> CreateAsync(string deckId, int slide, string body);
 
     // One level deep only. Gate: CanCommentAsync. Always auto-approved. Refused (same NotFoundException as an unknown
-    // id) when commentId already has a ParentId.
+    // id) when commentId already has a ParentCommentId.
     Task<DeckFeedbackView> ReplyAsync(string deckId, Guid commentId, string body);
 
     // Top-level only; gate: CanEditAsync. Re-approving a rejected comment overwrites the rejection; idempotent either way.

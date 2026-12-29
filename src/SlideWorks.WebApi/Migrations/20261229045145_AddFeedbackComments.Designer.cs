@@ -394,7 +394,7 @@ namespace SlideWorks.WebApi.Migrations
                         .IsRequired()
                         .HasColumnType("TEXT");
 
-                    b.Property<Guid?>("ParentId")
+                    b.Property<Guid?>("ParentCommentId")
                         .HasColumnType("TEXT");
 
                     b.Property<long?>("RejectedAt")

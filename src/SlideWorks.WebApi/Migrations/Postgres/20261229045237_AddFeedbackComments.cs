@@ -18,7 +18,7 @@ namespace SlideWorks.WebApi.Migrations.Postgres
                     Id = table.Column<Guid>(type: "uuid", nullable: false),
                     DeckId = table.Column<string>(type: "text", nullable: false),
                     SlideId = table.Column<Guid>(type: "uuid", nullable: false),
-                    ParentId = table.Column<Guid>(type: "uuid", nullable: true),
+                    ParentCommentId = table.Column<Guid>(type: "uuid", nullable: true),
                     AuthorEmail = table.Column<string>(type: "text", nullable: false),
                     AuthorName = table.Column<string>(type: "text", nullable: false),
                     ByAgent = table.Column<bool>(type: "boolean", nullable: false),

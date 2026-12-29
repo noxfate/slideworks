@@ -1,6 +1,6 @@
 namespace SlideWorks.WebApi.Features.Feedback;
 
-// Feedback left on a slide (SW-2070): one thread per top-level comment, plus its one level of replies (ParentId set once,
+// Feedback left on a slide (SW-2070): one thread per top-level comment, plus its one level of replies (ParentCommentId set once,
 // never again, never on a reply). AuthorEmail/AuthorName are a point-in-time snapshot, like ActivityEntryRow.ActorName.
 // ApprovedAt/RejectedAt/RejectionReason are top-level only and mutually exclusive; both null means pending. ResolvedAt is
 // set only through answer_feedback (D11, Features/Feedback/Mcp, not this task). Never deleted: when its slide is deleted
@@ -13,7 +13,7 @@ public class FeedbackComment
 
     public Guid SlideId { get; set; }
 
-    public Guid? ParentId { get; set; }
+    public Guid? ParentCommentId { get; set; }
 
     public required string AuthorEmail { get; set; }
 

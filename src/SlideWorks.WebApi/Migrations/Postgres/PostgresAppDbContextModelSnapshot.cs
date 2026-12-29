@@ -417,7 +417,7 @@ namespace SlideWorks.WebApi.Migrations.Postgres
                         .IsRequired()
                         .HasColumnType("text");
 
-                    b.Property<Guid?>("ParentId")
+                    b.Property<Guid?>("ParentCommentId")
                         .HasColumnType("uuid");
 
                     b.Property<DateTimeOffset?>("RejectedAt")

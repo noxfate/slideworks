@@ -69,7 +69,7 @@ public sealed class FeedbackCommands(
                 Id = Guid.NewGuid(),
                 DeckId = deckId,
                 SlideId = parent.SlideId,
-                ParentId = parent.Id,
+                ParentCommentId = parent.Id,
                 AuthorEmail = actor.Email ?? "",
                 AuthorName = actor.Name ?? "",
                 Body = text,
@@ -147,7 +147,7 @@ public sealed class FeedbackCommands(
                 Id = Guid.NewGuid(),
                 DeckId = deckId,
                 SlideId = comment.SlideId,
-                ParentId = comment.Id,
+                ParentCommentId = comment.Id,
                 AuthorEmail = actor.Email ?? "",
                 AuthorName = actor.Name ?? "",
                 ByAgent = true,
@@ -193,12 +193,12 @@ public sealed class FeedbackCommands(
         => await db.FeedbackComments.SingleOrDefaultAsync(c => c.DeckId == deckId && c.Id == commentId)
             ?? throw new NotFoundException(DeckReader.NOT_FOUND);
 
-    // A reply (ParentId set) is refused the same way: it is not a valid target for a reply, an approval, a rejection,
+    // A reply (ParentCommentId set) is refused the same way: it is not a valid target for a reply, an approval, a rejection,
     // an answer or a resolve.
     private async Task<FeedbackComment> RequireTopLevelAsync(string deckId, Guid commentId)
     {
         var comment = await RequireOwnCommentAsync(deckId, commentId);
-        if (comment.ParentId is not null)
+        if (comment.ParentCommentId is not null)
         {
             throw new NotFoundException(DeckReader.NOT_FOUND);
         }

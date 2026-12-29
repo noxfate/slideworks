@@ -31,7 +31,7 @@ public sealed class FeedbackReader(AppDbContext db, ICurrentActor actor, IDeckAc
         var all = await db.FeedbackComments.AsNoTracking().Where(c => c.DeckId == deckId).ToListAsync();
         var comments = all.Where(c => slideNumbers.ContainsKey(c.SlideId)).ToList();
         var slides = comments
-            .Where(c => c.ParentId is null)
+            .Where(c => c.ParentCommentId is null)
             .OrderBy(c => c.CreatedAt)
             .GroupBy(c => slideNumbers[c.SlideId])
             .OrderBy(group => group.Key)
@@ -48,7 +48,7 @@ public sealed class FeedbackReader(AppDbContext db, ICurrentActor actor, IDeckAc
     private FeedbackThreadView ThreadView(FeedbackComment thread, IReadOnlyList<FeedbackComment> comments)
     {
         var replies = comments
-            .Where(c => c.ParentId == thread.Id)
+            .Where(c => c.ParentCommentId == thread.Id)
             .OrderBy(c => c.CreatedAt)
             .Select(ReplyView)
             .ToList();
