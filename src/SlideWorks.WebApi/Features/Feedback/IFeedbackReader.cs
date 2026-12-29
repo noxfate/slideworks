@@ -8,4 +8,9 @@ namespace SlideWorks.WebApi.Features.Feedback;
 public interface IFeedbackReader
 {
     Task<DeckFeedbackView> GetAsync(string deckId);
+
+    // Same read model as GetAsync, for get_feedback (Features/Feedback/Mcp): no CanCommentAsync gate of its own, since
+    // that gate is person-only and get_feedback always runs as an agent actor. The caller (FeedbackAgentAccess) requires
+    // CanEditAsync first, the same pattern every other MCP read tool in this codebase already uses.
+    Task<DeckFeedbackView> GetForAgentAsync(string deckId);
 }

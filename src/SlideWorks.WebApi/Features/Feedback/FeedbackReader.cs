@@ -20,6 +20,13 @@ public sealed class FeedbackReader(AppDbContext db, ICurrentActor actor, IDeckAc
         {
             throw new NotFoundException(DeckReader.NOT_FOUND);
         }
+        return await BuildAsync(deckId);
+    }
+
+    public Task<DeckFeedbackView> GetForAgentAsync(string deckId) => BuildAsync(deckId);
+
+    private async Task<DeckFeedbackView> BuildAsync(string deckId)
+    {
         var slideNumbers = await LiveSlideNumbersAsync(deckId);
         var all = await db.FeedbackComments.AsNoTracking().Where(c => c.DeckId == deckId).ToListAsync();
         var comments = all.Where(c => slideNumbers.ContainsKey(c.SlideId)).ToList();

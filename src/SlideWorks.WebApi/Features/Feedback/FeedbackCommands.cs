@@ -164,7 +164,11 @@ public sealed class FeedbackCommands(
             await RecordAsync(deckId, changed ? $"resolved feedback on slide {slideNumber}" : $"replied to feedback on slide {slideNumber}", ANSWER_TOOL);
             await transaction.CommitAsync();
         }
-        return await AnnouncedAsync(deckId);
+        // Not AnnouncedAsync: its re-read is reader.GetAsync, gated on CanCommentAsync (person-only), and AnswerAsync
+        // always runs as an agent actor (CanCommentAsync is false for ActorKind.Agent by design; SW-2084's
+        // get_feedback hits the same gate, which is why IFeedbackReader also has GetForAgentAsync).
+        await events.PublishAsync(new FeedbackChanged(deckId));
+        return await reader.GetForAgentAsync(deckId);
     }
 
     private async Task RequireCommentAsync(string deckId)
