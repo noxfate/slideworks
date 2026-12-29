@@ -11,7 +11,8 @@ namespace SlideWorks.WebApi.Tests.Feedback.Mcp;
 
 // get_feedback and answer_feedback (SW-2070, SW-2084): the agent's read of a deck's feedback and its write path back,
 // gated on edit access (CanCommentAsync is person-only, so an agent reaches these through CanEditAsync instead, the
-// same shape as get_questions/update_qa). get_feedback is read off the raw JSON-RPC wire at least once (house rule).
+// same shape as get_questions/update_qa). Both tools are called over the raw JSON-RPC wire at least once (house
+// rule), since that's the only way to verify the response is a JSON object and never an array.
 [TestFixture]
 public class FeedbackMcpWireTests : ApiTestFixture
 {
@@ -68,6 +69,36 @@ public class FeedbackMcpWireTests : ApiTestFixture
         var slides = json.GetProperty("slides");
         slides.GetArrayLength().ShouldBe(1);
         slides[0].GetProperty("slide").GetInt32().ShouldBe(2);
+    }
+
+    [Test]
+    public async Task AnswerFeedback_OnTheWire_ShouldApplyAChangeAndRefuseAPendingOne()
+    {
+        var deck = await SeedDeckWithSlideAsync();
+        await SharingApi.PutOkAsync(Client, deck, "named", TestUser.Alex.Email);
+        using var alex = ClientFor(TestUser.Alex);
+        var created = await PostOkAsync(Client, deck, new { slide = 1, body = "Can we make this chart bigger?" }); // owner: auto-approved
+        var commentId = CommentId(created, 0, 0).GetString()!;
+        var pending = await PostOkAsync(alex, deck, new { slide = 1, body = "Pending one." }); // named viewer: pending
+        var pendingId = CommentId(pending, 0, 1).GetString()!;
+
+        await using var agent = await McpTestClient.ConnectAsAsync(Factory, TestUser.Sam);
+        var argumentsJson = $$"""{"deck":"{{deck}}","entries":[{"comment":"{{commentId}}","changed":true,"reply":"Bumped the chart up."},{"comment":"{{pendingId}}","changed":false,"reply":"Can't act on this yet."}]}""";
+        var result = await McpWire.CallToolAsync(Factory, agent.Tokens.AccessToken, "answer_feedback", argumentsJson);
+        var text = McpWire.TextOf(result);
+        (result.TryGetProperty("isError", out var isError) && isError.GetBoolean()).ShouldBeFalse(text);
+
+        using var document = JsonDocument.Parse(text);
+        document.RootElement.ValueKind.ShouldBe(JsonValueKind.Object); // the house rule this test exists for: never an array on the wire
+        var outcomes = document.RootElement.GetProperty("outcomes");
+        outcomes.ValueKind.ShouldBe(JsonValueKind.Array);
+        outcomes[0].GetProperty("comment").GetString().ShouldBe(commentId);
+        outcomes[0].GetProperty("applied").GetBoolean().ShouldBeTrue();
+        outcomes[1].GetProperty("applied").GetBoolean().ShouldBeFalse();
+        outcomes[1].GetProperty("reason").GetString().ShouldBe(AnswerFeedbackTool.NOT_APPROVED);
+
+        var read = await GetOkAsync(Client, deck);
+        read.GetProperty("slides")[0].GetProperty("threads")[0].GetProperty("resolved").GetBoolean().ShouldBeTrue();
     }
 
     [Test]
