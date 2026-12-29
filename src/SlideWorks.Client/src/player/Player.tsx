@@ -21,6 +21,7 @@ import type { PresentationUpdate } from '../presentation/types';
 import type { SlideDeck } from '../slides/slots';
 import { BackToDeckLink } from './BackToDeckLink';
 import { Blackout } from './Blackout';
+import { FeedbackPanel } from './FeedbackPanel';
 import { FIRST_POSITION, type PlayerPosition } from './parseHash';
 import { PlayerControls } from './PlayerControls';
 import { PlayerStage } from './PlayerStage';
@@ -219,6 +220,11 @@ export function Player({
     <BackToDeckLink deckId={deck.id} slide={position.slide} to={backTo} />
   );
 
+  // The viewer's feedback panel (SW-2070 D2): for a person with view-only access who, unlike the owner, has no deck
+  // page to read or leave feedback on — never for the owner (who gets the deck page's own author panel instead,
+  // SW-2086), never in the live big-screen session, never in fullscreen, never for an anonymous link-only visitor.
+  const showFeedback = deck.canComment && !deck.isOwner && !audience && !fullscreen;
+
   // The guests' turn-sideways hint, for a phone that holds the player itself: never the room's window (?present), even
   // one that doesn't follow the talk.
   const audienceWindow = new URLSearchParams(useLocation().search).has('present');
@@ -233,54 +239,58 @@ export function Player({
       aria-label={deck.title}
       className="relative flex h-dvh w-full flex-col overflow-hidden bg-[#05070d]"
     >
-      {/* One relative box for the stage and its cover, so the black screen covers the slide and never the control bar. */}
-      <div className="relative flex min-h-0 flex-1 flex-col">
-        <PlayerStage
-          deck={deck}
-          slideDeck={slideDeck}
-          position={position}
-          onNext={driven ? noop : next}
-          onPrevious={driven ? noop : previous}
-        />
-        {/* Over the stage's black margin and no part of it, so the slide stays in the middle and a tap here moves
-            nothing. With large text it reaches over the slide, so its ground is solid. It is put off where the bar or
-            the slide is for the room. Closing it sends the focus to Next. */}
-        {turnHint && (
-          <div
-            className="absolute inset-x-2 top-2 rounded-[10px] bg-[#05070d] print:hidden"
-            onClick={(event) => {
-              if ((event.target as Element).closest('button')) nextButton.current?.focus();
-            }}
-          >
-            <PortraitHint putOff={fullscreen || control?.black} />
-          </div>
-        )}
-        <TypedSlide digits={typed} className="absolute inset-x-0 top-3" />
-        {/* The audience window and the owner's live player both show the room's black screen. */}
-        {control?.black && <Blackout />}
-        {/* Only in an audience window with no presenter or phone left to bring the slide back. */}
-        {audience && audience.black && audience.live && !driven && (
-          <p
-            data-testid="blackout-hint"
-            role="status"
-            className="absolute inset-x-0 bottom-3 px-4 text-center font-sans text-sm text-white/80"
-          >
-            {touch ? (
-              <>
-                Black screen{' '}
-                <button
-                  type="button"
-                  className="tap ml-2 rounded-panel border border-white/40 px-4 font-semibold text-white focus-visible:outline-2 focus-visible:outline-white"
-                  onClick={black}
-                >
-                  Bring the slide back
-                </button>
-              </>
-            ) : (
-              'Black screen · B to bring the slide back'
-            )}
-          </p>
-        )}
+      {/* The stage column and, beside it and never over it, the viewer's feedback panel. */}
+      <div className="flex min-h-0 flex-1">
+        {/* One relative box for the stage and its cover, so the black screen covers the slide and never the control bar. */}
+        <div className="relative flex min-h-0 flex-1 flex-col">
+          <PlayerStage
+            deck={deck}
+            slideDeck={slideDeck}
+            position={position}
+            onNext={driven ? noop : next}
+            onPrevious={driven ? noop : previous}
+          />
+          {/* Over the stage's black margin and no part of it, so the slide stays in the middle and a tap here moves
+              nothing. With large text it reaches over the slide, so its ground is solid. It is put off where the bar or
+              the slide is for the room. Closing it sends the focus to Next. */}
+          {turnHint && (
+            <div
+              className="absolute inset-x-2 top-2 rounded-[10px] bg-[#05070d] print:hidden"
+              onClick={(event) => {
+                if ((event.target as Element).closest('button')) nextButton.current?.focus();
+              }}
+            >
+              <PortraitHint putOff={fullscreen || control?.black} />
+            </div>
+          )}
+          <TypedSlide digits={typed} className="absolute inset-x-0 top-3" />
+          {/* The audience window and the owner's live player both show the room's black screen. */}
+          {control?.black && <Blackout />}
+          {/* Only in an audience window with no presenter or phone left to bring the slide back. */}
+          {audience && audience.black && audience.live && !driven && (
+            <p
+              data-testid="blackout-hint"
+              role="status"
+              className="absolute inset-x-0 bottom-3 px-4 text-center font-sans text-sm text-white/80"
+            >
+              {touch ? (
+                <>
+                  Black screen{' '}
+                  <button
+                    type="button"
+                    className="tap ml-2 rounded-panel border border-white/40 px-4 font-semibold text-white focus-visible:outline-2 focus-visible:outline-white"
+                    onClick={black}
+                  >
+                    Bring the slide back
+                  </button>
+                </>
+              ) : (
+                'Black screen · B to bring the slide back'
+              )}
+            </p>
+          )}
+        </div>
+        {showFeedback && <FeedbackPanel deckId={deck.id} slide={position.slide} />}
       </div>
       {!driven && (
         <PlayerControls
