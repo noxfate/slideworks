@@ -294,8 +294,10 @@ test('player page 404 mid-presentation offers sign-in back to the current slide'
   let reads = 0;
   await page.route(`**${playPath}`, (route) => {
     reads += 1;
+    // canComment false: an anonymous, signed-out visitor never gets the viewer's feedback panel (SW-2088), so this
+    // stays a single-subscriber page like the join assertion below expects.
     return reads <= 2
-      ? route.fulfill({ json: { ...deckPlay, isOwner: false } })
+      ? route.fulfill({ json: { ...deckPlay, isOwner: false, canComment: false } })
       : route.fulfill({ status: 404, json: { error: 'Deck not found.' } });
   });
   await stubApi(page, { '/api/me': signedOut });
