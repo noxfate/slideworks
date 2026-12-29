@@ -8,10 +8,11 @@ using SlideWorks.WebApi.Tests.Support;
 
 namespace SlideWorks.WebApi.Tests.Feedback;
 
-// The feedback routes (SW-2070) over FeedbackInMemoryStore: who may call GET/POST (CanCommentAsync; approve/reject
-// also need CanEditAsync), that every gate failure and every unknown/wrong-deck commentId answers 404 never 403, that
-// a write's response matches the GET shape, that a create is visible to a read right after it within the same run, and
-// that D4 (auto-approve only when the author can edit) and D7 (hide feedback with its deleted slide) hold.
+// The feedback routes (SW-2070), now over the real EF-backed FeedbackCommands/FeedbackReader (SW-2082): who may call
+// GET/POST (CanCommentAsync; approve/reject also need CanEditAsync), that every gate failure and every unknown/wrong-
+// deck commentId answers 404 never 403, that a write's response matches the GET shape, that a create is visible to a
+// read right after it (now persisted, not just within one process's lifetime), and that D4 (auto-approve only when the
+// author can edit) and D7 (hide feedback with its deleted slide) hold.
 [TestFixture]
 public class FeedbackRoutesTests : ApiTestFixture
 {
@@ -203,15 +204,19 @@ public class FeedbackRoutesTests : ApiTestFixture
         response.StatusCode.ShouldBe(HttpStatusCode.NotFound);
     }
 
-    [Test]
-    public async Task Action_WhenCommentIdBelongsToAnotherDeck_ShouldReturn404()
+    [TestCase("reply", /* body */ "Hello")]
+    [TestCase("approve", null)]
+    [TestCase("reject", null)]
+    [TestCase("reopen", null)]
+    public async Task Action_WhenCommentIdBelongsToAnotherDeck_ShouldReturn404(string action, string? body)
     {
         var deckA = await SeedDeckWithSlideAsync();
         var deckB = await SeedDeckWithSlideAsync();
         var created = await PostOkAsync(Client, deckA, new { slide = 1, body = "Nice slide." });
         var commentId = CommentId(created, 0);
 
-        var response = await Client.PostAsJsonAsync($"/api/decks/{deckB}/feedback/{commentId}/approve", new { });
+        object payload = body is null ? new { } : new { body };
+        var response = await Client.PostAsJsonAsync($"/api/decks/{deckB}/feedback/{commentId}/{action}", payload);
 
         response.StatusCode.ShouldBe(HttpStatusCode.NotFound);
     }
