@@ -51,7 +51,9 @@ public sealed class FeedbackThread(ILocator root, string threadId)
 
     public ILocator Replies => Row.GetByTestId($"feedback-thread-{threadId}-replies");
 
-    public ILocator Reply(string replyId) => Row.GetByTestId($"feedback-reply-{replyId}");
+    // Named ReplyRow, not Reply: the analyzer treats a bare "Reply" alongside ReplyAsync below as exposing both a
+    // sync and an async version of the same method (AG0022), even though this one only locates a reply row.
+    public ILocator ReplyRow(string replyId) => Row.GetByTestId($"feedback-reply-{replyId}");
 
     public ILocator ReplyField => Row.GetByTestId($"feedback-thread-{threadId}-reply-field");
 
