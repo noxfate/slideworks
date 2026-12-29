@@ -35,6 +35,9 @@ test.beforeEach(async ({ page }) => {
   await page.route(`**${deckPage.look.logo!.url}`, (r) =>
     r.fulfill({ path: 'src/test-support/fixtures/sample-image.png', contentType: 'image/png' }),
   );
+  // SW-2086: every test opens a slide dialog, which now mounts AuthorFeedbackPanel (useFeedback). Most tests have
+  // nothing to say about feedback, so this answers it with none; a test that cares overrides this route itself.
+  await page.route(`**${deckPath}/feedback`, (r) => r.fulfill({ json: { slides: [] } }));
 });
 
 async function stubs(page: Page, view: DeckPageView = deckPage, control?: QaControlView) {
@@ -305,7 +308,9 @@ test('SlideDialog_WhenTheOpenSlideIsDeletedByAReRead_ShouldShowTheLastSlide', as
   });
   await mount(app, at('#4'));
   await expect(title(page)).toHaveText('Slide 4 of 4');
-  await expect.poll(() => hub.joined).toEqual([deckPage.id]);
+  // Two joins: the deck page's own, and the open slide's AuthorFeedbackPanel's (SW-2070 D1), which calls
+  // useFeedback(deckId) itself and so holds its own, separate live subscription for as long as the dialog is open.
+  await expect.poll(() => hub.joined).toEqual([deckPage.id, deckPage.id]);
   await expect.poll(() => reads).toBe(2);
 
   hub.push({ type: 'deckChanged', deckId: deckPage.id });
