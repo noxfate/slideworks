@@ -33,7 +33,7 @@ public class DeckChecksServiceTests : ApiTestFixture
         // The tool always measures, so the service is reached directly; the access stub ignores the actor.
         await using var scope = Factory.Services.CreateAsyncScope();
         var merge = scope.ServiceProvider.GetRequiredService<TranslationMerge>();
-        var result = await new DeckChecks(null!, new AllowEdit(), new DirectDraws(engine), stored, merge, NullLogger<DeckChecks>.Instance).CheckAsync(deck, null, false);
+        var result = await new DeckChecks(null!, new AllowEdit(), new DirectDraws(engine, new FakeDraftEngine()), stored, merge, NullLogger<DeckChecks>.Instance).CheckAsync(deck, null, false);
 
         result.Measured.ShouldBeFalse();
         result.Error.ShouldBeNull();
@@ -81,5 +81,7 @@ public class DeckChecksServiceTests : ApiTestFixture
         public Task<bool> IsDeletedOwnerAsync(string deckId, ICurrentActor actor) => Task.FromResult(false);
 
         public Task<bool> CanPresentAsync(string deckId, ICurrentActor actor) => Task.FromResult(true);
+
+        public Task<IReadOnlySet<string>> PresentableAsync(IReadOnlyCollection<string> deckIds, ICurrentActor actor) => Task.FromResult<IReadOnlySet<string>>(deckIds.ToHashSet(StringComparer.Ordinal));
     }
 }

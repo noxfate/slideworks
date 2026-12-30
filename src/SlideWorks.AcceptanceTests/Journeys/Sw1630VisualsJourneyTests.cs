@@ -378,12 +378,12 @@ public partial class Sw1630VisualsJourneyTests : AcceptanceTest
         var cdp = await tab.Context.NewCDPSessionAsync(tab);
         await cdp.SendAsync("DOM.enable");
         await cdp.SendAsync("CSS.enable");
-        var root = (await cdp.SendAsync("DOM.getDocument", new() { ["depth"] = 0 })).Value.GetProperty("root").GetProperty("nodeId").GetInt32();
-        var found = (await cdp.SendAsync("DOM.querySelectorAll", new() { ["nodeId"] = root, ["selector"] = "[data-testid=\"picture\"] *" })).Value.GetProperty("nodeIds");
+        var root = (await cdp.SendAsync("DOM.getDocument", new() { ["depth"] = 0 }))!.Value.GetProperty("root").GetProperty("nodeId").GetInt32();
+        var found = (await cdp.SendAsync("DOM.querySelectorAll", new() { ["nodeId"] = root, ["selector"] = "[data-testid=\"picture\"] *" }))!.Value.GetProperty("nodeIds");
         var fonts = new List<(string, bool, int)>();
         foreach (var node in found.EnumerateArray())
         {
-            var result = (await cdp.SendAsync("CSS.getPlatformFontsForNode", new() { ["nodeId"] = node.GetInt32() })).Value;
+            var result = (await cdp.SendAsync("CSS.getPlatformFontsForNode", new() { ["nodeId"] = node.GetInt32() }))!.Value;
             foreach (var font in result.GetProperty("fonts").EnumerateArray())
             {
                 fonts.Add((font.GetProperty("familyName").GetString()!, font.GetProperty("isCustomFont").GetBoolean(), font.GetProperty("glyphCount").GetInt32()));
