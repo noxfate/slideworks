@@ -35,7 +35,7 @@ export function FeedbackThreadList({
       {threads.length === 0 ? (
         <p
           data-testid={FEEDBACK_LIST_TEST_IDS.empty}
-          className="py-1.5 text-[12.5px] text-[#94a3b8]"
+          className="py-1.5 text-[12.5px] text-ink-muted"
         >
           No feedback yet.
         </p>

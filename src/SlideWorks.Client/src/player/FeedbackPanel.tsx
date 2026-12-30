@@ -1,6 +1,21 @@
 import { FeedbackThreadList } from '../feedback/FeedbackThreadList';
 import { useFeedback } from '../feedback/useFeedback';
 
+// The shared feedback parts take the app's colour tokens, which are for the light deck page. The player is always dark,
+// so its panel gives the same tokens dark values.
+const DARK_TOKENS = [
+  '[--color-panel:#121623]',
+  '[--color-panel-2:#1f2430]',
+  '[--color-edge:#1f2937]',
+  '[--color-edge-strong:#1f2937]',
+  '[--color-ink:#f1f5f9]',
+  '[--color-ink-muted:#94a3b8]',
+  '[--color-accent-soft:#1f2a52]',
+  '[--color-accent-dark:#a5b8ff]',
+  '[--color-ok:#86efac]',
+  '[--color-ok-soft:#1b2f2a]',
+].join(' ');
+
 type Props = {
   deckId: string;
   slide: number;
@@ -23,7 +38,7 @@ export function FeedbackPanel({ deckId, slide }: Props) {
     <section
       data-testid="player-feedback-panel"
       aria-label="Feedback"
-      className="hidden w-80 shrink-0 content-start gap-2.5 overflow-y-auto border-l border-[#1f2937] bg-[#0b0f1a] p-3.5 lg:grid print:hidden"
+      className={`hidden w-80 shrink-0 content-start gap-2.5 overflow-y-auto border-l border-[#1f2937] bg-[#0b0f1a] p-3.5 lg:grid print:hidden ${DARK_TOKENS}`}
     >
       <h2 className="text-[11px] font-semibold tracking-[0.12em] text-[#94a3b8] uppercase">
         Feedback

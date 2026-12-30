@@ -12,6 +12,7 @@ import {
 import { deckPage, me, sharing } from '../test-support/fixtures/screens';
 import { longerDeckPage } from '../test-support/fixtures/longerDecks';
 import { translationsSample } from '../test-support/fixtures/translationsView';
+import { feedbackStates } from '../test-support/feedbackStates';
 import { stubApi } from '../test-support/stubApi';
 import { gate, settle } from '../test-support/gate';
 import { stubDeckHub } from '../test-support/stubDeckHub';
@@ -581,4 +582,27 @@ test('the open slide feedback panel refetches on a feedbackChanged event', async
   hub.push({ type: 'feedbackChanged', deckId: deckPage.id });
 
   await expect(page.getByTestId('feedback-thread-fb-3')).toBeVisible();
+});
+
+// The slide list's badges (D12): only open comments count, so slide 1's rejected and resolved ones are left out.
+test('screenshot: slide list with open feedback counts', async ({ mount, page }) => {
+  await stubApi(page, {
+    '/api/me': { json: me },
+    [deckPath]: { json: deckPage },
+    [`${deckPath}/feedback`]: {
+      json: {
+        slides: [
+          { slide: 1, threads: feedbackStates },
+          { slide: 3, threads: feedbackStates.slice(0, 1) },
+        ],
+      },
+    },
+  });
+  await mount(<AppRoutes />, route);
+  const thumbs = page.getByTestId('deck-thumb');
+  await expect(thumbs.nth(0).getByTestId('feedback-count-badge')).toHaveText('2');
+  await expect(thumbs.nth(1).getByTestId('feedback-count-badge')).toHaveCount(0);
+  await expect(page.getByTestId('deck-thumbs')).toHaveAttribute('data-checks-measured', 'true');
+  await page.evaluate(() => document.fonts.ready);
+  await expect(page.getByTestId('deck-thumbs')).toHaveScreenshot('deck-feedback-badges.png');
 });

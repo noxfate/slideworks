@@ -17,6 +17,7 @@ import { qaControlView } from '../../test-support/fixtures/qaStates';
 import { deckPage, me } from '../../test-support/fixtures/screens';
 import { HistoryButtons } from '../../test-support/HistoryButtons';
 import { LocationProbe } from '../../test-support/LocationProbe';
+import { feedbackStates } from '../../test-support/feedbackStates';
 import { stubApi } from '../../test-support/stubApi';
 import { stubDeckHub } from '../../test-support/stubDeckHub';
 import { stubQaControlApi } from '../../test-support/stubQaControlApi';
@@ -551,3 +552,25 @@ test('SlideDialog_WhenTheTextIsTwiceAsLargeOnAPhone_ShouldKeepCloseInside', asyn
   const frame = (await dialog(page).boundingBox())!;
   expect(box.x + box.width).toBeLessThanOrEqual(frame.x + frame.width);
 });
+
+// The author's feedback where it is read (D1): in the open slide's window, scrolled to under the notes and checks.
+for (const [name, width, height] of [
+  ['desktop', 1280, 900],
+  ['phone', 390, 844],
+] as const) {
+  test(`screenshot: slide dialog feedback at ${name} width`, async ({ mount, page }) => {
+    await page.setViewportSize({ width, height });
+    await stubs(page);
+    await page.route(`**${deckPath}/feedback`, (r) =>
+      r.fulfill({ json: { slides: [{ slide: 2, threads: feedbackStates }] } }),
+    );
+    await mount(<AppRoutes />, at('#2'));
+    await expect(page.getByTestId(QA.slideReactions)).toBeVisible();
+    await expect(page.getByTestId('deck-thumbs')).toHaveAttribute('data-checks-measured', 'true');
+    const first = page.getByTestId('feedback-thread-fb-waiting');
+    await expect(first).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
+    await first.evaluate((row) => row.scrollIntoView({ block: 'center' }));
+    await expect(page).toHaveScreenshot(`slide-dialog-feedback-${name}.png`);
+  });
+}

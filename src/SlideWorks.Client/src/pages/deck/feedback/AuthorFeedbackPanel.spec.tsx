@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/experimental-ct-react';
 import type { FeedbackThread } from '../../../feedback/useFeedback';
 import { feedbackThreadRowTestId } from '../../../feedback/testIds';
+import { feedbackStates } from '../../../test-support/feedbackStates';
 import { stubApi } from '../../../test-support/stubApi';
 import { stubDeckHub } from '../../../test-support/stubDeckHub';
 import { AuthorFeedbackPanel } from './AuthorFeedbackPanel';
@@ -148,4 +149,28 @@ test('AuthorFeedbackPanel_WhileOpen_ShouldJoinTheDeckOnce', async ({ mount, page
   await stubApi(page, { [PATH]: { json: { slides: [] } } });
   await mount(<AuthorFeedbackPanel deckId={DECK} slide={1} canEdit />);
   await expect.poll(() => hub.joined).toEqual([DECK]);
+});
+
+// How the author sees each state under the speaker notes (D1), against the light deck page.
+test('screenshot: author feedback panel with every state', async ({ mount, page }) => {
+  await page.setViewportSize({ width: 480, height: 1200 });
+  await stubApi(page, { [PATH]: { json: { slides: [{ slide: 1, threads: feedbackStates }] } } });
+  const panel = await mount(<AuthorFeedbackPanel deckId={DECK} slide={1} canEdit />);
+  await expect(page.getByTestId(feedbackThreadRowTestId('fb-resolved'))).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  await expect(panel).toHaveScreenshot('author-feedback-states.png');
+});
+
+test('screenshot: author feedback panel while rejecting a comment', async ({ mount, page }) => {
+  await page.setViewportSize({ width: 480, height: 800 });
+  await stubApi(page, {
+    [PATH]: { json: { slides: [{ slide: 1, threads: feedbackStates.slice(0, 1) }] } },
+  });
+  const panel = await mount(<AuthorFeedbackPanel deckId={DECK} slide={1} canEdit />);
+  await page.getByTestId('feedback-thread-fb-waiting-reject').click();
+  await page
+    .getByTestId('feedback-thread-fb-waiting-reject-reason')
+    .fill('We only show this on a laptop');
+  await page.evaluate(() => document.fonts.ready);
+  await expect(panel).toHaveScreenshot('author-feedback-rejecting.png');
 });

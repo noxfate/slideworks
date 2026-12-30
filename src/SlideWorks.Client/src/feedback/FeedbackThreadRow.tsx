@@ -29,10 +29,19 @@ export type FeedbackThreadRowProps = {
 };
 
 const ACTION_CLASS =
-  'rounded-md px-2.5 py-1 text-[11px] font-semibold focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#8ea5ff]';
-const PRIMARY_ACTION_CLASS = `${ACTION_CLASS} bg-[#2f5bea] text-white hover:bg-[#3b67f0]`;
-const QUIET_ACTION_CLASS = `${ACTION_CLASS} bg-white/[0.07] text-[#e2e8f0] hover:bg-white/[0.12]`;
-const DANGER_ACTION_CLASS = `${ACTION_CLASS} bg-[#c0362c] text-white hover:bg-[#d4423a]`;
+  'rounded-md px-2.5 py-1 text-[11px] font-semibold focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent';
+const PRIMARY_ACTION_CLASS = `${ACTION_CLASS} bg-accent text-white hover:bg-accent/85`;
+const QUIET_ACTION_CLASS = `${ACTION_CLASS} bg-panel-2 text-ink hover:bg-edge`;
+const DANGER_ACTION_CLASS = `${ACTION_CLASS} bg-bad text-white hover:bg-bad/85`;
+
+// Marks what the author's agent wrote, so its answers are never taken for a person's.
+function AgentTag() {
+  return (
+    <span className="ml-1.5 rounded-[4px] bg-accent-soft px-1.5 py-0.5 text-[9.5px] font-bold tracking-[0.05em] text-accent-dark uppercase">
+      Agent
+    </span>
+  );
+}
 
 // One top-level thread in the list (SW-2070): its author and body, the pending/rejected/resolved status, the
 // approve/reject row (only while canEdit and the thread is pending), a reopen action on a resolved thread (anyone,
@@ -64,23 +73,19 @@ export function FeedbackThreadRow({
   return (
     <li
       data-testid={feedbackThreadRowTestId(thread.id)}
-      className="grid gap-2 rounded-lg border border-[#1f2937] bg-white/[0.03] p-3"
+      className="grid gap-2 rounded-lg border border-edge-strong bg-panel p-3"
     >
       <p
         data-testid={feedbackThreadAuthorTestId(thread.id)}
-        className="text-[11px] font-semibold text-[#94a3b8]"
+        className="text-[11px] font-semibold text-ink-muted"
       >
         {thread.authorName}
-        {thread.byAgent && (
-          <span className="ml-1.5 rounded-[4px] bg-white/[0.08] px-1.5 py-0.5 text-[9.5px] font-bold tracking-[0.05em] text-[#c7d2fe] uppercase">
-            Agent
-          </span>
-        )}
-        <span className="ml-1.5 font-normal text-[#64748b] normal-case">{thread.atLabel}</span>
+        {thread.byAgent && <AgentTag />}
+        <span className="ml-1.5 font-normal text-ink-muted normal-case">{thread.atLabel}</span>
       </p>
       <p
         data-testid={feedbackThreadBodyTestId(thread.id)}
-        className="text-[12.5px] [overflow-wrap:anywhere] text-[#f1f5f9]"
+        className="text-[12.5px] [overflow-wrap:anywhere] text-ink"
       >
         {thread.body}
       </p>
@@ -88,9 +93,9 @@ export function FeedbackThreadRow({
       {thread.resolved ? (
         <div
           data-testid={feedbackThreadStatusTestId(thread.id)}
-          className="flex items-center gap-2 text-[11px] text-[#94a3b8]"
+          className="flex items-center gap-2 text-[11px] text-ink-muted"
         >
-          <span className="rounded-[4px] bg-white/[0.08] px-1.5 py-0.5 font-semibold tracking-[0.05em] text-[#86efac] uppercase">
+          <span className="rounded-[4px] bg-ok-soft px-1.5 py-0.5 font-semibold tracking-[0.05em] text-ok uppercase">
             Resolved
           </span>
           <button
@@ -98,7 +103,7 @@ export function FeedbackThreadRow({
             data-testid={feedbackThreadReopenTestId(thread.id)}
             aria-label={`Reopen: ${thread.body}`}
             onClick={() => onReopen(thread.id)}
-            className="font-semibold text-[#8ea5ff] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#8ea5ff]"
+            className="font-semibold text-accent-dark focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent"
           >
             Reopen
           </button>
@@ -106,7 +111,7 @@ export function FeedbackThreadRow({
       ) : thread.approvalStatus === 'pending' ? (
         <div
           data-testid={feedbackThreadStatusTestId(thread.id)}
-          className="grid gap-1.5 text-[11px] text-[#94a3b8]"
+          className="grid gap-1.5 text-[11px] text-ink-muted"
         >
           <span>Waiting for approval</span>
           {canEdit && !rejecting && (
@@ -140,7 +145,7 @@ export function FeedbackThreadRow({
                 placeholder="Reason (optional)"
                 value={reason}
                 onChange={(event) => setReason(event.target.value)}
-                className="rounded-md border border-[#1f2937] bg-white/[0.04] px-2 py-1 text-[11.5px] text-[#f1f5f9] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#8ea5ff]"
+                className="rounded-md border border-edge-strong bg-panel px-2 py-1 text-[11.5px] text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent"
               />
               <div className="flex gap-1.5">
                 <button
@@ -166,7 +171,7 @@ export function FeedbackThreadRow({
       ) : thread.approvalStatus === 'rejected' ? (
         <p
           data-testid={feedbackThreadStatusTestId(thread.id)}
-          className="text-[11px] text-[#94a3b8]"
+          className="text-[11px] text-ink-muted"
         >
           {thread.rejectionReason === null ? 'Not taken' : `Not taken: ${thread.rejectionReason}`}
         </p>
@@ -175,15 +180,16 @@ export function FeedbackThreadRow({
       {thread.replies.length > 0 && (
         <ul
           data-testid={feedbackThreadRepliesTestId(thread.id)}
-          className="grid gap-1.5 border-t border-[#1f2937] pt-2"
+          className="grid gap-1.5 border-t border-edge-strong pt-2"
         >
           {thread.replies.map((reply) => (
             <li key={reply.id} data-testid={feedbackReplyTestId(reply.id)} className="grid gap-0.5">
-              <p className="text-[11px] font-semibold text-[#94a3b8]">
-                {reply.authorName}{' '}
-                <span className="font-normal text-[#64748b]">{reply.atLabel}</span>
+              <p className="text-[11px] font-semibold text-ink-muted">
+                {reply.authorName}
+                {reply.byAgent && <AgentTag />}
+                <span className="ml-1.5 font-normal text-ink-muted">{reply.atLabel}</span>
               </p>
-              <p className="text-[12px] [overflow-wrap:anywhere] text-[#f1f5f9]">{reply.body}</p>
+              <p className="text-[12px] [overflow-wrap:anywhere] text-ink">{reply.body}</p>
             </li>
           ))}
         </ul>

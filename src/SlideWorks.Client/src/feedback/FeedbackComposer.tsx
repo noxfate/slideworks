@@ -9,9 +9,9 @@ export type FeedbackComposerProps = {
 };
 
 const FIELD_CLASS =
-  'min-h-[44px] w-full resize-none rounded-md border border-[#1f2937] bg-white/[0.04] px-2.5 py-2 text-[12.5px] text-[#f1f5f9] placeholder:text-[#64748b] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#8ea5ff]';
+  'min-h-[44px] w-full resize-none rounded-md border border-edge-strong bg-panel px-2.5 py-2 text-[12.5px] text-ink placeholder:text-ink-muted focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent';
 const SUBMIT_CLASS =
-  'justify-self-start rounded-md bg-[#2f5bea] px-3 py-1.5 text-[11.5px] font-semibold text-white hover:bg-[#3b67f0] disabled:cursor-default disabled:bg-white/[0.07] disabled:text-[#64748b] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#8ea5ff]';
+  'justify-self-start rounded-md bg-accent px-3 py-1.5 text-[11.5px] font-semibold text-white hover:bg-accent/85 disabled:cursor-default disabled:bg-panel-2 disabled:text-ink-muted focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent';
 
 // A text field and its submit button, reused for a slide's new-thread composer ("Leave feedback on this slide…")
 // and a thread's reply composer ("Reply…") — the only two places feedback text is typed (SW-2070). Submit is

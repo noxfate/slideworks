@@ -4,6 +4,7 @@ import { LAYOUT_SLOTS } from '../test-support/fixtures/layoutSlots';
 import { sampleDeck } from '../test-support/fixtures/screens';
 import { LocationProbe } from '../test-support/LocationProbe';
 import { mountPlayer } from '../test-support/mountPlayer';
+import { feedbackStates } from '../test-support/feedbackStates';
 import { stubApi } from '../test-support/stubApi';
 import { stubDeckHub } from '../test-support/stubDeckHub';
 import { Player, type AudienceControl } from './Player';
@@ -828,4 +829,15 @@ test('screenshot: feedback panel beside the stage at the standard viewport', asy
   await page.evaluate(() => document.fonts.ready);
 
   await expect(page.getByTestId('player')).toHaveScreenshot('player-feedback-panel.png');
+});
+
+test('screenshot: feedback panel in the player with every state', async ({ mount, page }) => {
+  await page.setViewportSize({ width: 1280, height: 1100 });
+  await page.route(`**${feedbackPath}`, (route) =>
+    route.fulfill({ json: { slides: [{ slide: 1, threads: feedbackStates }] } }),
+  );
+  await mountPlayer(mount, page, <Player deck={sampleDeck} />);
+  await expect(page.getByTestId('feedback-thread-fb-resolved')).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  await expect(page.getByTestId('player')).toHaveScreenshot('player-feedback-states.png');
 });
