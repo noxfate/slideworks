@@ -15,6 +15,8 @@ namespace SlideWorks.WebApi.Features.Feedback.Mcp;
 [RegisterPerRequest]
 public sealed class FeedbackAgentAccess(IFeedbackReader reader, IFeedbackCommands commands, IDeckAccess access, ICurrentActor actor)
 {
+    // Every comment, whatever its status: answer_feedback needs it to say why it refuses one. get_feedback gives the agent
+    // only the approved ones (AgentFeedbackView).
     public Task<DeckFeedbackView> GetAsync(string deckId) => RunAsync(deckId, () => reader.GetForAgentAsync(deckId));
 
     public Task<DeckFeedbackView> AnswerAsync(string deckId, Guid commentId, string reply, bool resolve)

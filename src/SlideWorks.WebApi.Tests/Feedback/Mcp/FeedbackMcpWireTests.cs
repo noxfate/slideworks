@@ -17,7 +17,7 @@ namespace SlideWorks.WebApi.Tests.Feedback.Mcp;
 public class FeedbackMcpWireTests : ApiTestFixture
 {
     [Test]
-    public async Task GetFeedback_OnTheWire_ShouldReturnEveryStatusRegardlessOfApproval()
+    public async Task GetFeedback_OnTheWire_ShouldGiveOnlyApprovedTextAndCountTheWaiting()
     {
         var deck = await SeedDeckWithSlideAsync();
         await SharingApi.PutOkAsync(Client, deck, "named", TestUser.Alex.Email);
@@ -36,9 +36,30 @@ public class FeedbackMcpWireTests : ApiTestFixture
         using var document = JsonDocument.Parse(text);
         var slide = document.RootElement.GetProperty("slides")[0];
 
+        document.RootElement.GetProperty("waitingForApproval").GetInt32().ShouldBe(1);
         slide.GetProperty("slide").GetInt32().ShouldBe(1);
-        var statuses = slide.GetProperty("threads").EnumerateArray().Select(t => t.GetProperty("approvalStatus").GetString()).ToList();
-        statuses.ShouldBe(["approved", "pending", "rejected"]);
+        slide.GetProperty("threads").EnumerateArray().Select(t => t.GetProperty("body").GetString()).ShouldBe(["Looks great."]);
+        text.ShouldNotContain("What about contrast?");
+        text.ShouldNotContain("Rename this slide.");
+    }
+
+    [Test]
+    public async Task GetFeedback_WhenAWaitingCommentIsApproved_ShouldThenGiveItsText()
+    {
+        var deck = await SeedDeckWithSlideAsync();
+        await SharingApi.PutOkAsync(Client, deck, "named", TestUser.Alex.Email);
+        using var alex = ClientFor(TestUser.Alex);
+        var waiting = await PostOkAsync(alex, deck, new { slide = 1, body = "What about contrast?" });
+        await using var agent = await McpTestClient.ConnectAsAsync(Factory, TestUser.Sam);
+
+        var (_, before) = await agent.CallToolAsync("get_feedback", new { deck });
+        await PostOkAsync(Client, deck, "approve", CommentId(waiting, 0, 0), null);
+        var (_, after) = await agent.CallToolAsync("get_feedback", new { deck });
+
+        before.GetProperty("waitingForApproval").GetInt32().ShouldBe(1);
+        before.GetProperty("slides").GetArrayLength().ShouldBe(0);
+        after.GetProperty("waitingForApproval").GetInt32().ShouldBe(0);
+        after.GetProperty("slides")[0].GetProperty("threads")[0].GetProperty("body").GetString().ShouldBe("What about contrast?");
     }
 
     [Test]
