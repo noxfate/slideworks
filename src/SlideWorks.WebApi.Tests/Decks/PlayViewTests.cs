@@ -154,8 +154,8 @@ public class PlayViewTests : ApiTestFixture
         var play = await pending.GetFromJsonAsync<JsonElement>($"/api/play/{deck}");
 
         play.GetProperty("isOwner").GetBoolean().ShouldBeFalse();
-        // SW-2070: a pending named viewer is still named, so they may comment.
-        play.GetProperty("canComment").GetBoolean().ShouldBeTrue();
+        // SW-2070: they may watch, but the feedback API refuses a person waiting for approval, so they may not comment.
+        play.GetProperty("canComment").GetBoolean().ShouldBeFalse();
     }
 
     [Test]

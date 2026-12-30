@@ -33,6 +33,17 @@ public class CanCommentTests : ApiTestFixture
         (await CanCommentAsync(deck, alex)).ShouldBeTrue();
     }
 
+    [TestCase(UserAccess.Pending)]
+    [TestCase(UserAccess.Rejected)]
+    public async Task CanComment_WhenNamedViewerIsNotApproved_ShouldBeFalse(UserAccess access)
+    {
+        var (deck, _) = await OwnDeckAsync();
+        await SharingApi.PutOkAsync(Client, deck, "named", TestUser.Alex.Email);
+        var alex = new Actor(Guid.NewGuid(), TestUser.Alex.Email, ActorKind.Person, access);
+
+        (await CanCommentAsync(deck, alex)).ShouldBeFalse();
+    }
+
     [Test]
     public async Task CanComment_WhenNamedWriteViewer_ShouldBeTrue()
     {
@@ -94,7 +105,7 @@ public class CanCommentTests : ApiTestFixture
     }
 
     // The caller as ICurrentActor describes it: a person or an agent acting for PresenterId.
-    private sealed record Actor(Guid? PresenterId, string? Email, ActorKind Kind) : ICurrentActor
+    private sealed record Actor(Guid? PresenterId, string? Email, ActorKind Kind, UserAccess GivenAccess = UserAccess.Approved) : ICurrentActor
     {
         public bool IsSignedIn => PresenterId != null;
 
@@ -102,7 +113,7 @@ public class CanCommentTests : ApiTestFixture
 
         public ActorVia Via => Kind == ActorKind.Agent ? ActorVia.Mcp : ActorVia.Web;
 
-        public UserAccess? Access => IsSignedIn ? UserAccess.Approved : null;
+        public UserAccess? Access => IsSignedIn ? GivenAccess : null;
 
         public bool IsAdmin => false;
     }

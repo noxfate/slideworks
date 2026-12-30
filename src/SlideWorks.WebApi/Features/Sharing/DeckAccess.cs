@@ -1,6 +1,7 @@
 using Agoda.IoC.Core;
 using Microsoft.EntityFrameworkCore;
 using SlideWorks.WebApi.Data;
+using SlideWorks.WebApi.Features.Accounts;
 using SlideWorks.WebApi.Features.Decks;
 using SlideWorks.WebApi.Features.Sharing.Sources;
 using SlideWorks.WebApi.Features.TeamDirectory;
@@ -40,10 +41,11 @@ public class DeckAccess(AppDbContext db, IDeckSources sources, IGroupMembership 
 
     // SW-2070: the owner, or a named person/team on the deck's viewer list (read or write, unlike CanEditAsync which
     // needs write) while Sharing isn't Private. False for a deck shared only by Link with no named entries, and false
-    // for an agent actor.
+    // for an agent actor. A person still waiting for approval may watch a deck they are named on, but the feedback API
+    // refuses them and the client then leaves the player for /pending, so they can't comment either.
     public Task<bool> CanCommentAsync(string deckId, ICurrentActor actor)
     {
-        if (actor.Kind != ActorKind.Person)
+        if (actor.Kind != ActorKind.Person || actor.Access != UserAccess.Approved)
         {
             return Task.FromResult(false);
         }
