@@ -47,7 +47,10 @@ async function stubFeedback(page: Page, slides: FeedbackSlideThreads[]): Promise
     return route.fulfill({ json: {} });
   });
   await page.route(`**${PATH}/**`, (route) => {
-    calls.push({ method: route.request().method(), body: route.request().postDataJSON() as unknown });
+    calls.push({
+      method: route.request().method(),
+      body: route.request().postDataJSON() as unknown,
+    });
     return route.fulfill({ json: {} });
   });
   return calls;
@@ -83,9 +86,9 @@ test('FeedbackPanel_WhenPosted_ShouldCreateOnTheCurrentSlide', async ({ mount, p
   await page.getByTestId(FEEDBACK_NEW_COMPOSER_TEST_IDS.field).fill('Please clarify this point');
   await page.getByTestId(FEEDBACK_NEW_COMPOSER_TEST_IDS.submit).click();
 
-  await expect.poll(() => calls.filter((c) => c.method === 'POST')).toEqual([
-    { method: 'POST', body: { slide: 7, body: 'Please clarify this point' } },
-  ]);
+  await expect
+    .poll(() => calls.filter((c) => c.method === 'POST'))
+    .toEqual([{ method: 'POST', body: { slide: 7, body: 'Please clarify this point' } }]);
 });
 
 test('FeedbackPanel_WhenReplying_ShouldReplyThroughTheSharedComposer', async ({ mount, page }) => {
@@ -96,9 +99,9 @@ test('FeedbackPanel_WhenReplying_ShouldReplyThroughTheSharedComposer', async ({ 
   await page.getByTestId(reply.field).fill('Thanks, will fix');
   await page.getByTestId(reply.submit).click();
 
-  await expect.poll(() => calls.filter((c) => c.method === 'POST')).toEqual([
-    { method: 'POST', body: { body: 'Thanks, will fix' } },
-  ]);
+  await expect
+    .poll(() => calls.filter((c) => c.method === 'POST'))
+    .toEqual([{ method: 'POST', body: { body: 'Thanks, will fix' } }]);
 });
 
 test('FeedbackPanel_ShouldNeverShowApproveOrReject_EvenOnAPendingThread', async ({

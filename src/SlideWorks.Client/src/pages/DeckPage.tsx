@@ -112,23 +112,30 @@ export function DeckPage({ measure = measureSlide }: { measure?: Measure }) {
   // double the page's join for as long as it is open. This reads the same GET .../feedback instead, piggybacking on
   // the deck subscription DeckPage already holds below.
   const [feedbackSlides, setFeedbackSlides] = useState<FeedbackSlideThreads[] | null>(null);
+  // Another deck starts with no counts: the same render-time reset as useFeedback's shownDeck.
+  const [feedbackDeck, setFeedbackDeck] = useState(id);
+  if (feedbackDeck !== id) {
+    setFeedbackDeck(id);
+    setFeedbackSlides(null);
+  }
   const latestFeedbackDeck = useRef(id);
   useEffect(() => {
     latestFeedbackDeck.current = id;
   }, [id]);
   const readFeedback = useCallback(() => {
     const forDeck = id;
-    api.get<{ slides: FeedbackSlideThreads[] }>(`/api/decks/${encodeURIComponent(id)}/feedback`).then(
-      (view) => {
-        if (latestFeedbackDeck.current === forDeck) setFeedbackSlides(view.slides);
-      },
-      () => undefined, // The badge simply shows nothing until the next successful read.
-    );
+    api
+      .get<{ slides: FeedbackSlideThreads[] }>(`/api/decks/${encodeURIComponent(id)}/feedback`)
+      .then(
+        (view) => {
+          if (latestFeedbackDeck.current === forDeck) setFeedbackSlides(view.slides);
+        },
+        () => undefined, // The badge simply shows nothing until the next successful read.
+      );
   }, [id]);
   useEffect(() => {
-    setFeedbackSlides(null);
-    void readFeedback();
-  }, [id, readFeedback]);
+    readFeedback();
+  }, [readFeedback]);
   const feedbackCounts = useMemo(() => openFeedbackCounts(feedbackSlides), [feedbackSlides]);
 
   useDeckRealtime(

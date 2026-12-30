@@ -814,7 +814,10 @@ test('screenshot: feedback panel beside the stage at the standard viewport', asy
     route.fulfill({
       json: {
         slides: [
-          { slide: 1, threads: [feedbackThread('fb-1', 'The chart on this slide is hard to read.')] },
+          {
+            slide: 1,
+            threads: [feedbackThread('fb-1', 'The chart on this slide is hard to read.')],
+          },
         ],
       },
     }),

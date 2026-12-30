@@ -29,7 +29,10 @@ function thread(overrides: Partial<FeedbackThread> = {}): FeedbackThread {
 // behaviour has its own tests (useFeedback.test.tsx); this only checks the panel wires the two together correctly
 // for the open slide.
 
-test('AuthorFeedbackPanel_WhenTheOpenSlideHasThreads_ShouldShowThemOnly', async ({ mount, page }) => {
+test('AuthorFeedbackPanel_WhenTheOpenSlideHasThreads_ShouldShowThemOnly', async ({
+  mount,
+  page,
+}) => {
   await stubApi(page, {
     [PATH]: {
       json: {
@@ -75,9 +78,7 @@ test('AuthorFeedbackPanel_WhenPosted_ShouldCallCreateWithTheOpenSlideNumber', as
   await page.getByTestId('feedback-composer-new-field').fill('Please fix the chart colours');
   await page.getByTestId('feedback-composer-new-submit').click();
 
-  await expect
-    .poll(() => createBody)
-    .toEqual({ slide: 5, body: 'Please fix the chart colours' });
+  await expect.poll(() => createBody).toEqual({ slide: 5, body: 'Please fix the chart colours' });
 });
 
 test('AuthorFeedbackPanel_WhenApproved_ShouldCallThroughToFeedback', async ({ mount, page }) => {
@@ -102,7 +103,10 @@ test('AuthorFeedbackPanel_WhenReopened_ShouldCallThroughToFeedback', async ({ mo
     [PATH]: {
       json: {
         slides: [
-          { slide: 1, threads: [thread({ id: 'fb-1', approvalStatus: 'approved', resolved: true })] },
+          {
+            slide: 1,
+            threads: [thread({ id: 'fb-1', approvalStatus: 'approved', resolved: true })],
+          },
         ],
       },
     },

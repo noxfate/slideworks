@@ -9,9 +9,7 @@ test('SlideDetails_WhenCanComment_ShouldRenderFeedbackUnderTheSpeakerNotes', asy
   mount,
   page,
 }) => {
-  await mount(
-    <SlideDetails slide={slide} findings={[]} canComment feedback={FEEDBACK_STUB} />,
-  );
+  await mount(<SlideDetails slide={slide} findings={[]} canComment feedback={FEEDBACK_STUB} />);
   const notes = page.getByTestId('selected-notes');
   const feedback = page.getByTestId('feedback-stub');
   await expect(feedback).toBeVisible();
@@ -34,10 +32,7 @@ test('SlideDetails_WhenCanCommentIsFalse_ShouldHideFeedback', async ({ mount, pa
   await expect(page.getByTestId('feedback-stub')).toHaveCount(0);
 });
 
-test('SlideDetails_WithNoFeedbackProp_ShouldStillRenderNotesAndChecks', async ({
-  mount,
-  page,
-}) => {
+test('SlideDetails_WithNoFeedbackProp_ShouldStillRenderNotesAndChecks', async ({ mount, page }) => {
   await mount(<SlideDetails slide={slide} findings={[]} canComment />);
   await expect(page.getByTestId('selected-notes')).toBeVisible();
   await expect(page.getByTestId('selected-layout')).toHaveText(slide.layout);
