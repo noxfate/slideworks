@@ -33,7 +33,7 @@ describe('openFeedbackCounts', () => {
         ],
       },
     ]);
-    expect(counts.get(3)).toBe(2);
+    expect(counts.get(3)).toEqual({ open: 2, waiting: 1 });
   });
 
   it('excludes resolved and rejected threads', () => {
@@ -47,7 +47,7 @@ describe('openFeedbackCounts', () => {
         ],
       },
     ]);
-    expect(counts.get(1)).toBe(1);
+    expect(counts.get(1)).toEqual({ open: 1, waiting: 0 });
   });
 
   it('leaves out a slide whose open count is zero, so the map has no zero entries', () => {

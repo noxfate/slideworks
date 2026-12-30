@@ -14,8 +14,9 @@ type SlideThumbProps = {
   deck: SlideDeck;
   total: number;
   findings?: SlideFinding[];
-  // D12: this slide's open feedback count, for its badge next to the slide number. 0 draws nothing.
+  // D12: this slide's open feedback, for the badge on its corner, and how much of it needs approval. 0 draws nothing.
   feedbackCount?: number;
+  feedbackWaiting?: number;
   selected: boolean;
   onSelect(slideNumber: number): void;
 };
@@ -29,6 +30,7 @@ export const SlideThumb = memo(function SlideThumb({
   total,
   findings = [],
   feedbackCount = 0,
+  feedbackWaiting = 0,
   selected,
   onSelect,
 }: SlideThumbProps) {
@@ -65,12 +67,16 @@ export const SlideThumb = memo(function SlideThumb({
         <label htmlFor={selectId} className="absolute top-1 right-1 flex cursor-pointer">
           <SlideChecksBadge slide={slide.number} findings={findings} />
         </label>
+        <label htmlFor={selectId} className="absolute right-1 bottom-1 flex cursor-pointer">
+          <FeedbackCountBadge
+            slide={slide.number}
+            count={feedbackCount}
+            waiting={feedbackWaiting}
+          />
+        </label>
       </div>
       <div className="flex flex-wrap items-center justify-between gap-x-2 text-xs text-ink-muted">
-        <span className="flex items-center gap-1.5">
-          {slide.number}
-          <FeedbackCountBadge slide={slide.number} count={feedbackCount} />
-        </span>
+        <span>{slide.number}</span>
         <span className="flex min-w-0 flex-wrap items-center justify-end gap-1.5">
           <span data-testid="deck-thumb-layout" className="font-mono">
             {slide.layout}

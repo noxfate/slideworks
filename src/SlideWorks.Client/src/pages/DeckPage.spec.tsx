@@ -584,24 +584,43 @@ test('the open slide feedback panel refetches on a feedbackChanged event', async
   await expect(page.getByTestId('feedback-thread-fb-3')).toBeVisible();
 });
 
-// The slide list's badges (D12): only open comments count, so slide 1's rejected and resolved ones are left out.
-test('screenshot: slide list with open feedback counts', async ({ mount, page }) => {
+// The slide list's badges (D12), as in SW-2070's mock-up: blue for open feedback, amber where the author must approve
+// some, on light and dark slides, beside a checks badge, and none for a slide whose feedback is all rejected or resolved.
+test('screenshot: slide list with feedback badges in both colours', async ({ mount, page }) => {
+  const [waiting, approved, rejected, resolved] = feedbackStates;
+  const sixSlides = {
+    ...deckPage,
+    slides: [...deckPage.slides, ...deckPage.slides].map((slide, index) => ({
+      ...slide,
+      number: index + 1,
+    })),
+  };
   await stubApi(page, {
     '/api/me': { json: me },
-    [deckPath]: { json: deckPage },
+    [deckPath]: { json: sixSlides },
     [`${deckPath}/feedback`]: {
       json: {
         slides: [
-          { slide: 1, threads: feedbackStates },
-          { slide: 3, threads: feedbackStates.slice(0, 1) },
+          { slide: 1, threads: [approved] },
+          { slide: 2, threads: [approved] },
+          { slide: 3, threads: [waiting] },
+          { slide: 5, threads: [waiting, approved] },
+          { slide: 6, threads: [rejected, resolved] },
         ],
       },
     },
   });
   await mount(<AppRoutes />, route);
-  const thumbs = page.getByTestId('deck-thumb');
-  await expect(thumbs.nth(0).getByTestId('feedback-count-badge')).toHaveText('2');
-  await expect(thumbs.nth(1).getByTestId('feedback-count-badge')).toHaveCount(0);
+  const badge = (slide: number) =>
+    page
+      .getByTestId('deck-thumb')
+      .nth(slide - 1)
+      .getByTestId('feedback-count-badge');
+  await expect(badge(1)).toHaveAttribute('title', '1 open comment');
+  await expect(badge(3)).toHaveAttribute('title', '1 open comment, 1 needs your approval');
+  await expect(badge(5)).toHaveText('2');
+  await expect(badge(4)).toHaveCount(0);
+  await expect(badge(6)).toHaveCount(0);
   await expect(page.getByTestId('deck-thumbs')).toHaveAttribute('data-checks-measured', 'true');
   await page.evaluate(() => document.fonts.ready);
   await expect(page.getByTestId('deck-thumbs')).toHaveScreenshot('deck-feedback-badges.png');

@@ -26,3 +26,11 @@ test('FeedbackCountBadge_WhenThereAreSeveralOpenComments_ShouldShowThePluralCoun
   await expect(badge).toHaveText('3');
   await expect(badge).toHaveAttribute('aria-label', 'Slide 2: 3 open comments');
 });
+
+test('FeedbackCountBadge_WhenSomeNeedApproval_ShouldSaySo', async ({ mount, page }) => {
+  await mount(<FeedbackCountBadge slide={2} count={3} waiting={1} />);
+  await expect(page.getByTestId('feedback-count-badge')).toHaveAttribute(
+    'aria-label',
+    'Slide 2: 3 open comments, 1 needs your approval',
+  );
+});
