@@ -1,4 +1,4 @@
-import type { FeedbackSlideThreads } from '../../../feedback/useFeedback';
+import type { FeedbackSlideThreads } from './useFeedback';
 
 // A slide's open threads, and how many of those still need the author's approval (D4).
 export type OpenFeedback = { open: number; waiting: number };

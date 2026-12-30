@@ -62,9 +62,10 @@ const WRITE_FAILED = "That didn't go through. Check your connection and try agai
 // DeckEvent union yet (wave 0.1 adds it to realtime/deckEvents.ts): the comparison below widens the callback's event
 // locally instead of importing and switching on DeckEvent, so this hook compiles standalone in wave 0.
 //
-// Returns plain data and callbacks only: both wave-1 panels (the deck page's author panel, the player's viewer
-// panel) call useFeedback(deckId) themselves and pass the result into FeedbackThreadList as props.
-export function useFeedback(deckId: string): UseFeedbackResult {
+// Returns plain data and callbacks only: the deck page's author panel and the player call useFeedback(deckId)
+// themselves and pass the result on as props. A null deckId is feedback turned off (the player during a live talk): it
+// holds no threads, reads nothing and joins nothing, and a write that settles after it was turned off re-reads nothing.
+export function useFeedback(deckId: string | null): UseFeedbackResult {
   const [slides, setSlides] = useState<FeedbackSlideThreads[] | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -88,6 +89,7 @@ export function useFeedback(deckId: string): UseFeedbackResult {
   // this is allowed to do.
   const refetch = useCallback(() => {
     const forDeck = deckId;
+    if (forDeck === null || latestDeck.current !== forDeck) return Promise.resolve();
     return api.get<FeedbackView>(feedbackPath(forDeck)).then(
       (view) => {
         if (latestDeck.current !== forDeck) return;
@@ -109,7 +111,7 @@ export function useFeedback(deckId: string): UseFeedbackResult {
     void refetch();
   }, [deckId, refetch]);
 
-  useDeckRealtime(deckId, (event) => {
+  useDeckRealtime(deckId ?? '', (event) => {
     const widened = event as unknown as { type: string; deckId: string };
     if (widened.type === 'feedbackChanged') void refetch();
   });
@@ -127,7 +129,7 @@ export function useFeedback(deckId: string): UseFeedbackResult {
     [refetch],
   );
 
-  const path = feedbackPath(deckId);
+  const path = feedbackPath(deckId ?? '');
 
   return {
     slides,

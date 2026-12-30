@@ -5,11 +5,12 @@ import {
   feedbackThreadApproveTestId,
   feedbackThreadRejectTestId,
   feedbackThreadReopenTestId,
+  feedbackThreadReplyTestId,
   feedbackThreadRowTestId,
   feedbackReplyComposerTestIds,
 } from '../feedback/testIds';
 import type { FeedbackThread, FeedbackSlideThreads } from '../feedback/useFeedback';
-import { FeedbackPanel } from './FeedbackPanel';
+import { FeedbackPanelHarness } from '../test-support/FeedbackPanelHarness';
 
 // SW-2088: the viewer panel's own wrapper logic — which slide's threads it shows, that canEdit is always false (a
 // viewer never gets approve/reject, D2), and that posting, replying and reopening each call through to the shared
@@ -65,7 +66,7 @@ test('FeedbackPanel_WhenMultipleSlidesHaveThreads_ShouldShowOnlyTheCurrentSlides
     { slide: 2, threads: [thread({ id: 'fb-slide-2' })] },
   ]);
 
-  await mount(<FeedbackPanel deckId={DECK} slide={2} />);
+  await mount(<FeedbackPanelHarness deckId={DECK} slide={2} />);
 
   await expect(page.getByTestId(feedbackThreadRowTestId('fb-slide-2'))).toBeVisible();
   await expect(page.getByTestId(feedbackThreadRowTestId('fb-slide-1'))).toHaveCount(0);
@@ -74,7 +75,7 @@ test('FeedbackPanel_WhenMultipleSlidesHaveThreads_ShouldShowOnlyTheCurrentSlides
 test('FeedbackPanel_WhenASlideHasNoThreads_ShouldShowTheEmptyState', async ({ mount, page }) => {
   await stubFeedback(page, [{ slide: 1, threads: [thread()] }]);
 
-  await mount(<FeedbackPanel deckId={DECK} slide={5} />);
+  await mount(<FeedbackPanelHarness deckId={DECK} slide={5} />);
 
   await expect(page.getByTestId('feedback-list-empty')).toHaveText('No feedback yet.');
 });
@@ -82,7 +83,7 @@ test('FeedbackPanel_WhenASlideHasNoThreads_ShouldShowTheEmptyState', async ({ mo
 test('FeedbackPanel_WhenPosted_ShouldCreateOnTheCurrentSlide', async ({ mount, page }) => {
   const calls = await stubFeedback(page, []);
 
-  await mount(<FeedbackPanel deckId={DECK} slide={7} />);
+  await mount(<FeedbackPanelHarness deckId={DECK} slide={7} />);
   await page.getByTestId(FEEDBACK_NEW_COMPOSER_TEST_IDS.field).fill('Please clarify this point');
   await page.getByTestId(FEEDBACK_NEW_COMPOSER_TEST_IDS.submit).click();
 
@@ -95,7 +96,8 @@ test('FeedbackPanel_WhenReplying_ShouldReplyThroughTheSharedComposer', async ({ 
   const calls = await stubFeedback(page, [{ slide: 1, threads: [thread({ id: 'fb-1' })] }]);
   const reply = feedbackReplyComposerTestIds('fb-1');
 
-  await mount(<FeedbackPanel deckId={DECK} slide={1} />);
+  await mount(<FeedbackPanelHarness deckId={DECK} slide={1} />);
+  await page.getByTestId(feedbackThreadReplyTestId('fb-1')).click();
   await page.getByTestId(reply.field).fill('Thanks, will fix');
   await page.getByTestId(reply.submit).click();
 
@@ -112,7 +114,7 @@ test('FeedbackPanel_ShouldNeverShowApproveOrReject_EvenOnAPendingThread', async 
     { slide: 1, threads: [thread({ id: 'fb-1', approvalStatus: 'pending' })] },
   ]);
 
-  await mount(<FeedbackPanel deckId={DECK} slide={1} />);
+  await mount(<FeedbackPanelHarness deckId={DECK} slide={1} />);
 
   await expect(page.getByTestId(feedbackThreadRowTestId('fb-1'))).toBeVisible();
   await expect(page.getByTestId(feedbackThreadApproveTestId('fb-1'))).toHaveCount(0);
@@ -124,7 +126,7 @@ test('FeedbackPanel_WhenResolved_ShouldStillLetAnyoneReopen', async ({ mount, pa
     { slide: 1, threads: [thread({ id: 'fb-1', resolved: true })] },
   ]);
 
-  await mount(<FeedbackPanel deckId={DECK} slide={1} />);
+  await mount(<FeedbackPanelHarness deckId={DECK} slide={1} />);
   await page.getByTestId(feedbackThreadReopenTestId('fb-1')).click();
 
   await expect.poll(() => calls.filter((c) => c.method === 'POST')).toHaveLength(1);

@@ -11,6 +11,9 @@ public sealed class FeedbackPanel(ILocator root)
 
     public ILocator Rows => root.GetByTestId("feedback-list-rows");
 
+    // What scrolls when the panel has a set height, as the player's has.
+    public ILocator Scroller => root.GetByTestId("feedback-list-scroller");
+
     public ILocator NewField => root.GetByTestId("feedback-composer-new-field");
 
     public ILocator NewSubmit => root.GetByTestId("feedback-composer-new-submit");
@@ -55,12 +58,18 @@ public sealed class FeedbackThread(ILocator root, string threadId)
     // sync and an async version of the same method (AG0022), even though this one only locates a reply row.
     public ILocator ReplyRow(string replyId) => Row.GetByTestId($"feedback-reply-{replyId}");
 
+    // Opens the reply composer, which is closed until then.
+    public ILocator ReplyOpen => Row.GetByTestId($"feedback-thread-{threadId}-reply");
+
     public ILocator ReplyField => Row.GetByTestId($"feedback-thread-{threadId}-reply-field");
 
     public ILocator ReplySubmit => Row.GetByTestId($"feedback-thread-{threadId}-reply-submit");
 
+    public ILocator ReplyCancel => Row.GetByTestId($"feedback-thread-{threadId}-reply-cancel");
+
     public async Task ReplyAsync(string body)
     {
+        await ReplyOpen.ClickAsync();
         await ReplyField.FillAsync(body);
         await ReplySubmit.ClickAsync();
     }

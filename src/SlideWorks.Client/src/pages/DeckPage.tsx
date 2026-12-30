@@ -14,7 +14,7 @@ import { useReReadOnJoin } from '../realtime/useReReadOnJoin';
 import { ActivityFeed } from './deck/ActivityFeed';
 import { DeckHeader } from './deck/DeckHeader';
 import { SubtitleCorrections } from './deck/corrections/SubtitleCorrections';
-import { openFeedbackCounts } from './deck/feedback/openFeedbackCounts';
+import { openFeedbackCounts } from '../feedback/openFeedbackCounts';
 import { SlideDialog } from './deck/SlideDialog';
 import { SideCard } from './deck/SideCard';
 import { SlideGrid } from './deck/SlideGrid';

@@ -8,9 +8,11 @@ export const FEEDBACK_LIST_TEST_IDS = {
   // "No feedback yet."
   empty: 'feedback-list-empty',
   rows: 'feedback-list-rows',
+  // What scrolls in a panel of a set height.
+  scroller: 'feedback-list-scroller',
 } as const;
 
-// The composer for a new top-level thread ("Leave feedback on this slide…").
+// The composer for a new top-level thread ("New feedback").
 export const FEEDBACK_NEW_COMPOSER_TEST_IDS = {
   field: 'feedback-composer-new-field',
   submit: 'feedback-composer-new-submit',
@@ -39,8 +41,12 @@ export const feedbackThreadRepliesTestId = (threadId: string) =>
   `feedback-thread-${threadId}-replies`;
 export const feedbackReplyTestId = (replyId: string) => `feedback-reply-${replyId}`;
 
+// Opens the thread's reply composer.
+export const feedbackThreadReplyTestId = (threadId: string) => `feedback-thread-${threadId}-reply`;
+
 // A thread's own reply composer ("Reply…").
 export const feedbackReplyComposerTestIds = (threadId: string) => ({
   field: `feedback-thread-${threadId}-reply-field`,
   submit: `feedback-thread-${threadId}-reply-submit`,
+  cancel: `feedback-thread-${threadId}-reply-cancel`,
 });

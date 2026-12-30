@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import {
   useCallback,
+  useId,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -13,6 +14,8 @@ import { CountdownSourceProvider } from '../countdown/CountdownSource';
 import { CountdownSound } from '../countdown/player/CountdownSound';
 import { countdownKeyAt, useOwnCountdown } from '../countdown/player/useOwnCountdown';
 import type { Countdown, CountdownCommand } from '../countdown/types';
+import { openFeedbackCounts } from '../feedback/openFeedbackCounts';
+import { useFeedback } from '../feedback/useFeedback';
 import { PortraitHint } from '../guest/landscape/PortraitHint';
 import { useLiveDrive } from '../live/useLiveDrive';
 import { useLiveSessionContext } from '../live/LiveSessionProvider';
@@ -26,6 +29,7 @@ import { useJoin } from '../slides/JoinContext';
 import type { SlideDeck } from '../slides/slots';
 import { BackToDeckLink } from './BackToDeckLink';
 import { Blackout } from './Blackout';
+import { FeedbackButton } from './FeedbackButton';
 import { FeedbackPanel } from './FeedbackPanel';
 import { FIRST_POSITION, type PlayerPosition } from './parseHash';
 import { PlayerControls } from './PlayerControls';
@@ -282,15 +286,22 @@ export function Player({
     <BackToDeckLink deckId={deck.id} slide={position.slide} to={backTo} />
   );
 
-  // The viewer's feedback panel (SW-2070 D2): for a person with view-only access who, unlike the owner, has no deck
-  // page to read or leave feedback on — never for the owner (who gets the deck page's own author panel instead,
-  // SW-2086), never in the live big-screen session, never in fullscreen, never for an anonymous link-only visitor.
-  const showFeedback = deck.canComment && !deck.isOwner && !audience && !fullscreen;
-
   // The guests' turn-sideways hint, for a phone that holds the player itself: never the room's window (?present), even
   // one that doesn't follow the talk.
   const audienceWindow = new URLSearchParams(useLocation().search).has('present');
   const turnHint = phone && !audience && !audienceWindow;
+
+  // The reviewer's feedback (SW-2070 D2), for someone who can comment and isn't the owner, who has the deck page for it.
+  // It belongs to the time before a talk, never to the talk: while the deck is live, in the audience window and in
+  // fullscreen there is no button and no panel, and nothing is read or listened to. A viewer's roomLive is the play
+  // view's join.live, which the page re-reads on liveChanged. After a talk the panel is closed again.
+  const canGiveFeedback =
+    deck.canComment && !deck.isOwner && !roomLive && !audience && !audienceWindow && !fullscreen;
+  const feedback = useFeedback(canGiveFeedback ? deck.id : null);
+  const [feedbackOpen, setFeedbackOpen] = useState(false);
+  if (feedbackOpen && roomLive) setFeedbackOpen(false);
+  const feedbackShown = canGiveFeedback && feedbackOpen;
+  const feedbackPanelId = useId();
   const nextButton = useRef<HTMLButtonElement>(null);
 
   return (
@@ -301,8 +312,9 @@ export function Player({
       aria-label={deck.title}
       className="relative flex h-dvh w-full flex-col overflow-hidden bg-[#05070d]"
     >
-      {/* The stage column and, beside it and never over it, the viewer's feedback panel. */}
-      <div className="flex min-h-0 flex-1">
+      {/* The stage column and, never over it, the feedback panel: beside it where there is room, else under the control
+          bar, where this row takes no part in the layout. */}
+      <div className="contents beside:flex beside:min-h-0 beside:flex-1">
         {/* One relative box for the stage and its cover, so the black screen covers the slide and never the control bar. */}
         <div className="relative flex min-h-0 flex-1 flex-col">
           <CountdownSourceProvider source={countdownSource}>
@@ -324,7 +336,7 @@ export function Player({
                 if ((event.target as Element).closest('button')) nextButton.current?.focus();
               }}
             >
-              <PortraitHint putOff={fullscreen || control?.black} />
+              <PortraitHint putOff={fullscreen || control?.black || feedbackShown} />
             </div>
           )}
           <TypedSlide digits={typed} className="absolute inset-x-0 top-3" />
@@ -354,7 +366,9 @@ export function Player({
             </p>
           )}
         </div>
-        {showFeedback && <FeedbackPanel deckId={deck.id} slide={position.slide} />}
+        {feedbackShown && (
+          <FeedbackPanel id={feedbackPanelId} feedback={feedback} slide={position.slide} />
+        )}
       </div>
       {!driven && (
         <PlayerControls
@@ -371,6 +385,16 @@ export function Player({
           liveChip={!audience}
           owner={canPresent}
           leading={back}
+          trailing={
+            canGiveFeedback && (
+              <FeedbackButton
+                count={openFeedbackCounts(feedback.slides).get(position.slide)?.open ?? 0}
+                open={feedbackOpen}
+                panelId={feedbackPanelId}
+                onToggle={() => setFeedbackOpen((open) => !open)}
+              />
+            )
+          }
           nextRef={nextButton}
         />
       )}

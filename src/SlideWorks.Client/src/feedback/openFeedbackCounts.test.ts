@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { FeedbackThread } from '../../../feedback/useFeedback';
+import type { FeedbackThread } from './useFeedback';
 import { openFeedbackCounts } from './openFeedbackCounts';
 
 function thread(overrides: Partial<FeedbackThread> = {}): FeedbackThread {

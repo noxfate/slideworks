@@ -4,10 +4,8 @@ import { LAYOUT_SLOTS } from '../test-support/fixtures/layoutSlots';
 import { sampleDeck } from '../test-support/fixtures/screens';
 import { LocationProbe } from '../test-support/LocationProbe';
 import { mountPlayer } from '../test-support/mountPlayer';
-import { feedbackStates } from '../test-support/feedbackStates';
 import { stubApi } from '../test-support/stubApi';
-import { stubDeckHub } from '../test-support/stubDeckHub';
-import { Player, type AudienceControl } from './Player';
+import { Player } from './Player';
 
 // The sample deck "Ship smaller": 16 slides, and slide 3 (bullets) has 4 steps.
 const TOTAL = sampleDeck.slides.length;
@@ -390,14 +388,10 @@ test('a deck that changes under the player keeps a valid position', async ({ mou
   expect(await entryKey(page)).toBe(key);
 });
 
-// SW-2088's feedback panel sits beside the stage only while canComment is true; off here, so this stays a pure
-// canvas-geometry test, unaffected by how much width a side panel would otherwise take.
-const noFeedbackPanel = { ...sampleDeck, canComment: false };
-
 test('phone 390px scales without horizontal overflow', async ({ mount, page }) => {
   for (const width of [390, 320]) {
     await page.setViewportSize({ width, height: 844 });
-    const player = await mountPlayer(mount, page, <Player deck={noFeedbackPanel} />);
+    const player = await mountPlayer(mount, page, <Player deck={sampleDeck} />);
 
     const slide = page.getByTestId('slide-1');
     await expect(slide).toBeVisible();
@@ -419,7 +413,7 @@ test('phone 390px scales without horizontal overflow', async ({ mount, page }) =
 
 test('the canvas rescales when the window resizes', async ({ mount, page }) => {
   await page.setViewportSize({ width: 1600, height: 800 });
-  await mountPlayer(mount, page, <Player deck={noFeedbackPanel} />);
+  await mountPlayer(mount, page, <Player deck={sampleDeck} />);
   const stage = page.getByTestId('player-stage');
   const slide = page.getByTestId('slide-1');
 
@@ -680,164 +674,4 @@ test('Player_WhenPIsPressedByTheOwner_ShouldOpenThePresenterViewAndTheAudienceWi
     'data-opened',
     `/d/${sampleDeck.id}/${sampleDeck.slug}?present`,
   );
-});
-
-// SW-2088: the viewer's feedback panel beside the stage (D2). sampleDeck.canComment is true, isOwner and
-// sharedWithMe are both false (it's a view-only, named-share sample), so `audience` and `fullscreen` are the only
-// other gates this exercises; who gets `canComment` at all is SW-2076's own access-check tests, not this one's.
-const feedbackPanel = (page: Page) => page.getByTestId('player-feedback-panel');
-const feedbackPath = `/api/decks/${sampleDeck.id}/feedback`;
-
-async function stubEmptyFeedback(page: Page) {
-  await page.route(`**${feedbackPath}`, (route) => route.fulfill({ json: { slides: [] } }));
-}
-
-const audienceControl: AudienceControl = {
-  position: { slide: 1, step: 0 },
-  live: true,
-  driven: false,
-  black: false,
-  skipDeepDives: false,
-  send: () => {},
-};
-
-test('Player_WhenTheViewerCanComment_ShouldShowTheFeedbackPanelBesideTheStage', async ({
-  mount,
-  page,
-}) => {
-  await stubEmptyFeedback(page);
-  await mountPlayer(mount, page, <Player deck={sampleDeck} />);
-
-  await expect(feedbackPanel(page)).toBeVisible();
-  await expect(page.getByTestId('feedback-list-empty')).toHaveText('No feedback yet.');
-});
-
-test('Player_WhenCanCommentIsFalse_ShouldNotShowTheFeedbackPanel', async ({ mount, page }) => {
-  await stubEmptyFeedback(page);
-  await mountPlayer(mount, page, <Player deck={{ ...sampleDeck, canComment: false }} />);
-
-  await expect(feedbackPanel(page)).toHaveCount(0);
-});
-
-test('Player_InTheOwnersLiveBigScreenSession_ShouldNotShowTheFeedbackPanel', async ({
-  mount,
-  page,
-}) => {
-  await stubEmptyFeedback(page);
-  await mountPlayer(
-    mount,
-    page,
-    <Player deck={{ ...sampleDeck, isOwner: true, canComment: true }} audience={audienceControl} />,
-  );
-
-  await expect(feedbackPanel(page)).toHaveCount(0);
-});
-
-test('Player_InFullscreen_ShouldHideTheFeedbackPanelAndShowItAgainAfter', async ({
-  mount,
-  page,
-}) => {
-  await stubEmptyFeedback(page);
-  await mountPlayer(mount, page, <Player deck={sampleDeck} />);
-  await expect(feedbackPanel(page)).toBeVisible();
-
-  await page.getByTestId('player-fullscreen').click();
-  await expect(feedbackPanel(page)).toHaveCount(0);
-
-  await page.getByTestId('player-fullscreen').click();
-  await expect(feedbackPanel(page)).toBeVisible();
-});
-
-function feedbackThread(id: string, body: string) {
-  return {
-    id,
-    authorName: 'Riley',
-    byAgent: false,
-    isMe: false,
-    body,
-    approvalStatus: 'approved' as const,
-    rejectionReason: null,
-    resolved: false,
-    atLabel: 'just now',
-    replies: [],
-  };
-}
-
-test('Player_WhenTheSlideChanges_ShouldShowThatSlidesThreads', async ({ mount, page }) => {
-  await page.route(`**${feedbackPath}`, (route) =>
-    route.fulfill({
-      json: {
-        slides: [
-          { slide: 1, threads: [feedbackThread('fb-1', 'On slide 1')] },
-          { slide: 2, threads: [feedbackThread('fb-2', 'On slide 2')] },
-        ],
-      },
-    }),
-  );
-  await openAt(page, '#1');
-  await mountPlayer(mount, page, <Player deck={sampleDeck} />);
-
-  await expect(page.getByTestId('feedback-thread-fb-1')).toBeVisible();
-  await expect(page.getByTestId('feedback-thread-fb-2')).toHaveCount(0);
-
-  // A deep link straight to slide 2, not arrow presses: slide 1's own step count isn't this test's concern.
-  await page.evaluate(() => {
-    window.location.hash = '2';
-  });
-  await expectOnSlide(page, 2);
-
-  await expect(page.getByTestId('feedback-thread-fb-2')).toBeVisible();
-  await expect(page.getByTestId('feedback-thread-fb-1')).toHaveCount(0);
-});
-
-test('Player_WhenAFeedbackChangedEventArrives_ShouldRefetch', async ({ mount, page }) => {
-  let reads = 0;
-  await page.route(`**${feedbackPath}`, (route) => {
-    reads += 1;
-    return route.fulfill({ json: { slides: [] } });
-  });
-  const hub = await stubDeckHub(page);
-  await mountPlayer(mount, page, <Player deck={sampleDeck} />);
-  await expect.poll(() => reads).toBe(1);
-  // The push needs the deck joined on the hub connection first, or it has nowhere to send to.
-  await expect.poll(() => hub.joined).toEqual([sampleDeck.id]);
-
-  hub.push({ type: 'feedbackChanged', deckId: sampleDeck.id });
-
-  await expect.poll(() => reads).toBe(2);
-});
-
-test('screenshot: feedback panel beside the stage at the standard viewport', async ({
-  mount,
-  page,
-}) => {
-  await page.route(`**${feedbackPath}`, (route) =>
-    route.fulfill({
-      json: {
-        slides: [
-          {
-            slide: 1,
-            threads: [feedbackThread('fb-1', 'The chart on this slide is hard to read.')],
-          },
-        ],
-      },
-    }),
-  );
-  await mountPlayer(mount, page, <Player deck={sampleDeck} />);
-  await expect(feedbackPanel(page)).toBeVisible();
-  await expect(page.getByTestId('feedback-thread-fb-1')).toBeVisible();
-  await page.evaluate(() => document.fonts.ready);
-
-  await expect(page.getByTestId('player')).toHaveScreenshot('player-feedback-panel.png');
-});
-
-test('screenshot: feedback panel in the player with every state', async ({ mount, page }) => {
-  await page.setViewportSize({ width: 1280, height: 1100 });
-  await page.route(`**${feedbackPath}`, (route) =>
-    route.fulfill({ json: { slides: [{ slide: 1, threads: feedbackStates }] } }),
-  );
-  await mountPlayer(mount, page, <Player deck={sampleDeck} />);
-  await expect(page.getByTestId('feedback-thread-fb-resolved')).toBeVisible();
-  await page.evaluate(() => document.fonts.ready);
-  await expect(page.getByTestId('player')).toHaveScreenshot('player-feedback-states.png');
 });

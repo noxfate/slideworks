@@ -8,6 +8,7 @@ import {
   feedbackThreadRejectReasonTestId,
   feedbackThreadRejectTestId,
   feedbackThreadReopenTestId,
+  feedbackThreadReplyTestId,
   feedbackThreadStatusTestId,
 } from './testIds';
 import type { FeedbackThread } from './useFeedback';
@@ -162,9 +163,31 @@ test('FeedbackThreadRow_WhenReplyIsPosted_ShouldCallOnReplyWithTheThreadIdAndBod
   const replies: { id: string; body: string }[] = [];
   await mount(row({ onReply: (id, body) => replies.push({ id, body }) }));
   const ids = feedbackReplyComposerTestIds(THREAD_ID);
+  await expect(page.getByTestId(ids.field)).toHaveCount(0);
+  await page.getByTestId(feedbackThreadReplyTestId(THREAD_ID)).click();
+  await expect(page.getByTestId(ids.field)).toBeFocused();
   await page.getByTestId(ids.field).fill('Thanks, fixed in the next version.');
   await page.getByTestId(ids.submit).click();
   expect(replies).toEqual([{ id: THREAD_ID, body: 'Thanks, fixed in the next version.' }]);
+  // The reply box closes again, and the focus is not lost with it.
+  await expect(page.getByTestId(ids.field)).toHaveCount(0);
+  await expect(page.getByTestId(feedbackThreadReplyTestId(THREAD_ID))).toBeFocused();
+});
+
+test('FeedbackThreadRow_WhenAReplyIsCancelled_ShouldCloseTheBoxWithoutReplying', async ({
+  mount,
+  page,
+}) => {
+  const replies: unknown[] = [];
+  await mount(row({ onReply: (...args) => replies.push(args) }));
+  const ids = feedbackReplyComposerTestIds(THREAD_ID);
+  await page.getByTestId(feedbackThreadReplyTestId(THREAD_ID)).click();
+  await page.getByTestId(ids.field).fill('Never mind');
+  await page.getByTestId(ids.cancel).click();
+
+  await expect(page.getByTestId(ids.field)).toHaveCount(0);
+  await expect(page.getByTestId(feedbackThreadReplyTestId(THREAD_ID))).toBeFocused();
+  expect(replies).toEqual([]);
 });
 
 test('FeedbackThreadRow_WhenTabbingFromApprove_ShouldMoveToReject', async ({ mount, page }) => {

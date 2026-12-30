@@ -81,12 +81,12 @@ describe('useFeedback', () => {
     vi.unstubAllGlobals();
   });
 
-  function Probe({ deckId }: { deckId: string }) {
+  function Probe({ deckId }: { deckId: string | null }) {
     latest = useFeedback(deckId);
     return null;
   }
 
-  async function mount(deckId = DECK) {
+  async function mount(deckId: string | null = DECK) {
     await act(async () => root.render(<Probe deckId={deckId} />));
   }
 
@@ -130,6 +130,35 @@ describe('useFeedback', () => {
     await act(async () => undefined);
 
     expect(calls.filter((c) => c.method === 'GET')).toHaveLength(1);
+  });
+
+  it('reads nothing with no deck, and drops its threads when the deck is taken away', async () => {
+    const calls = stubFetch({ [PATH]: { json: ONE_THREAD_VIEW } });
+    await mount(null);
+    await act(async () => undefined);
+    expect(calls).toHaveLength(0);
+
+    await mount(DECK);
+    await act(async () => undefined);
+    expect(latest?.slides).toEqual(ONE_THREAD_VIEW.slides);
+    expect(calls).toHaveLength(1);
+
+    await mount(null);
+    await act(async () => undefined);
+    expect(latest?.slides).toBeNull();
+    expect(calls).toHaveLength(1);
+  });
+
+  it('does not re-read after a write when the deck was taken away meanwhile', async () => {
+    const calls = stubFetch({ [PATH]: { json: EMPTY_VIEW } });
+    await mount();
+    await act(async () => undefined);
+    const create = latest!.create;
+
+    await mount(null);
+    await act(async () => create(1, 'Sent as the talk began'));
+
+    expect(calls.map((c) => c.method)).toEqual(['GET', 'POST']);
   });
 
   it('create() posts { slide, body } and then re-reads', async () => {

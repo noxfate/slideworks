@@ -7,8 +7,8 @@ const SUBMIT = 'feedback-composer-test-submit';
 function composer(onSubmit: (body: string) => void) {
   return (
     <FeedbackComposer
-      placeholder="Leave feedback on this slide…"
-      submitLabel="Post"
+      placeholder="What would you change on this slide?"
+      submitLabel="Add feedback"
       fieldTestId={FIELD}
       submitTestId={SUBMIT}
       onSubmit={onSubmit}
@@ -20,7 +20,7 @@ test('FeedbackComposer_WhenEmpty_ShouldDisableSubmit', async ({ mount, page }) =
   await mount(composer(() => undefined));
   await expect(page.getByTestId(FIELD)).toHaveAttribute(
     'placeholder',
-    'Leave feedback on this slide…',
+    'What would you change on this slide?',
   );
   await expect(page.getByTestId(SUBMIT)).toBeDisabled();
 

@@ -20,7 +20,7 @@ export function AuthorFeedbackPanel({ deckId, slide, canEdit }: AuthorFeedbackPa
 
   return (
     <section className="panel grid grid-cols-1 gap-3 p-4">
-      <h4 className="text-xs font-semibold tracking-wide text-ink-muted uppercase">Feedback</h4>
+      <h4 className="text-[15px] font-semibold text-ink">Feedback on this slide</h4>
       {feedback.error && (
         <p data-testid="author-feedback-error" className="text-meta text-bad">
           {feedback.error}

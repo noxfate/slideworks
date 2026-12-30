@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import type { DeckPageView, SlideFinding } from '../../api/types';
 import { slideDeckOf } from './slideDeckOf';
-import type { OpenFeedback } from './feedback/openFeedbackCounts';
+import type { OpenFeedback } from '../../feedback/openFeedbackCounts';
 import { SlideThumb } from './SlideThumb';
 
 type SlideGridProps = {
