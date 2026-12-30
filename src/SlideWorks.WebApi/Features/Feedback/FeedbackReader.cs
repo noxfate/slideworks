@@ -32,7 +32,7 @@ public sealed class FeedbackReader(AppDbContext db, ICurrentActor actor, IDeckAc
         var comments = all.Where(c => slideNumbers.ContainsKey(c.SlideId)).ToList();
         var slides = comments
             .Where(c => c.ParentCommentId is null)
-            .OrderBy(c => c.CreatedAt)
+            .OrderBy(c => c.CreatedAt).ThenBy(c => c.Id)
             .GroupBy(c => slideNumbers[c.SlideId])
             .OrderBy(group => group.Key)
             .Select(group => new DeckFeedbackSlideView(group.Key, [.. group.Select(thread => ThreadView(thread, comments))]))
@@ -49,7 +49,7 @@ public sealed class FeedbackReader(AppDbContext db, ICurrentActor actor, IDeckAc
     {
         var replies = comments
             .Where(c => c.ParentCommentId == thread.Id)
-            .OrderBy(c => c.CreatedAt)
+            .OrderBy(c => c.CreatedAt).ThenBy(c => c.Id)
             .Select(ReplyView)
             .ToList();
         return new FeedbackThreadView(
