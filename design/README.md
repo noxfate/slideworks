@@ -61,6 +61,17 @@ WCAG ratios for `tokens.css`, cut to one decimal place. Text needs 4.5:1. Icons,
 
 These tables are typed by hand, so update them when a value in `tokens.css` changes. The build checks every built-in palette against the pairs in `src/contracts/contrast-pairs.json`, which don't include `--sw-warn`, or `--sw-good` and `--sw-bad` as text on paper or a card.
 
+## Before you build a new panel, dialog or page
+
+Answer these in the brief, and draw each answer in a `screenshot:` test:
+
+- What does it look like empty, with one item, with more than fits, and in each status it can show?
+- What happens to it while the deck is live, for the owner, the audience and the phone remote?
+- What does it look like on a phone, upright and sideways? Hiding it there is a decision for the owner of the Feature.
+- Is it on a light screen or a dark one? Copy from a component on the same kind of screen. The `presenter/` folders are dark.
+
+`test-ct` leaves screenshots out. Run `tools/agent/ct-preview` and open the pictures next to the mock-up.
+
 ## Files
 
 | File | What it holds |
@@ -73,4 +84,4 @@ These tables are typed by hand, so update them when a value in `tokens.css` chan
 | [`docs/looks.md`](../docs/looks.md) | How a deck's template and palette work |
 | [`brand/`](brand/) | The logo, app icon, favicon and social cards |
 | `src/SlideWorks.Client/src/**/*.spec.tsx-snapshots/` | Screenshots of the built screens, which the component tests compare against |
-| [`features.md`](features.md) | Mockups and decisions for each Feature |
+| [`features.md`](features.md) | Mockups and decisions for older Features. Newer ones are on the Feature in ShipLean. |

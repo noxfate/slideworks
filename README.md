@@ -41,7 +41,7 @@ To run your own server, follow the [quickstart](https://docs.slideworks.app/star
 
 ## Run it locally
 
-You need the .NET 10 SDK, Node.js 22 and pnpm.
+You need .NET SDK 10.0.405 or a later 10.0.4xx (`global.json` asks for it), Node.js 22 and pnpm.
 
 Start the server in one terminal. The two variables give you an account to sign in with, so you don't need to set up Google sign-in:
 
@@ -81,7 +81,7 @@ pnpm --dir src/SlideWorks.Client test                                          #
 pnpm --dir src/SlideWorks.Core.Client run check                                # the code the web and phone apps share
 ```
 
-[AGENTS.md](AGENTS.md) has the project layout and the coding rules, for people as well as coding agents. The [docs](docs) folder explains how each feature works, and [design](design) holds the [brand kit](design/brand/README.md) and the mock-ups.
+[AGENTS.md](AGENTS.md) has the project layout and the coding rules, for people as well as coding agents. The [docs](docs) folder explains how each feature works, and [design](design) holds the design system, the [brand kit](design/brand/README.md) and mock-ups of older features.
 
 ### Tests that need extra setup
 
@@ -97,13 +97,13 @@ The server tests use SQLite unless you ask for something else. These need a litt
 
 ### Component tests and screenshots
 
-`pnpm --dir src/SlideWorks.Client run test-ct` runs the web app's Playwright component tests. The screenshot checks will probably fail on your machine even when nothing changed, because your fonts differ from the ones in CI's container. If you change how a component looks, redraw its screenshots in that container:
+`pnpm --dir src/SlideWorks.Client run test-ct` runs the web app's Playwright component tests. The screenshot checks will probably fail on your machine even when nothing changed, because your fonts differ from the ones in CI's container. If you change how a component looks, redraw its screenshots in that container (it needs Docker):
 
 ```bash
-cd src
-docker run --rm -v "$PWD":/work -w /work mcr.microsoft.com/playwright:v1.62.0-resolute \
-  bash -c "corepack enable && pnpm install --frozen-lockfile --filter slide-works-client... && pnpm --dir SlideWorks.Client exec playwright test -c playwright-ct.config.ts --update-snapshots=all"
+tools/agent/ct-redraw src/slides/SlideFrame.spec.tsx
 ```
+
+List each new or changed picture in the pull request under "Screenshot changes", with what changed and why.
 
 ## Thanks
 
